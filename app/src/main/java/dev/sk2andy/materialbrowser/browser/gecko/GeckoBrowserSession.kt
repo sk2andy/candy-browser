@@ -252,6 +252,8 @@ internal interface GeckoBrowserSession {
 
     fun setStateListener(listener: GeckoBrowserSessionStateListener?)
 
+    fun setDocumentPresentedListener(listener: ((String?) -> Unit)?) = Unit
+
     fun setHistoryStateListener(listener: GeckoBrowserHistoryStateListener?)
 
     fun setNavigationRequestListener(listener: GeckoNavigationRequestListener?)

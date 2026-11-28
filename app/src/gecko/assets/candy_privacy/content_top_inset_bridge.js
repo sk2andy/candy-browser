@@ -54,7 +54,7 @@ function protectBodyWithUserCss(body, padding, navigationGeneration, revision) {
   const value = body.style.getPropertyValue("--candy-safe-area-user-body-padding");
   const priority = body.style.getPropertyPriority("--candy-safe-area-user-body-padding");
   if (guardedBody?.applied === `${padding}px` && value === guardedBody.applied &&
-      priority === "important" && attribute === "true" && bodyUserCssPromise) return;
+      priority === "important" && attribute === "true" && bodyUserCssPromise) return bodyUserCssPromise;
   if (!guardedBody) {
     guardedBody = { body, attribute, value, priority, applied: "" };
   } else {
@@ -75,6 +75,7 @@ function protectBodyWithUserCss(body, padding, navigationGeneration, revision) {
       return installed;
     }).catch(() => { bodyUserCssPromise = null; return false; });
   }
+  return bodyUserCssPromise;
 }
 
 function publishScrollMetrics() {

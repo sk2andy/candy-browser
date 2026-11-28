@@ -59,6 +59,9 @@ internal interface BrowserEngineViewPort {
 
     fun awaitContentPresented(listener: () -> Unit)
 
+    /** Reports when a newly navigated document becomes visible, independently of tab handoff. */
+    fun setDocumentPresentedListener(listener: ((String?) -> Unit)?) = Unit
+
     fun releaseView(view: View)
 
     fun capturePreview(
@@ -634,6 +637,11 @@ internal class GeckoBrowserEngineSessionAdapter(
     }
 
     @UiThread
+    override fun setDocumentPresentedListener(listener: ((String?) -> Unit)?) {
+        session.setDocumentPresentedListener(if (closed) null else listener)
+    }
+
+    @UiThread
     override fun scrollMetrics(): BrowserEngineScrollMetrics? =
         session.scrollMetrics().takeUnless { closed }
 
@@ -983,6 +991,7 @@ internal class GeckoBrowserEngineSessionAdapter(
         session.setInlineVideoOpenRequestListener(null)
         session.setFullscreenStateListener(null)
         session.setScrollListener(null)
+        session.setDocumentPresentedListener(null)
         session.setContentTargetListener(null)
         session.setNavigationRequestListener(null)
         session.setNewSessionListener(null)

@@ -2439,6 +2439,118 @@ class BrowserControllerGeckoViewBindingInstrumentedTest {
     }
 
     @Test
+    fun crossDomainNavigationKeepsOldPageInsetUntilNewPageCommits() {
+        composeRule.runOnIdle {
+            val (browserController, session) = protectedNavigationSession(AndroidBrowserEngineKind.GeckoView)
+            val newUrl = "https://new.example/"
+            assertTrue(browserController.openUrl(newUrl))
+            assertEquals(
+                "The outgoing page moved before navigation started",
+                96,
+                session.insetLayouts.last().margins.top,
+            )
+            dispatchNavigation(browserController, BrowserEngineEventType.NavigationStarted, newUrl)
+            assertEquals(
+                "The outgoing page moved while the new page was loading",
+                96,
+                session.insetLayouts.last().margins.top,
+            )
+
+            dispatchNavigation(browserController, BrowserEngineEventType.NavigationCommitted, newUrl)
+            assertEquals(
+                "The new page did not return to edge-to-edge",
+                0,
+                session.insetLayouts.last().margins.top,
+            )
+        }
+    }
+
+    @Test
+    fun geckoCommitBeforePaintKeepsOldInsetUntilPresentation() {
+        assertCommitBeforePresentationKeepsInset(AndroidBrowserEngineKind.GeckoView)
+    }
+
+    @Test
+    fun webViewCommitBeforePaintKeepsOldInsetUntilPresentation() {
+        assertCommitBeforePresentationKeepsInset(AndroidBrowserEngineKind.SystemWebView)
+    }
+
+    private fun assertCommitBeforePresentationKeepsInset(engine: AndroidBrowserEngineKind) {
+        lateinit var session: ReentrantAttachSession
+        composeRule.runOnIdle {
+            val (browserController, installedSession) = protectedNavigationSession(engine)
+            session = installedSession
+            session.documentIsPresented = false
+            val newUrl = "https://new.example/"
+            assertTrue(browserController.openUrl(newUrl))
+            dispatchNavigation(browserController, BrowserEngineEventType.NavigationStarted, newUrl)
+            dispatchNavigation(browserController, BrowserEngineEventType.NavigationCommitted, newUrl)
+            assertEquals(
+                "The old page moved before the new document was visible",
+                96,
+                session.insetLayouts.last().margins.top,
+            )
+            session.presentDocument(newUrl)
+        }
+        composeRule.runOnIdle {
+            assertEquals(
+                "The visible new page did not return to edge-to-edge",
+                0,
+                session.insetLayouts.last().margins.top,
+            )
+        }
+    }
+
+    private fun protectedNavigationSession(
+        engine: AndroidBrowserEngineKind,
+    ): Pair<BrowserController, ReentrantAttachSession> {
+        val activity = composeRule.activity
+        val store = BrowserSessionStore(activity)
+        originalEngineKind = store.loadAndroidBrowserEngineKind()
+        assertTrue(store.saveAndroidBrowserEngineKind(engine))
+        val browserController = BrowserController(activity)
+        controller = browserController
+        val session = ReentrantAttachSession(tabId = browserController.selectedTabId, onFirstAttach = {})
+        browserController.installGeckoEngineSessionForTesting(session)
+        val host = FrameLayout(activity)
+        activity.addContentView(host, matchParentLayoutParams())
+        browserController.attachSelectedBrowserEngineView(host)
+        browserController.updateDeveloperSettings(DeveloperSettings())
+        val oldUrl = "https://old.example/"
+        (activity.application as CandyApplication).webContentSafeAreaSession.remember(
+            browserController.selectedTab,
+            oldUrl,
+        )
+        dispatchNavigation(browserController, BrowserEngineEventType.NavigationStarted, oldUrl)
+        dispatchNavigation(browserController, BrowserEngineEventType.NavigationCommitted, oldUrl)
+        browserController.onWindowInsetsChanged(
+            WindowInsetsCompat.Builder()
+                .setInsets(WindowInsetsCompat.Type.statusBars(), Insets.of(0, 96, 0, 0))
+                .build(),
+        )
+        assertEquals(96, session.insetLayouts.last().margins.top)
+        return browserController to session
+    }
+
+    private fun dispatchNavigation(
+        controller: BrowserController,
+        type: BrowserEngineEventType,
+        url: String,
+    ) {
+        controller.dispatchGeckoEngineEventForTesting(
+            BrowserEngineEvent(
+                tabId = controller.selectedTabId,
+                type = type,
+                address = url,
+                title = null,
+                canGoBack = false,
+                canGoForward = false,
+                failureDescription = null,
+            ),
+        )
+    }
+
+    @Test
     fun topHeaderFallbackKeepsDomainProtectedAfterNextNavigation() {
         composeRule.runOnIdle {
             val store = BrowserSessionStore(composeRule.activity)
@@ -2455,11 +2567,14 @@ class BrowserControllerGeckoViewBindingInstrumentedTest {
                     .setInsets(WindowInsetsCompat.Type.statusBars(), Insets.of(0, 96, 0, 0))
                     .build(),
             )
-            fun navigate(url: String) {
+            fun navigate(
+                url: String,
+                type: BrowserEngineEventType = BrowserEngineEventType.NavigationStarted,
+            ) {
                 browserController.dispatchGeckoEngineEventForTesting(
                     BrowserEngineEvent(
                         tabId = tabId,
-                        type = BrowserEngineEventType.NavigationStarted,
+                        type = type,
                         address = url,
                         title = null,
                         canGoBack = false,
@@ -2501,10 +2616,12 @@ class BrowserControllerGeckoViewBindingInstrumentedTest {
             assertEquals(96, browserController.previewTopInsetPx(tabId))
 
             navigate("https://other.example/")
+            navigate("https://other.example/", BrowserEngineEventType.NavigationCommitted)
             assertEquals(96, session.privacyPolicies.last().cssSafeAreaTopInsetPx)
             assertEquals(0, browserController.previewTopInsetPx(tabId))
 
             navigate("https://example.com/third")
+            navigate("https://example.com/third", BrowserEngineEventType.NavigationCommitted)
             assertEquals(0, session.privacyPolicies.last().cssSafeAreaTopInsetPx)
             assertEquals(96, browserController.previewTopInsetPx(tabId))
         }
@@ -5265,6 +5382,9 @@ class BrowserControllerGeckoViewBindingInstrumentedTest {
         var mediaRestorationCount = 0
             private set
         val backdropCaptureRequirements = mutableListOf<Boolean>()
+        var documentIsPresented = true
+        private var documentPresentedListener: ((String?) -> Unit)? = null
+        override val isContentPresented: Boolean get() = documentIsPresented
         var createCount = 0
             private set
         var createdView: View? = null
@@ -5336,6 +5456,15 @@ class BrowserControllerGeckoViewBindingInstrumentedTest {
 
         override fun awaitContentPresented(listener: () -> Unit) {
             if (presentContentImmediately) listener()
+        }
+
+        override fun setDocumentPresentedListener(listener: ((String?) -> Unit)?) {
+            documentPresentedListener = listener
+        }
+
+        fun presentDocument(url: String) {
+            documentIsPresented = true
+            requireNotNull(documentPresentedListener)(url)
         }
 
         override fun capturePreview(

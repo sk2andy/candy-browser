@@ -1486,6 +1486,7 @@ class BrowserController(
         removePendingInitialBrowserEngineNavigation(session.tabId)
         browserEngineSessions.put(session.tabId, session)?.execute(BrowserEngineCommands.close())
         connectBrowserEngineScrollListener(session.tabId, session)
+        connectDocumentPresentedListener(session.tabId, session)
     }
 
     @VisibleForTesting
@@ -1580,6 +1581,7 @@ class BrowserController(
     private val pendingBrowserEngineLoadRequests = mutableMapOf<String, Long>()
     private var nextBrowserEngineLoadRequestId = 0L
     private val automaticNativeTopSafeAreaTabIds = mutableSetOf<String>()
+    private val outgoingNativeTopSafeAreaTabIds = mutableSetOf<String>()
     private val webContentSafeAreaSession =
         (activity.application as CandyApplication).webContentSafeAreaSession
     private val webContentTopBarStates = mutableStateMapOf<String, WebContentTopBarState>()
@@ -5585,7 +5587,8 @@ class BrowserController(
         }
         val previewRuntime = externalLinkPreviewRuntime?.takeIf { it.binding.view === view }
         val nativeTopHeaderSafeArea = if (tabId != null) {
-            webContentTopBarStates.containsKey(tabId) || hasSessionTopSafeArea(tabId)
+            webContentTopBarStates.containsKey(tabId) || hasSessionTopSafeArea(tabId) ||
+                tabId in outgoingNativeTopSafeAreaTabIds
         } else {
             previewRuntime?.nativeTopHeaderSafeArea == true
         }
@@ -11725,6 +11728,7 @@ class BrowserController(
         !developerSettings.forceSafeAreaFallback &&
         !isSafeAreaForced(tabId) &&
         tabId !in automaticNativeTopSafeAreaTabIds &&
+        tabId !in outgoingNativeTopSafeAreaTabIds &&
         !webContentTopBarStates.containsKey(tabId) &&
         !hasSessionTopSafeArea(tabId)
     ) {
@@ -13130,6 +13134,7 @@ class BrowserController(
         pendingConsentCssUrls.clear()
         navigationGenerations.clear()
         automaticNativeTopSafeAreaTabIds.clear()
+        outgoingNativeTopSafeAreaTabIds.clear()
         webContentTopBarStates.clear()
         webContentStatusBarBackdrops.clear()
         firefoxExtensionOptionsTabs.clear()
@@ -13301,6 +13306,7 @@ class BrowserController(
         tab: BrowserTab,
         session: AndroidBrowserEngineSessionPort,
     ) {
+        connectDocumentPresentedListener(tab.id, session)
         session.setSelectedTextActionListener { action, text ->
             val current = tabs.firstOrNull { it.id == tab.id }
             if (current != null && selectedTabId == tab.id && browserEngineSessions[tab.id] === session &&
@@ -14890,6 +14896,7 @@ class BrowserController(
             usesNativeSafeArea(tab.id) ||
             PrivacyRequestSanitizer.webHost(pageUrl)?.let { host -> isSafeAreaForced(tab, host) } == true ||
             tab.id in automaticNativeTopSafeAreaTabIds ||
+            tab.id in outgoingNativeTopSafeAreaTabIds ||
             webContentTopBarStates.containsKey(tab.id) ||
             webContentSafeAreaSession.contains(tab, pageUrl) ||
             externalLinkPreviewRuntime?.let { runtime ->
@@ -15054,6 +15061,7 @@ class BrowserController(
         if (nextUrl == null ||
             !WebContentSafeAreaNavigationRules.shouldReset(pageUrls[tabId], nextUrl)
         ) return
+        if (previewTopInsetPx(tabId) > 0) outgoingNativeTopSafeAreaTabIds.add(tabId)
         navigationGenerations[tabId] = navigationGenerations.getOrDefault(tabId, 0) + 1
         automaticNativeTopSafeAreaTabIds.remove(tabId)
         webContentTopBarStates.remove(tabId)
@@ -15085,6 +15093,30 @@ class BrowserController(
             geckoViewBindings.values
                 .filter { binding -> binding.tabId == tabId }
                 .forEach { binding -> applyGeckoWindowInsets(binding.view, tabId, insets) }
+        }
+    }
+
+    private fun connectDocumentPresentedListener(tabId: String, session: AndroidBrowserEngineSessionPort) {
+        session.setDocumentPresentedListener { url ->
+            mainHandler.post {
+                val host = url?.let(PrivacyRequestSanitizer::webHost)
+                if (destroyed || browserEngineSessions[tabId] !== session || host == null ||
+                    host != pageUrls[tabId]?.let(PrivacyRequestSanitizer::webHost)
+                ) return@post
+                releaseOutgoingNativeTopSafeArea(tabId)
+            }
+        }
+    }
+
+    private fun releaseOutgoingNativeTopSafeArea(tabId: String) {
+        if (!outgoingNativeTopSafeAreaTabIds.remove(tabId)) return
+        lastWindowInsets?.let { insets ->
+            geckoViewBindings.values
+                .filter { binding -> binding.tabId == tabId }
+                .forEach { binding -> applyGeckoWindowInsets(binding.view, tabId, insets) }
+        }
+        browserEngineSessions[tabId]?.let { session ->
+            geckoPrivacyPolicyFor(tabId)?.let(session::updatePrivacyPolicy)
         }
     }
 
@@ -15329,6 +15361,12 @@ class BrowserController(
                 markLocalSyncNavigationPending(event.tabId, event.address)
             }
             BrowserEngineEventType.NavigationCommitted -> {
+                event.address?.let { address -> pageUrls[event.tabId] = address }
+                if (event.address != BLANK_URL && usesGeckoEngine &&
+                    browserEngineSessions[event.tabId]?.isContentPresented == true
+                ) {
+                    releaseOutgoingNativeTopSafeArea(event.tabId)
+                }
                 // Native windows can commit their empty document before the original POST starts.
                 if (event.address != BLANK_URL) pendingNativePopupNavigations.remove(event.tabId)
                 navigationSourceTabs.remove(event.tabId)
@@ -15339,7 +15377,6 @@ class BrowserController(
                         invalidateFavicon(event.tabId)
                     }
                 }
-                event.address?.let { address -> pageUrls[event.tabId] = address }
                 refreshDomainMuteForTab(event.tabId)
                 val currentTab = tabs.firstOrNull { tab -> tab.id == event.tabId }
                 updateTab(event.tabId) { tab ->
@@ -18802,6 +18839,7 @@ class BrowserController(
         residentSessionLastAccessElapsedRealtime.remove(tabId)
         navigationGenerations.remove(tabId)
         automaticNativeTopSafeAreaTabIds.remove(tabId)
+        outgoingNativeTopSafeAreaTabIds.remove(tabId)
         webContentTopBarStates.remove(tabId)
         webContentStatusBarBackdrops.remove(tabId)
         firefoxExtensionOptionsTabs.remove(tabId)

@@ -2,6 +2,7 @@ package dev.sk2andy.materialbrowser.browser
 
 import android.content.Context
 import android.content.Intent
+import android.graphics.Color
 import android.os.SystemClock
 import android.view.View
 import android.view.ViewGroup
@@ -17,7 +18,10 @@ import dev.sk2andy.materialbrowser.MainActivity
 import dev.sk2andy.materialbrowser.data.BrowserSessionStore
 import dev.sk2andy.materialbrowser.data.GestureOnboardingStore
 import dev.sk2andy.materialbrowser.data.ReleaseNotesStore
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 import org.junit.After
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -56,10 +60,66 @@ class AutomaticSafeAreaInstrumentedTest {
         assertAutomaticProtection(AndroidBrowserEngineKind.SystemWebView)
     }
 
-    private fun assertAutomaticProtection(engine: AndroidBrowserEngineKind) {
+    @Test
+    fun geckoChecksFixedControlsAfterCssProtection() {
+        assertFixedControlsAfterCssProtection(AndroidBrowserEngineKind.GeckoView)
+    }
+
+    @Test
+    fun systemWebViewChecksFixedControlsAfterCssProtection() {
+        assertFixedControlsAfterCssProtection(AndroidBrowserEngineKind.SystemWebView)
+    }
+
+    private fun assertFixedControlsAfterCssProtection(engine: AndroidBrowserEngineKind) {
         assertTrue(store.saveAndroidBrowserEngineKind(engine))
         EdgeToEdgeSiteFixtureServer { target ->
+            if (target.contains("uncorrectable")) fixedButtonPage(UNCORRECTABLE_TITLE, true)
+            else fixedButtonPage(CORRECTABLE_TITLE, false)
+        }.use { server ->
+            val correctableUrl = server.fixtureUrl("/site-matrix/correctable")
+            val uncorrectableUrl = server.fixtureUrl("/site-matrix/uncorrectable")
+                .replace("127.0.0.1", "localhost")
+            val tab = BrowserTab(
+                id = "fixed-control-safe-area-fixture",
+                lastAccessedAt = System.currentTimeMillis(),
+                url = correctableUrl,
+            )
+            assertTrue(store.saveTabsImmediately(listOf(tab), tab.id))
+            ActivityScenario.launch<MainActivity>(
+                Intent(context, MainActivity::class.java).setAction(TEST_ACTIVITY_ACTION),
+            ).use { scenario ->
+                awaitPage(scenario, CORRECTABLE_TITLE)
+                awaitButtonTop(scenario, CORRECTABLE_TITLE, corrected = true)
+                SystemClock.sleep(LAYOUT_STABILITY_MILLIS)
+                awaitTopMargin(scenario, engine, expectedPresent = false)
+
+                open(scenario, uncorrectableUrl)
+                awaitPage(scenario, UNCORRECTABLE_TITLE)
+                awaitTopMargin(scenario, engine, expectedPresent = true)
+                awaitButtonTop(scenario, UNCORRECTABLE_TITLE, corrected = false)
+            }
+        }
+    }
+
+    private fun assertAutomaticProtection(engine: AndroidBrowserEngineKind) {
+        assertTrue(store.saveAndroidBrowserEngineKind(engine))
+        val delayedRequest = CountDownLatch(1)
+        val releaseResponse = CountDownLatch(1)
+        val resourceRequested = CountDownLatch(1)
+        val releaseResource = CountDownLatch(1)
+        EdgeToEdgeSiteFixtureServer { target ->
             when {
+                target.contains("slow-resource") -> {
+                    resourceRequested.countDown()
+                    releaseResource.await(TIMEOUT_MILLIS * 2, TimeUnit.MILLISECONDS)
+                    ""
+                }
+                target.contains("early-visible") -> EARLY_VISIBLE_PAGE
+                target.contains("slow-safe") -> {
+                    delayedRequest.countDown()
+                    releaseResponse.await(TIMEOUT_MILLIS * 2, TimeUnit.MILLISECONDS)
+                    safePage(SLOW_SAFE_TITLE)
+                }
                 target.contains("safe-start") -> safePage(SAFE_START_TITLE)
                 target.contains("safe-next") -> safePage(SAFE_NEXT_TITLE)
                 target.contains("safe-other") -> safePage(SAFE_OTHER_TITLE)
@@ -71,6 +131,10 @@ class AutomaticSafeAreaInstrumentedTest {
             val safeStartUrl = server.fixtureUrl("/site-matrix/safe-start")
             val safeSameDomainUrl = server.fixtureUrl("/site-matrix/safe-next")
             val safeOtherDomainUrl = server.fixtureUrl("/site-matrix/safe-other")
+                .replace("127.0.0.1", "localhost")
+            val delayedOtherDomainUrl = server.fixtureUrl("/site-matrix/slow-safe")
+                .replace("127.0.0.1", "localhost")
+            val earlyVisibleUrl = server.fixtureUrl("/site-matrix/early-visible")
                 .replace("127.0.0.1", "localhost")
             val otherUnsafeUrl = server.fixtureUrl("/site-matrix/other").replace("127.0.0.1", "localhost")
             val tab = BrowserTab(
@@ -85,6 +149,57 @@ class AutomaticSafeAreaInstrumentedTest {
                 awaitPage(scenario, SAFE_START_TITLE)
                 awaitTopMargin(scenario, engine, expectedPresent = false)
                 SystemClock.sleep(LAYOUT_STABILITY_MILLIS)
+                awaitTopMargin(scenario, engine, expectedPresent = false)
+
+                open(scenario, aqaraUrl)
+                awaitPage(scenario, AQARA_TITLE)
+                awaitTopMargin(scenario, engine, expectedPresent = true)
+                awaitUnpaddedAqaraBanner(scenario, engine)
+
+                val originalBannerColor = bannerPixel(scenario)
+                assertEquals(Color.rgb(0xdd, 0xdd, 0xdd), originalBannerColor)
+                try {
+                    open(scenario, delayedOtherDomainUrl)
+                    assertTrue(
+                        "The delayed page was not requested",
+                        delayedRequest.await(TIMEOUT_MILLIS, TimeUnit.MILLISECONDS),
+                    )
+                    SystemClock.sleep(LAYOUT_STABILITY_MILLIS)
+                    awaitTopMargin(scenario, engine, expectedPresent = true)
+                    assertEquals(
+                        "The outgoing banner moved while the response was pending",
+                        originalBannerColor,
+                        bannerPixel(scenario),
+                    )
+                } finally {
+                    releaseResponse.countDown()
+                }
+                awaitPage(scenario, SLOW_SAFE_TITLE)
+                awaitTopMargin(scenario, engine, expectedPresent = false)
+
+                open(scenario, aqaraUrl)
+                awaitPage(scenario, AQARA_TITLE)
+                awaitTopMargin(scenario, engine, expectedPresent = true)
+                awaitUnpaddedAqaraBanner(scenario, engine)
+
+                try {
+                    open(scenario, earlyVisibleUrl)
+                    assertTrue(
+                        "The delayed image was not requested",
+                        resourceRequested.await(TIMEOUT_MILLIS, TimeUnit.MILLISECONDS),
+                    )
+                    awaitPageColor(scenario, Color.rgb(0x19, 0x67, 0xd2))
+                    scenario.onActivity { activity ->
+                        assertTrue(
+                            "The new page must still be loading its image",
+                            activity.browserControllerForTesting().selectedTab.isLoading,
+                        )
+                    }
+                    awaitTopMargin(scenario, engine, expectedPresent = false)
+                } finally {
+                    releaseResource.countDown()
+                }
+                awaitPage(scenario, EARLY_VISIBLE_TITLE)
                 awaitTopMargin(scenario, engine, expectedPresent = false)
 
                 open(scenario, aqaraUrl)
@@ -114,6 +229,30 @@ class AutomaticSafeAreaInstrumentedTest {
         }
     }
 
+    private fun bannerPixel(scenario: ActivityScenario<MainActivity>): Int {
+        var safeTop = 0
+        scenario.onActivity { activity ->
+            safeTop = requireNotNull(ViewCompat.getRootWindowInsets(activity.window.decorView)).getInsets(
+                WindowInsetsCompat.Type.statusBars() or WindowInsetsCompat.Type.displayCutout(),
+            ).top
+        }
+        val screenshot = InstrumentationRegistry.getInstrumentation().uiAutomation.takeScreenshot()
+        return try {
+            screenshot.getPixel(screenshot.width - 20, safeTop + 20)
+        } finally {
+            screenshot.recycle()
+        }
+    }
+
+    private fun awaitPageColor(scenario: ActivityScenario<MainActivity>, expected: Int) {
+        val deadline = SystemClock.elapsedRealtime() + TIMEOUT_MILLIS
+        while (SystemClock.elapsedRealtime() < deadline) {
+            if (bannerPixel(scenario) == expected) return
+            SystemClock.sleep(POLL_MILLIS)
+        }
+        throw AssertionError("The new page was not visible while its image was loading")
+    }
+
     private fun open(scenario: ActivityScenario<MainActivity>, url: String) {
         scenario.onActivity { activity ->
             assertTrue(activity.browserControllerForTesting().openUrl(url))
@@ -132,6 +271,23 @@ class AutomaticSafeAreaInstrumentedTest {
             SystemClock.sleep(POLL_MILLIS)
         }
         throw AssertionError("Page did not load: $title")
+    }
+
+    private fun awaitButtonTop(scenario: ActivityScenario<MainActivity>, title: String, corrected: Boolean) {
+        val deadline = SystemClock.elapsedRealtime() + TIMEOUT_MILLIS
+        var lastTitle = ""
+        while (SystemClock.elapsedRealtime() < deadline) {
+            scenario.onActivity { activity ->
+                lastTitle = activity.browserControllerForTesting().selectedTab.title
+            }
+            val parts = lastTitle.split('|')
+            val top = parts.getOrNull(1)?.toDoubleOrNull()
+            if (parts.firstOrNull() == title && top != null &&
+                (if (corrected) top > CSS_TOLERANCE else kotlin.math.abs(top) <= CSS_TOLERANCE)
+            ) return
+            SystemClock.sleep(POLL_MILLIS)
+        }
+        throw AssertionError("Expected button corrected=$corrected; title=$lastTitle")
     }
 
     private fun awaitUnpaddedAqaraBanner(
@@ -214,8 +370,26 @@ class AutomaticSafeAreaInstrumentedTest {
         const val AQARA_TITLE = "Aqara-style announcement"
         const val SAFE_START_TITLE = "Safe cover before detection"
         const val SAFE_NEXT_TITLE = "Safe cover on remembered domain"
+        const val SLOW_SAFE_TITLE = "Delayed safe cover on other domain"
+        const val EARLY_VISIBLE_TITLE = "Visible page with delayed image"
         const val SAFE_OTHER_TITLE = "Safe cover on other domain"
         const val OTHER_TITLE = "Unsafe fixed navigation"
+        const val CORRECTABLE_TITLE = "Correctable fixed button"
+        const val UNCORRECTABLE_TITLE = "Uncorrectable fixed button"
+
+        fun fixedButtonPage(title: String, uncorrectable: Boolean) = """
+            <!doctype html><meta name="viewport" content="width=device-width,initial-scale=1">
+            <title>$title</title>
+            <style>html,body{margin:0} button{position:fixed;top:0;left:0}</style>
+            <button ${if (uncorrectable) "style=\"top:0 !important\"" else ""}>Open menu</button>
+            <script>
+              setInterval(() => {
+                const top = document.querySelector('button').getBoundingClientRect().top;
+                const title = '$title|' + top;
+                if (document.title !== title) document.title = title;
+              }, 100);
+            </script>
+        """.trimIndent()
 
         val AQARA_PAGE = """
             <!doctype html><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -242,11 +416,19 @@ class AutomaticSafeAreaInstrumentedTest {
             <main>Content safely below the status bar</main>
         """.trimIndent()
 
+        val EARLY_VISIBLE_PAGE = """
+            <!doctype html><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+            <title>$EARLY_VISIBLE_TITLE</title>
+            <style>html,body{margin:0;min-height:100%;background:#1967d2} main{padding-top:120px}</style>
+            <main>Visible page while an image loads</main>
+            <img src="/site-matrix/slow-resource" width="1" height="1">
+        """.trimIndent()
+
         val OTHER_UNSAFE_PAGE = """
             <!doctype html><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
             <title>$OTHER_TITLE</title>
             <style>html,body{margin:0} nav{position:fixed;top:0;height:40px;width:100%}</style>
-            <nav><button>Open navigation</button></nav><main>Other website</main>
+            <nav style="top:0 !important"><button>Open navigation</button></nav><main>Other website</main>
         """.trimIndent()
     }
 }

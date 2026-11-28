@@ -126,8 +126,9 @@ function userBodyCssHarness() {
 test('body User-CSS is requested only on explicit conflict and only once per document', () => {
   const { harness, body, requests } = userBodyCssHarness();
   assert.equal(requests.length, 0);
-  harness.CandyContentTopInset.protectBodyWithUserCss(body, 32, 2, 4);
-  harness.CandyContentTopInset.protectBodyWithUserCss(body, 32, 2, 4);
+  const installed = harness.CandyContentTopInset.protectBodyWithUserCss(body, 32, 2, 4);
+  assert.equal(typeof installed.then, 'function');
+  assert.equal(harness.CandyContentTopInset.protectBodyWithUserCss(body, 32, 2, 4), installed);
   assert.deepEqual(requests, [{ type: 'safe-area-user-body-css', navigationGeneration: 2, revision: 4 }]);
   assert.equal(body.getAttribute('data-candy-safe-area-user-body'), 'true');
   assert.equal(body.style.getPropertyValue('--candy-safe-area-user-body-padding'), '32px');

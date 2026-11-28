@@ -462,6 +462,7 @@ private class SystemWebViewBrowserEngineSession(
     private var faviconListener: ((String?, Bitmap) -> Unit)? = null
     private var fullscreenStateListener: GeckoFullscreenStateListener? = null
     private var scrollListener: BrowserEngineScrollListener? = null
+    private var documentPresentedListener: ((String?) -> Unit)? = null
     private var contentTargetListener: dev.sk2andy.materialbrowser.browser.actions.BrowserContentTargetListener? = null
     private var antiFingerprintingScriptHandler: ScriptHandler? = null
     private var animationPolicyScriptHandler: ScriptHandler? = null
@@ -618,6 +619,10 @@ private class SystemWebViewBrowserEngineSession(
 
     override fun setScrollListener(listener: BrowserEngineScrollListener?) {
         scrollListener = listener
+    }
+
+    override fun setDocumentPresentedListener(listener: ((String?) -> Unit)?) {
+        documentPresentedListener = if (closed) null else listener
     }
 
     override fun setNativeVerticalScrollBarEnabled(enabled: Boolean) {
@@ -1137,6 +1142,7 @@ private class SystemWebViewBrowserEngineSession(
 
     private fun close(publishClosedEvent: Boolean = true) {
         if (closed) return
+        documentPresentedListener = null
         val closedEvent = if (publishClosedEvent) {
             BrowserEngineEvent(
                 tabId = tabId,
@@ -1407,6 +1413,7 @@ private class SystemWebViewBrowserEngineSession(
         }
 
         override fun onPageCommitVisible(view: WebView, url: String?) {
+            documentPresentedListener?.invoke(url)
             if (privacySignalScriptHandler == null) {
                 view.evaluateJavascript(
                     PrivacySignalDocumentScript.installScript(privacySignalSettings()),

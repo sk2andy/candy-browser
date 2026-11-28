@@ -55,6 +55,10 @@
   let coverNeedsProtection = false;
   let initialContentCheckUntil = performance.now() + 3000;
   let initialContentTimer = 0;
+  let fallbackCheckPending = false;
+  let fallbackCheckDue = 0;
+  let retryInitialCorrections = false;
+  let bodyUserCssPending = null;
   let coverEnvProbe = null;
   let coverEnvWatchGeneration = 0;
   let coverEnvRecheckedInset = null;
@@ -228,28 +232,60 @@
     return rect.width > 1 && rect.height > 1 && rect.top < safeTop - 0.5 && rect.bottom > 1;
   }
 
+  function isTopControl(element) {
+    return ["button", "input", "select", "textarea"].includes(element.localName) ||
+      (element.localName === "a" && element.hasAttribute("href")) ||
+      ["button", "link"].includes(element.getAttribute("role"));
+  }
+
+  function hitsStatusBar(rect, element) {
+    const left = Math.max(0, rect.left), right = Math.min(globalThis.innerWidth, rect.right);
+    const top = Math.max(0, rect.top), bottom = Math.min(inset, rect.bottom);
+    if (right - left <= 1 || bottom - top <= 1) return false;
+    const hit = document.elementFromPoint((left + right) / 2, (top + bottom) / 2);
+    if (hit !== element && !element.contains(hit)) return false;
+    for (let parent = element.parentElement; parent && parent !== document.documentElement;
+        parent = parent.parentElement) {
+      if (Number.parseFloat(getComputedStyle(parent).opacity) <= 0.01) return false;
+    }
+    return true;
+  }
+
+  function protectRootAbsoluteControl(control) {
+    if (configuration.cover) return false;
+    for (let element = control, depth = 0; element && element !== document.body && depth < 8;
+        element = element.parentElement, depth++) {
+      const style = getComputedStyle(element);
+      if (style.position !== "absolute" ||
+          (element.offsetParent !== document.body && element.offsetParent !== document.documentElement)) continue;
+      const top = pixels(style.top);
+      const rect = element.getBoundingClientRect();
+      if (top === null || top < 0 || rect.top >= inset - 0.5 ||
+          rect.bottom > globalThis.innerHeight / 2 ||
+          rules.get(element)?.rule.style.getPropertyValue("top")) return false;
+      applyRule(element, "top", `${top + inset}px`);
+      if (hasTopTransition(style) && rules.get(element)?.rule.style.getPropertyValue("top")) {
+        queueFallbackCheck(topTransitionMillis(style));
+        return true;
+      }
+      const controlRect = control.getBoundingClientRect();
+      if (element.getBoundingClientRect().top >= rect.top + inset - 0.5 &&
+          (controlRect.top >= inset - 0.5 || controlRect.bottom <= 1)) return true;
+      releaseElementTop(element);
+      return false;
+    }
+    return false;
+  }
+
   function requestFallbackForUnsafeContent() {
     if (!configuration?.safeAreaEnabled || nativeFallbackRequested || !document.body ||
         document.readyState === "loading" || safeAreaMeasurementsMustWait() ||
         typeof document.createRange !== "function" || typeof document.elementFromPoint !== "function") return false;
     if (configuration.cover && globalThis.requestAnimationFrame && coverEnvRecheckedInset !== inset &&
         (!coverEnvProbe || (pixels(getComputedStyle(coverEnvProbe).paddingTop) || 0) < inset - 0.5)) return false;
-    const unsafe = withAuthorTopStyles(() => {
+    const unsafe = (() => {
       const range = document.createRange();
       const scrolled = Math.abs(globalThis.scrollY || 0) > 1;
-      const width = globalThis.innerWidth;
-      const hitsStatusBar = (rect, element) => {
-        const left = Math.max(0, rect.left), right = Math.min(width, rect.right);
-        const top = Math.max(0, rect.top), bottom = Math.min(inset, rect.bottom);
-        if (right - left <= 1 || bottom - top <= 1) return false;
-        const hit = document.elementFromPoint((left + right) / 2, (top + bottom) / 2);
-        if (hit !== element && !element.contains(hit)) return false;
-        for (let parent = element.parentElement; parent && parent !== document.documentElement;
-            parent = parent.parentElement) {
-          if (Number.parseFloat(getComputedStyle(parent).opacity) <= 0.01) return false;
-        }
-        return true;
-      };
       for (let element = document.body.firstElementChild, visited = 0;
           element && visited < configuration.maxInitialElements;
           element = nextElement(element, document.body), visited++) {
@@ -263,10 +299,7 @@
           }
           if (!fixed) continue;
         }
-        const control = ["button", "input", "select", "textarea"].includes(element.localName) ||
-          (element.localName === "a" && element.hasAttribute("href")) ||
-          ["button", "link"].includes(element.getAttribute("role"));
-        if (control && hitsStatusBar(element.getBoundingClientRect(), element)) return element;
+        if (isTopControl(element) && hitsStatusBar(element.getBoundingClientRect(), element)) return element;
         for (let child = element.firstChild, checked = 0; child && checked < 8;
             child = child.nextSibling, checked++) {
           if (child.nodeType !== 3 || !child.textContent?.slice(0, 128).trim()) continue;
@@ -275,10 +308,17 @@
         }
       }
       return null;
-    });
+    })();
     if (!unsafe) return false;
     cancel();
     return requestNativeTopFallback(unsafe, getComputedStyle(unsafe));
+  }
+
+  function queueFallbackCheck(delay = 0) {
+    if (!configuration?.safeAreaEnabled || nativeFallbackRequested) return;
+    fallbackCheckPending = true;
+    fallbackCheckDue = Math.max(fallbackCheckDue, performance.now() + delay);
+    schedule(delay);
   }
 
   function zeroInset(value) {
@@ -502,43 +542,57 @@
       ["top", "all"].includes(property.trim()) && parseFloat(durations[index % durations.length]) > 0);
   }
 
-  function requestNativeFallbackForHeader(element, style) {
-    if (nativeFallbackRequested || !configuration?.active || configuration.cover) return false;
-    if (style.position !== "fixed" && style.position !== "sticky") return false;
+  function topTransitionMillis(style) {
+    const properties = (style.transitionProperty || "").split(",");
+    const durations = (style.transitionDuration || "").split(",");
+    const delays = (style.transitionDelay || "").split(",");
+    const millis = (value) => {
+      const parsed = Number.parseFloat(value);
+      if (!Number.isFinite(parsed)) return 0;
+      return parsed * (value.trim().endsWith("ms") ? 1 : 1000);
+    };
+    return Math.min(3000, Math.max(0, ...properties.map((property, index) =>
+      ["top", "all"].includes(property.trim()) ?
+        millis(durations[index % durations.length]) + millis(delays[index % delays.length]) : 0)));
+  }
+
+  function queueHeaderFallbackCheck(element, style) {
+    if (nativeFallbackRequested || !configuration?.active || configuration.cover) return;
+    if (style.position !== "fixed" && style.position !== "sticky") return;
     const opacity = Number.parseFloat(style.opacity);
     if (style.display === "none" || style.visibility === "hidden" ||
         style.visibility === "collapse" || (Number.isFinite(opacity) && opacity <= 0.01)) {
       if (style.position === "fixed") fixedHeaderCandidates.delete(element);
-      return false;
+      return;
     }
     const top = pixels(style.top);
-    if (top === null || top < -0.5 || top > inset + 0.5) return false;
+    if (top === null || top < -0.5 || top > inset + 0.5) return;
     const headerLikeTag = /(?:^|-)(?:header|topbar|navbar)(?:-|$)/.test(element.localName || "");
     if (!headerLikeTag && !element.matches(semanticSelector) &&
-        !element.querySelector?.(semanticSelector)) return false;
+        !element.querySelector?.(semanticSelector)) return;
     const rect = element.getBoundingClientRect();
     const viewportWidth = Math.max(1, globalThis.innerWidth || document.documentElement.clientWidth || 0);
     const viewportHeight = Math.max(1, globalThis.innerHeight || document.documentElement.clientHeight || 0);
     if (rect.width < viewportWidth * 0.5 || rect.height <= 1 || rect.height > viewportHeight * 0.5 ||
         rect.top < -0.5 || rect.top > inset + 0.5) {
       if (style.position === "fixed") fixedHeaderCandidates.delete(element);
-      return false;
+      return;
     }
     if (style.position === "fixed" && !((headerLikeTag || element.matches(semanticSelector)) && hasTopTransition(style))) {
       const scrollY = Number(globalThis.scrollY) || 0;
       let candidate = fixedHeaderCandidates.get(element);
       if (!candidate) {
         rememberFixedHeaderCandidate(element, rect, scrollY);
-        return false;
+        return;
       }
       if (!fixedHeaderHasMeaningfulScroll(candidate, scrollY)) {
         if (scrollY < candidate.scrollY) {
           candidate = rememberFixedHeaderCandidate(element, rect, scrollY);
         }
-        return false;
+        return;
       }
     }
-    return requestNativeTopFallback(element, style);
+    queueFallbackCheck(topTransitionMillis(style));
   }
 
   function requestNativeTopFallback(element, style) {
@@ -585,12 +639,10 @@
       const style = getComputedStyle(element);
       if (style.position !== "fixed") {
         fixedHeaderCandidates.delete(element);
-        if (style.position === "sticky" && requestNativeFallbackForHeader(element, style)) {
-          return true;
-        }
+        if (style.position === "sticky") queueHeaderFallbackCheck(element, style);
         continue;
       }
-      if (requestNativeFallbackForHeader(element, style)) return true;
+      queueHeaderFallbackCheck(element, style);
     }
     for (const element of semanticHeaderCandidates) {
       if (visited.has(element)) continue;
@@ -600,10 +652,9 @@
       }
       const style = getComputedStyle(element);
       if (style.position === "fixed" || style.position === "sticky") {
-        if (requestNativeFallbackForHeader(element, style)) return true;
+        queueHeaderFallbackCheck(element, style);
       }
     }
-    return false;
   }
 
   function reportStatusBarBackdrop() {
@@ -984,14 +1035,13 @@
       const author = getComputedStyle(header);
       const style = {};
       for (const name of ["position", "top", "bottom", "paddingTop", "display", "visibility", "opacity", "backgroundColor",
-        "transitionProperty", "transitionDuration"]) style[name] = author[name];
+        "transitionProperty", "transitionDuration", "transitionDelay"]) style[name] = author[name];
       if (configuration.cover) style.authorChildTop = header.firstElementChild?.getBoundingClientRect().top;
       return [header, style];
     }));
     for (const [header, style] of samples) {
       if (globalThis.CandyRedditSafeArea?.owns(header)) continue;
-      if (style.position === "fixed" && hasTopTransition(style) &&
-          requestNativeFallbackForHeader(header, style)) continue;
+      if (style.position === "fixed" && hasTopTransition(style)) queueHeaderFallbackCheck(header, style);
       if (!configuration.cover && !headerTopSelectorOverrides.has(header)) {
         const entry = { attribute: headerTopMarker, id: "true", original: header.getAttribute(headerTopMarker) };
         headerTopSelectorOverrides.set(header, entry);
@@ -999,7 +1049,7 @@
       }
       classify(header, style, true);
       if (style.position === "sticky" || (style.position === "fixed" && !fixedHeaderCandidates.has(header))) {
-        requestNativeFallbackForHeader(header, style);
+        queueHeaderFallbackCheck(header, style);
       }
     }
     pruneHeaderTopCandidates();
@@ -1404,8 +1454,14 @@
     if (nativeFallbackRequested) return;
     const otherWorkPending = cleanup.length > 0 || bodyPending || jobs.length > 0 || !!selectorScan ||
       !!selectorBuild || !!sourceDiscovery || sourceQueue.length > 0 || semanticCheckPending ||
-      headerVerificationPending || statusBarBackdropPending || coverLayoutPending || viewportOverlayCandidates.length > 0;
-    if (!otherWorkPending && !dirtyHeaderTops.size && !dirtySideDrawers.size) return;
+      headerVerificationPending || statusBarBackdropPending || coverLayoutPending ||
+      viewportOverlayCandidates.length > 0 || retryInitialCorrections;
+    const fallbackReady = fallbackCheckPending && !bodyUserCssPending && document.readyState !== "loading" &&
+      !safeAreaMeasurementsMustWait();
+    if (!otherWorkPending && !dirtyHeaderTops.size && !dirtySideDrawers.size && !fallbackReady) return;
+    if (!otherWorkPending && !dirtyHeaderTops.size && !dirtySideDrawers.size && fallbackReady) {
+      delay = Math.max(delay, fallbackCheckDue - performance.now());
+    }
     if (coverLayoutPending && !cleanup.length && !bodyPending && !jobs.length && !selectorScan &&
         !selectorBuild && !sourceDiscovery && !sourceQueue.length && !semanticCheckPending &&
         !headerVerificationPending && !statusBarBackdropPending && !viewportOverlayCandidates.length) {
@@ -1858,10 +1914,15 @@
     }
     const topHeaderChecked = style !== undefined;
     if (topHeaderChecked && style.position !== "fixed") fixedHeaderCandidates.delete(element);
-    if (!refreshTop && topHeaderChecked && (style.position === "fixed" || style.position === "sticky") &&
-        requestNativeFallbackForHeader(element, style)) return;
+    if (!refreshTop && topHeaderChecked && (style.position === "fixed" || style.position === "sticky")) {
+      queueHeaderFallbackCheck(element, style);
+    }
     if (selectorOwns(element)) {
       rememberTopCandidate(element);
+      if (fallbackCheckPending) {
+        const currentStyle = getComputedStyle(element);
+        if (hasTopTransition(currentStyle)) queueFallbackCheck(topTransitionMillis(currentStyle));
+      }
       if (!configuration.addInsetToNegativeTop && !checkedSelectorTops.has(element)) {
         preserveNegativeTop(element, withAuthorTopStyles(() => pixels(getComputedStyle(element).top)));
         checkedSelectorTops.add(element);
@@ -1874,6 +1935,10 @@
         entry.rule.style.getPropertyValue("top")) return;
     if (entry && (!layer?.isConnected || element.getAttribute(entry.attribute) !== entry.id)) releaseRule(element);
     style ??= getComputedStyle(element);
+    if (!refreshTop && typeof document.elementFromPoint === "function" && isTopControl(element) &&
+        visibleNearTop(element, style, inset) && hitsStatusBar(element.getBoundingClientRect(), element)) {
+      protectRootAbsoluteControl(element);
+    }
     if (isSideDrawer(element) && !sideDrawers.has(element)) queueViewportOverlayCandidate(element);
     if (requestNativeFallbackForClippedApp(element, style)) return;
     if (style.position !== "fixed") fixedHeaderCandidates.delete(element);
@@ -1885,7 +1950,7 @@
     }
     rememberTopCandidate(element);
     if (preserveNegativeTop(element, top)) return;
-    if (!refreshTop && !topHeaderChecked && requestNativeFallbackForHeader(element, style)) return;
+    if (!refreshTop && !topHeaderChecked) queueHeaderFallbackCheck(element, style);
     // CSSOM can resolve an auto top to pixels for a bottom-anchored fixed box.
     // Keep fixed boxes extending into the lower half out of top-inset rules.
     const bottom = style.position === "fixed" ? pixels(style.bottom) : null;
@@ -1907,6 +1972,7 @@
       }
       applyRule(element, "top", `${top + inset}px`, refreshTop);
     } else applyRule(element, "top", `${top + inset}px`, refreshTop);
+    if (hasTopTransition(style)) queueFallbackCheck(topTransitionMillis(style));
   }
 
   function seedInitialDom() {
@@ -1927,8 +1993,17 @@
     if (expected === null || expected <= 0) return;
     const actual = pixels(getComputedStyle(document.body).paddingTop);
     if (actual !== null && actual < expected - 0.5) {
-      globalThis.CandyContentTopInset.protectBodyWithUserCss(
+      const pending = globalThis.CandyContentTopInset.protectBodyWithUserCss(
         document.body, expected, configuration.navigationGeneration, configuration.revision);
+      if (pending && typeof pending.then === "function" && pending !== bodyUserCssPending) {
+        bodyUserCssPending = pending;
+        const settled = () => {
+          if (bodyUserCssPending !== pending) return;
+          bodyUserCssPending = null;
+          schedule();
+        };
+        pending.then(settled, settled);
+      }
     }
   }
 
@@ -2018,6 +2093,11 @@
   }
 
   function work() {
+    if (retryInitialCorrections) {
+      retryInitialCorrections = false;
+      seedInitialDom();
+      startSelectorScan();
+    }
     const started = performance.now();
     let count = 0;
     while (count < configuration.maxElementsPerBatch &&
@@ -2144,6 +2224,16 @@
       if (element.isConnected && job.root.contains(element)) classify(element);
       else if (!element.isConnected) releaseRule(element);
     }
+    const correctionsPending = cleanup.length || bodyPending || jobs.length || selectorScan || selectorBuild ||
+      sourceDiscovery || sourceQueue.length || semanticCheckPending || headerVerificationPending ||
+      statusBarBackdropPending || coverLayoutPending || viewportOverlayCandidates.length ||
+      dirtyHeaderTops.size || dirtySideDrawers.size || retryInitialCorrections;
+    if (fallbackCheckPending && !bodyUserCssPending && !correctionsPending && document.readyState !== "loading" &&
+        !safeAreaMeasurementsMustWait() && performance.now() >= fallbackCheckDue) {
+      fallbackCheckPending = false;
+      fallbackCheckDue = 0;
+      requestFallbackForUnsafeContent();
+    }
     schedule();
   }
 
@@ -2235,10 +2325,20 @@
           Array.from(record.addedNodes || []).slice(0, 8).some((node) =>
             node.nodeType === 1 && !["style", "link", "script", "meta"].includes(node.localName) &&
             !isOwnSource(node)))) {
+      if (configuration.active) {
+        for (const record of records.slice(0, 32)) {
+          if (record.type !== "childList") continue;
+          for (const node of Array.from(record.addedNodes || []).slice(0, 8)) {
+            if (!isOwnSource(node) && !["style", "link", "script", "meta"].includes(node.localName)) {
+              enqueue(node, true);
+            }
+          }
+        }
+      }
       if (initialContentTimer) clearTimeout(initialContentTimer);
       initialContentTimer = setTimeout(() => {
         initialContentTimer = 0;
-        requestFallbackForUnsafeContent();
+        queueFallbackCheck();
       }, minimumHeaderVerificationQuietMillis);
     }
     queueSideDrawerMutations(records);
@@ -2541,7 +2641,10 @@
     if (key === configurationKey) {
       const revisionChanged = configuration.revision !== next.revision;
       configuration = next;
-      if ((checkContent || recheckCover) && requestFallbackForUnsafeContent()) return;
+      if (next.active && (recheckCover || (checkContent &&
+          typeof document.createRange === "function" && typeof document.elementFromPoint === "function" &&
+          (protectedBody !== document.body || refreshBodyAtReady)))) protectBody();
+      if (checkContent || recheckCover) queueFallbackCheck();
       if (revisionChanged) {
         if (nativeFallbackRequested) {
           globalThis.CandyContentTopInset?.fallbackToNative?.(
@@ -2556,7 +2659,6 @@
         coverSemanticSeeded = false;
         statusBarBackdropHeaderConfirmed = false;
         statusBarBackdropHeader = null;
-        if (next.active) protectBody();
         requestSemanticHeaderCheck();
       }
       if (resize && next.active) { queueKnownHeaderTopChecks(); enqueue(document.body, true); schedule(); }
@@ -2576,6 +2678,10 @@
       publishStatusBarBackdrop(null, next);
     }
     cancel();
+    fallbackCheckPending = false;
+    fallbackCheckDue = 0;
+    retryInitialCorrections = false;
+    bodyUserCssPending = null;
     if (bodyProtectionTimer) clearTimeout(bodyProtectionTimer);
     bodyProtectionTimer = 0;
     bodyProtectionEpoch++;
@@ -2660,7 +2766,6 @@
     semanticHeaderCandidates = new Set();
     headerVerificationPending = false;
     scrollGeneration = 0;
-    if (requestFallbackForUnsafeContent()) return;
     if ((next.active || redditActive) && (!cleanup.length || next.cover) && document.documentElement) {
       if (!cleanup.length) apply(document.documentElement, "--candy-safe-area-inset-top", `${inset}px`);
       if (next.active) protectBody();
@@ -2708,6 +2813,7 @@
       schedule();
     }, next.navigationGeneration);
     requestSemanticHeaderCheck();
+    queueFallbackCheck();
     schedule();
   }
 
@@ -2746,16 +2852,26 @@
     const semanticWasPending = semanticCheckPending;
     const backdropWasPending = statusBarBackdropPending;
     const coverLayoutWasPending = coverLayoutPending;
+    const pendingJobs = jobs.filter((job) => job.initial);
+    const retryCorrections = fallbackCheckPending &&
+      (jobs.some((job) => job.initial) || !!selectorScan || !!selectorBuild || !!sourceDiscovery || sourceQueue.length > 0);
     cancel();
+    jobs = pendingJobs;
     bodyPending = false;
     semanticCheckPending = semanticWasPending;
     statusBarBackdropPending = backdropWasPending;
     coverLayoutPending = coverLayoutWasPending;
+    if (retryCorrections) {
+      initialDomSeeded = false;
+      selectorsScanned = false;
+      retryInitialCorrections = true;
+    }
     if (coverLayoutPending) coverLayoutDue = performance.now() + minimumHeaderVerificationQuietMillis;
     headerVerificationPending = configuration?.active === true && !configuration.cover &&
       (fixedHeaderCandidates.size > 0 || semanticHeaderCandidates.size > 0);
     if (headerVerificationPending || statusBarBackdropPending || semanticCheckPending ||
-        coverLayoutPending || viewportOverlayCandidates.length || dirtyHeaderTops.size || dirtySideDrawers.size) {
+        coverLayoutPending || viewportOverlayCandidates.length || dirtyHeaderTops.size || dirtySideDrawers.size ||
+        retryInitialCorrections || fallbackCheckPending || jobs.length) {
       schedule(Math.max(
         minimumHeaderVerificationQuietMillis,
         configuration?.mutationDebounceMillis || minimumHeaderVerificationQuietMillis,

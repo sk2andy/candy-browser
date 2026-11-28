@@ -415,7 +415,7 @@ function fixture({ density = 3, nativeTop = 96, envTop = nativeTop, simulateAnim
   };
 }
 
-test('deep visible banner requests a native safe area before CSS correction', () => {
+test('deep visible banner requests a native safe area after applicable CSS correction', () => {
   const f = fixture({ viewportContent: 'viewport-fit=cover', inspectVisibleContent: true });
   let parent = f.element('static', 'auto');
   for (let i = 0; i < 12; i++) parent = parent.append(f.context.document.createElement('div'));
@@ -482,13 +482,252 @@ test('unsafe cover content falls back when the renderer never delivers its inset
   assert.equal(f.fallbacks.length, 1);
 });
 
+function topControl(f, { left = 0, resistCorrection = false } = {}) {
+  const button = f.element('fixed', '0px', 'button');
+  if (resistCorrection) button.style.setProperty('top', '0px', 'important');
+  button.getBoundingClientRect = () => {
+    const top = Number.parseFloat(f.computed(button).top) || 0;
+    return { top, bottom: top + 40, left, right: left + 60, width: 60, height: 40 };
+  };
+  return button;
+}
+
+function semanticTopHeader(f, { animated = false, resistCorrection = false } = {}) {
+  const header = f.element(animated ? 'fixed' : 'sticky', '0px', 'header');
+  if (animated) {
+    header.computed.transitionProperty = 'top';
+    header.computed.transitionDuration = '0.3s';
+    header.computed.transitionDelay = '0s';
+  }
+  let transitionStart;
+  header.getBoundingClientRect = () => {
+    const target = Number.parseFloat(f.computed(header).top) || 0;
+    if (animated && target > 0 && transitionStart === undefined) transitionStart = f.now();
+    const progress = animated && transitionStart !== undefined ?
+      Math.min(1, (f.now() - transitionStart) / 300) : 1;
+    const top = target * progress;
+    return { top, bottom: top + 56, left: 0, right: 800, width: 800, height: 56 };
+  };
+  const button = header.append(f.context.document.createElement('button'));
+  if (resistCorrection) {
+    button.computed.position = 'fixed';
+    button.style.setProperty('top', '0px', 'important');
+  }
+  button.getBoundingClientRect = () => {
+    const top = resistCorrection ? 0 : header.getBoundingClientRect().top;
+    return { top, bottom: top + 40, left: 0, right: 60, width: 60, height: 40 };
+  };
+  f.context.document.hitElement = button;
+  return { header, button };
+}
+
+function unsafeHeaderControl(f, header) {
+  const button = header.append(f.context.document.createElement('button'));
+  button.computed.position = 'fixed';
+  button.style.setProperty('top', '0px', 'important');
+  button.getBoundingClientRect = () =>
+    ({ top: 0, bottom: 40, left: 0, right: 60, width: 60, height: 40 });
+  f.context.document.hitElement = button;
+  return button;
+}
+
+test('sticky header receives CSS correction before native fallback is considered', () => {
+  const f = fixture({ inspectVisibleContent: true });
+  const { header, button } = semanticTopHeader(f);
+  f.start(false);
+  assert.equal(f.fallbacks.length, 0, 'Initial sticky geometry must not bypass CSS correction');
+  f.flush();
+  assert.equal(f.computed(header).top, '32px');
+  assert.equal(button.getBoundingClientRect().top, 32);
+  assert.equal(f.fallbacks.length, 0, 'A safely corrected sticky header keeps edge-to-edge');
+});
+
+test('animated header intermediate positions do not decide native fallback', () => {
+  for (const resistCorrection of [false, true]) {
+    const f = fixture({ inspectVisibleContent: true });
+    const { header, button } = semanticTopHeader(f, { animated: true, resistCorrection });
+    f.start(false);
+    f.runReady();
+    assert.equal(f.computed(header).top, '32px', 'Header correction must be installed first');
+    assert.equal(f.fallbacks.length, 0, 'Transition start is not a final layout');
+    assert.equal(header.getBoundingClientRect().top, 0);
+    f.advance(150);
+    f.runDue();
+    assert.equal(header.getBoundingClientRect().top, 16, 'Header is halfway through the transition');
+    assert.equal(f.fallbacks.length, 0, 'Intermediate transition geometry must not trigger fallback');
+    f.advance(200);
+    for (const listener of header.eventListeners.get('transitionend') || []) {
+      listener({ target: header, propertyName: 'top' });
+    }
+    f.runDue();
+    f.flush();
+    assert.equal(header.getBoundingClientRect().top, 32);
+    assert.equal(button.getBoundingClientRect().top, resistCorrection ? 0 : 32);
+    assert.equal(f.fallbacks.length, resistCorrection ? 1 : 0,
+      'Only a control still unsafe after the transition needs native protection');
+  }
+});
+
+test('native fallback waits for the existing fixed-control correction', () => {
+  const f = fixture({ inspectVisibleContent: true });
+  const button = topControl(f);
+  f.context.document.hitElement = button;
+  f.start(false);
+  assert.equal(f.fallbacks.length, 0, 'Do not decide before the correction worker runs');
+  f.flush();
+  assert.equal(f.computed(button).top, '32px');
+  assert.equal(f.fallbacks.length, 0, 'A corrected control keeps edge-to-edge');
+});
+
+test('native fallback follows an unsuccessful fixed-control correction', () => {
+  const f = fixture({ inspectVisibleContent: true });
+  const button = topControl(f, { resistCorrection: true });
+  f.context.document.hitElement = button;
+  f.start(false);
+  assert.equal(f.fallbacks.length, 0, 'Do not decide before the correction worker runs');
+  f.flush();
+  assert.equal(f.computed(button).top, '0px');
+  assert.equal(f.fallbacks.length, 1, 'An uncorrected visible control needs native protection');
+});
+
+test('scroll cancellation retains the check until bounded top correction is retried', () => {
+  const f = fixture({ inspectVisibleContent: true });
+  const corrected = topControl(f);
+  const uncorrected = topControl(f, { left: 120, resistCorrection: true });
+  f.context.document.elementFromPoint = (x) => x < 100 ? corrected : uncorrected;
+  f.start(false);
+  assert.equal(f.fallbacks.length, 0, 'No fallback before initial correction');
+  f.scrollTo(80);
+  f.event('scroll');
+  f.flush();
+  assert.equal(f.computed(corrected).top, '32px', 'Canceled top correction is retried');
+  assert.equal(f.computed(uncorrected).top, '0px');
+  assert.equal(f.fallbacks.length, 1, 'The unsafe control is checked after the retry');
+});
+
+test('scrolling before an added control is corrected does not trigger native fallback', () => {
+  const f = fixture({ inspectVisibleContent: true });
+  f.start();
+  const button = topControl(f);
+  f.context.document.hitElement = button;
+  f.added(button);
+  f.scrollTo(80);
+  f.event('scroll');
+  f.flush();
+  assert.equal(f.computed(button).top, '32px');
+  assert.deepEqual(f.fallbacks, []);
+});
+
 test('visible controls request native protection on ordinary pages', () => {
   const f = fixture({ inspectVisibleContent: true });
   const button = f.element('fixed', '0px', 'button');
   f.context.document.hitElement = button;
   f.start();
   assert.equal(f.fallbacks.length, 1);
+  f.configure({ cssSafeAreaTopInsetPx: 0, revision: 2 });
   assert.equal(f.computed(f.body).paddingTop, '0px');
+});
+
+test('ordinary Google-style flow uses existing body protection without a native fallback', () => {
+  for (const tag of ['button', 'a']) {
+    const f = fixture({ inspectVisibleContent: true });
+    const header = f.element('static', 'auto', 'header');
+    const control = header.append(f.context.document.createElement(tag));
+    if (tag === 'a') control.setAttribute('href', '/');
+    control.getBoundingClientRect = () => {
+      const top = Number.parseFloat(f.computed(f.body).paddingTop) || 0;
+      return { top, bottom: top + 40, left: 0, right: 100, width: 100, height: 40 };
+    };
+    f.context.document.hitElement = control;
+    f.start();
+    assert.equal(f.computed(f.body).paddingTop, '32px');
+    assert.equal(f.fallbacks.length, 0);
+  }
+});
+
+test('root-absolute Google-style header controls stay edge-to-edge', () => {
+  const f = fixture({ inspectVisibleContent: true });
+  const wrapper = f.element('absolute', '0px');
+  wrapper.getBoundingClientRect = () => {
+    const top = Number.parseFloat(f.computed(wrapper).top) || 0;
+    return { top, bottom: top + 60, left: 0, right: 60, width: 60, height: 60 };
+  };
+  const button = wrapper.append(f.context.document.createElement('button'));
+  button.getBoundingClientRect = () => {
+    const top = (Number.parseFloat(f.computed(wrapper).top) || 0) + 8;
+    return { top, bottom: top + 40, left: 0, right: 60, width: 60, height: 40 };
+  };
+  f.context.document.hitElement = button;
+  f.start();
+  assert.equal(f.computed(wrapper).top, '32px');
+  assert.equal(f.fallbacks.length, 0);
+  f.configure({ enabled: false, revision: 2 });
+  assert.equal(f.computed(wrapper).top, '0px');
+});
+
+test('root-absolute controls are checked after their top transition', () => {
+  for (const fixedControl of [false, true]) {
+    const f = fixture({ inspectVisibleContent: true });
+    const wrapper = f.element('absolute', '0px');
+    wrapper.computed.transitionProperty = 'top';
+    wrapper.computed.transitionDuration = '0.3s';
+    let transitionStart;
+    wrapper.getBoundingClientRect = () => {
+      const target = Number.parseFloat(f.computed(wrapper).top) || 0;
+      if (target > 0 && transitionStart === undefined) transitionStart = f.now();
+      const progress = transitionStart === undefined ? 1 : Math.min(1, (f.now() - transitionStart) / 300);
+      const top = target * progress;
+      return { top, bottom: top + 60, left: 0, right: 60, width: 60, height: 60 };
+    };
+    const button = wrapper.append(f.context.document.createElement('button'));
+    if (fixedControl) button.computed.position = 'fixed';
+    button.getBoundingClientRect = () => {
+      const top = fixedControl ? 0 : wrapper.getBoundingClientRect().top;
+      return { top, bottom: top + 40, left: 0, right: 60, width: 60, height: 40 };
+    };
+    f.context.document.hitElement = button;
+    f.start(false);
+    f.runReady();
+    assert.equal(f.computed(wrapper).top, '32px');
+    assert.equal(wrapper.getBoundingClientRect().top, 0);
+    f.advance(150);
+    f.runDue();
+    assert.equal(wrapper.getBoundingClientRect().top, 16);
+    assert.deepEqual(f.fallbacks, []);
+    f.advance(200);
+    f.runDue();
+    f.flush();
+    assert.equal(wrapper.getBoundingClientRect().top, 32);
+    assert.equal(f.fallbacks.length, fixedControl ? 1 : 0);
+  }
+});
+
+test('unmovable root-absolute controls still request native protection', () => {
+  const f = fixture({ inspectVisibleContent: true });
+  const wrapper = f.element('absolute', '0px');
+  wrapper.authorImportant = { top: true };
+  const button = wrapper.append(f.context.document.createElement('button'));
+  f.context.document.hitElement = button;
+  f.start();
+  assert.equal(f.computed(wrapper).top, '0px');
+  assert.equal(f.fallbacks.length, 1);
+});
+
+test('fixed control inside a root-absolute wrapper still requests native protection', () => {
+  const f = fixture({ inspectVisibleContent: true });
+  const wrapper = f.element('absolute', '0px');
+  wrapper.getBoundingClientRect = () => {
+    const top = Number.parseFloat(f.computed(wrapper).top) || 0;
+    return { top, bottom: top + 60, left: 0, right: 60, width: 60, height: 60 };
+  };
+  const button = wrapper.append(f.context.document.createElement('button'));
+  button.computed.position = 'fixed';
+  button.getBoundingClientRect = () =>
+    ({ top: 8, bottom: 48, left: 0, right: 60, width: 60, height: 40 });
+  f.context.document.hitElement = button;
+  f.start();
+  assert.equal(f.computed(wrapper).top, '0px');
+  assert.equal(f.fallbacks.length, 1);
 });
 
 test('icon-only links request native protection', () => {
@@ -566,6 +805,30 @@ test('user CSS protection is unnecessary when the computed body padding matches 
   f.start();
   assert.equal(f.computed(f.body).paddingTop, '32px');
   assert.equal(f.userCssRequests.length, 0);
+});
+
+test('the content check waits for Gecko user-origin body protection', async () => {
+  for (const installed of [true, false]) {
+    const f = fixture({ userCssBridge: true, inspectVisibleContent: true });
+    f.setUserBodyPadding('0px');
+    let complete;
+    f.context.CandyContentTopInset.protectBodyWithUserCss = () => new Promise((resolve) => { complete = resolve; });
+    const button = f.element('static', 'auto', 'button');
+    button.getBoundingClientRect = () => {
+      const top = Number.parseFloat(f.computed(f.body).paddingTop) || 0;
+      return { top, bottom: top + 40, left: 0, right: 60, width: 60, height: 40 };
+    };
+    f.context.document.hitElement = button;
+    f.start(false);
+    f.runReady();
+    assert.equal(typeof complete, 'function');
+    assert.deepEqual(f.fallbacks, [], 'Do not inspect content while user CSS is being installed');
+    if (installed) f.setUserBodyPadding('32px');
+    complete(installed);
+    await Promise.resolve();
+    f.runReady();
+    assert.equal(f.fallbacks.length, installed ? 0 : 1);
+  }
 });
 
 test('late user-origin body reset requests protection during bounded checks', () => {
@@ -1198,9 +1461,10 @@ test('policy revisions retain safe-area styles during foreground tab switches', 
 });
 
 test('revision-only updates replay native header fallback without rebuilding its layout', () => {
-  const f = fixture({ themeColor: '#cc0000' });
+  const f = fixture({ themeColor: '#cc0000', inspectVisibleContent: true });
   const header = f.element('sticky', '0px', 'header');
   header.rect = { top: 0, left: 0, width: 800, height: 56, right: 800, bottom: 56 };
+  unsafeHeaderControl(f, header);
   f.start();
   assert.deepEqual(f.fallbacks, [[1, 1, '#cc0000', true]]);
   const reads = { ...f.reads };
@@ -1560,14 +1824,15 @@ test('disabling safe-area policy clears the reported status-bar backdrop', () =>
   assert.deepEqual(f.backdrops, [[1, 1, '#123456'], [1, 2, null]]);
 });
 
-test('animated YouTube-shaped custom headers use the native inset', () => {
+test('animated YouTube-shaped custom headers receive CSS top protection', () => {
   const f = fixture({ themeColor: '#123abc' });
   const header = f.element('fixed', '0px', 'ytm-mobile-topbar-renderer');
   header.rect = { top: 0, left: 0, width: 800, height: 56, right: 800, bottom: 56 };
   header.computed.transitionProperty = 'top';
   header.computed.transitionDuration = '0.2s';
   f.start();
-  assert.deepEqual(f.fallbacks, [[1, 1, '#123abc', true]]);
+  assert.equal(f.computed(header).top, '32px');
+  assert.deepEqual(f.fallbacks, []);
 
   const late = fixture();
   const lateHeader = late.element('fixed', '0px', 'ytm-mobile-topbar-renderer');
@@ -1579,7 +1844,8 @@ test('animated YouTube-shaped custom headers use the native inset', () => {
   lateHeader.classes = ['sticky-player', 'in'];
   late.mutate(lateHeader, 'class');
   late.flush();
-  assert.equal(late.fallbacks.length, 1, 'A hydrated topbar also receives native protection');
+  assert.equal(late.computed(lateHeader).top, '32px');
+  assert.deepEqual(late.fallbacks, [], 'A hydrated topbar retains CSS protection');
 });
 
 function viewportAppFixture({ height = 800, parentOverflow = 'hidden' } = {}) {
@@ -1632,14 +1898,15 @@ test('viewport-height content without a clipping parent retains CSS body protect
   assert.deepEqual(f.fallbacks, []);
 });
 
-test('fixed semantic headers with a top transition use the native inset before CSS corrections accumulate', () => {
+test('fixed semantic headers with a top transition retain CSS protection', () => {
   const animated = fixture({ themeColor: '#123abc' });
   const header = animated.element('fixed', '0px', 'header');
   header.rect = { top: 0, left: 0, width: 800, height: 56, right: 800, bottom: 56 };
   header.computed.transitionProperty = 'opacity, top';
   header.computed.transitionDuration = '0.1s, 0.3s';
   animated.start();
-  assert.deepEqual(animated.fallbacks, [[1, 1, '#123abc', true]]);
+  assert.equal(animated.computed(header).top, '32px');
+  assert.deepEqual(animated.fallbacks, []);
 
   const late = fixture();
   const lateHeader = late.element('fixed', '0px', 'header');
@@ -1651,8 +1918,8 @@ test('fixed semantic headers with a top transition use the native inset before C
   lateHeader.classes = ['animated'];
   late.mutate(lateHeader, 'class');
   late.flush();
-  assert.deepEqual(late.fallbacks, [[1, 1, '#123456', true]],
-    'A later stylesheet update switches to native protection and keeps the header color');
+  assert.equal(late.computed(lateHeader).top, '32px');
+  assert.deepEqual(late.fallbacks, [], 'A later stylesheet update retains CSS protection');
 
   for (const [property, duration] of [['opacity', '0.3s'], ['top', '0s']]) {
     const control = fixture();
@@ -1665,12 +1932,13 @@ test('fixed semantic headers with a top transition use the native inset before C
   }
 });
 
-test('sticky headers switch immediately while fixed headers must remain pinned after scrolling', () => {
+test('sticky and fixed headers retain CSS protection while scrolling', () => {
   const sticky = fixture({ themeColor: '#123AbC' });
   const stickyHeader = sticky.element('sticky', '0px', 'header');
   stickyHeader.rect = { top: 0, left: 0, width: 800, height: 56, right: 800, bottom: 56 };
   sticky.start();
-  assert.deepEqual(sticky.fallbacks, [[1, 1, '#123abc', true]]);
+  assert.equal(sticky.computed(stickyHeader).top, '32px');
+  assert.deepEqual(sticky.fallbacks, []);
 
   const fixed = fixture({ themeColor: '#234AbC' });
   const fixedHeader = fixed.element('fixed', '0px', 'header');
@@ -1680,7 +1948,8 @@ test('sticky headers switch immediately while fixed headers must remain pinned a
   fixed.scrollTo(80);
   fixed.event('scroll');
   fixed.flush();
-  assert.deepEqual(fixed.fallbacks, [[1, 1, '#234abc', true]]);
+  assert.equal(fixed.computed(fixedHeader).top, '32px');
+  assert.deepEqual(fixed.fallbacks, []);
 
   const scrollingAway = fixture({ themeColor: '#345AbC' });
   const transientHeader = scrollingAway.element('fixed', '0px', 'header');
@@ -1704,7 +1973,8 @@ test('sticky headers switch immediately while fixed headers must remain pinned a
   restored.scrollTo(580);
   restored.event('scroll');
   restored.flush();
-  assert.deepEqual(restored.fallbacks, [[1, 1, '#456abc', true]]);
+  assert.equal(restored.computed(restoredHeader).top, '32px');
+  assert.deepEqual(restored.fallbacks, []);
 });
 
 test('an early scroll still checks a semantic sticky header', () => {
@@ -1721,7 +1991,8 @@ test('an early scroll still checks a semantic sticky header', () => {
   f.flush();
 
   assert.equal(f.reads.selector, selectorReads + 1, 'Queued semantic check runs once after scroll quiet');
-  assert.deepEqual(f.fallbacks, [[1, 1, '#123abc', true]]);
+  assert.equal(f.computed(header).top, '32px');
+  assert.deepEqual(f.fallbacks, []);
 });
 
 test('cached Reddit custom headers coalesce scroll work and accept nested content movement', () => {
@@ -1741,11 +2012,12 @@ test('cached Reddit custom headers coalesce scroll work and accept nested conten
   content.rect = { ...content.rect, top: -80, bottom: 1520 };
   f.flush();
 
-  assert.deepEqual(f.fallbacks, [[1, 1, '#ff4500', true]]);
+  assert.equal(f.computed(customHeader).top, '32px');
+  assert.deepEqual(f.fallbacks, []);
   assert.equal(f.reads.selector, beforeScroll.selector, 'Quiet verification must use cached candidates');
 });
 
-test('fixed header position changes reset persistence proof before a later scroll', () => {
+test('fixed header position changes restore CSS protection before a later scroll', () => {
   const f = fixture({ hostname: 'www.reddit.com', themeColor: '#123456' });
   const header = f.element('fixed', '0px', 'shreddit-header');
   header.rect = { top: 0, left: 0, width: 800, height: 56, right: 800, bottom: 56 };
@@ -1768,7 +2040,8 @@ test('fixed header position changes reset persistence proof before a later scrol
   f.scrollTo(160);
   f.event('scroll');
   f.flush();
-  assert.deepEqual(f.fallbacks, [[1, 1, '#123456', true]]);
+  assert.equal(f.computed(header).top, '32px');
+  assert.deepEqual(f.fallbacks, []);
 });
 
 test('semantic checks cover later candidates, hydrated custom topbars and scroll transitions', () => {
@@ -1777,7 +2050,8 @@ test('semantic checks cover later candidates, hydrated custom topbars and scroll
   const second = multiple.element('sticky', '0px', 'nav');
   second.rect = { top: 0, left: 0, width: 800, height: 56, right: 800, bottom: 56 };
   multiple.start();
-  assert.deepEqual(multiple.fallbacks, [[1, 1, '#123456', true]]);
+  assert.equal(multiple.computed(second).top, '32px');
+  assert.deepEqual(multiple.fallbacks, []);
 
   const hydrated = fixture({ themeColor: '#234567' });
   hydrated.start();
@@ -1792,19 +2066,22 @@ test('semantic checks cover later candidates, hydrated custom topbars and scroll
   hydrated.scrollTo(80);
   hydrated.event('scroll');
   hydrated.flush();
-  assert.deepEqual(hydrated.fallbacks, [[1, 1, '#234567', true]]);
+  assert.equal(hydrated.computed(topbar).top, '32px');
+  assert.deepEqual(hydrated.fallbacks, []);
 
-  const scrolled = fixture({ themeColor: '#345678' });
+  const scrolled = fixture({ themeColor: '#345678', inspectVisibleContent: true });
   const changing = scrolled.element('static', 'auto', 'header');
   changing.rect = { top: 0, left: 0, width: 800, height: 64, right: 800, bottom: 64 };
   scrolled.start();
   assert.deepEqual(scrolled.fallbacks, []);
   Object.assign(changing.computed, { position: 'sticky', top: '0px' });
+  unsafeHeaderControl(scrolled, changing);
   scrolled.event('scroll');
   scrolled.flush();
-  assert.deepEqual(scrolled.fallbacks, [[1, 1, '#345678', true]]);
+  assert.deepEqual(scrolled.fallbacks, [[1, 1, '#345678', true]],
+    'A newly sticky header falls back when content still overlaps after scrolling');
 
-  const promoted = fixture({ themeColor: '#456789', reparseStyles: true });
+  const promoted = fixture({ themeColor: '#456789', reparseStyles: true, inspectVisibleContent: true });
   const owned = promoted.element('fixed', '0px');
   owned.classes = ['owned-topbar'];
   owned.rect = { top: 0, left: 0, width: 800, height: 48, right: 800, bottom: 48 };
@@ -1817,10 +2094,12 @@ test('semantic checks cover later candidates, hydrated custom topbars and scroll
   promoted.mutate(owned, 'role');
   promoted.flush();
   assert.deepEqual(promoted.fallbacks, []);
+  unsafeHeaderControl(promoted, owned);
   promoted.scrollTo(80);
   promoted.event('scroll');
   promoted.flush();
-  assert.deepEqual(promoted.fallbacks, [[1, 1, '#456789', true]]);
+  assert.deepEqual(promoted.fallbacks, [[1, 1, '#456789', true]],
+    'A promoted navigation element falls back for a control that remains unsafe');
 
   const filled = fixture({ themeColor: '#56789a' });
   const earlyHeader = filled.element('static', 'auto', 'header');
@@ -1831,14 +2110,16 @@ test('semantic checks cover later candidates, hydrated custom topbars and scroll
   earlyHeader.rect = { top: 0, left: 0, width: 800, height: 70, right: 800, bottom: 70 };
   filled.childAdded(earlyHeader, new filled.context.Element());
   filled.flush();
-  assert.deepEqual(filled.fallbacks, [[1, 1, '#56789a', true]]);
+  assert.equal(filled.computed(earlyHeader).top, '32px');
+  assert.deepEqual(filled.fallbacks, []);
 });
 
-test('top header falls back to its opaque computed background color', () => {
-  const f = fixture();
+test('unsafe header content falls back to its opaque computed background color', () => {
+  const f = fixture({ inspectVisibleContent: true });
   const header = f.element('sticky', '0px', 'nav');
   header.computed.backgroundColor = 'rgb(18, 52, 86)';
   header.rect = { top: 0, left: 0, width: 800, height: 56, right: 800, bottom: 56 };
+  unsafeHeaderControl(f, header);
 
   f.start();
 

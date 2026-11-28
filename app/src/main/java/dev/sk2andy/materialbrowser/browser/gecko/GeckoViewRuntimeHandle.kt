@@ -1105,6 +1105,7 @@ private class GeckoViewBrowserSession(
     private val startedNavigationAttempts = ArrayDeque<CookieNavigationAttempt>()
     private var privacyPolicy = initialPrivacyPolicy
     private var currentPageUrl: String? = null
+    private var documentPresentedListener: ((String?) -> Unit)? = null
     private var httpsOnlyRetryUrl: String? = null
     private var httpsOnlyBackGeneration: Long? = null
     private var trackingPermission: GeckoSession.PermissionDelegate.ContentPermission? = null
@@ -1125,7 +1126,10 @@ private class GeckoViewBrowserSession(
             override fun onFirstComposite(session: GeckoSession) {
                 BrowserPerformanceTrace.event(BrowserPerformanceTrace.Phase.GeckoFirstComposite)
                 contentPresentationGate.onFirstComposite()
-                if (contentPresentationGate.isContentPresented) boundView?.onContentPresented()
+                if (contentPresentationGate.isContentPresented) {
+                    documentPresentedListener?.invoke(currentPageUrl)
+                    boundView?.onContentPresented()
+                }
             }
 
             override fun onFirstContentfulPaint(session: GeckoSession) {
@@ -1133,7 +1137,10 @@ private class GeckoViewBrowserSession(
                     BrowserPerformanceTrace.Phase.GeckoFirstContentfulPaint,
                 )
                 contentPresentationGate.onFirstContentfulPaint()
-                if (contentPresentationGate.isContentPresented) boundView?.onContentPresented()
+                if (contentPresentationGate.isContentPresented) {
+                    documentPresentedListener?.invoke(currentPageUrl)
+                    boundView?.onContentPresented()
+                }
             }
 
             override fun onPaintStatusReset(session: GeckoSession) {
@@ -2190,6 +2197,10 @@ private class GeckoViewBrowserSession(
     override fun setStateListener(listener: GeckoBrowserSessionStateListener?) {
         this.listener = listener
         listener?.onStateChanged(state)
+    }
+
+    override fun setDocumentPresentedListener(listener: ((String?) -> Unit)?) {
+        documentPresentedListener = listener
     }
 
     override fun setHistoryStateListener(listener: GeckoBrowserHistoryStateListener?) {
@@ -3530,6 +3541,7 @@ private class GeckoViewBrowserSession(
         boundView = null
         retainedViewInsetLayout = null
         contentPresentationGate.close()
+        documentPresentedListener = null
         listener = null
         historyStateListener = null
         contentTargetListener = null
