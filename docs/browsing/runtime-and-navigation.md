@@ -372,10 +372,10 @@
 - Keep private always-block-popup domains memory-only; persist regular domains per profile only.
 - Keep `CREDENTIAL_MANAGER_QUERY_CANDIDATE_CREDENTIALS` and `CREDENTIAL_MANAGER_SET_ORIGIN`
   declared for GeckoView's credential integration and Candy's password Credential Manager bridge.
-  Until Candy receives privileged-browser approval, Gecko hides `PublicKeyCredential` at document start
-  and System WebView uses `WEB_AUTHENTICATION_SUPPORT_NONE`. Secure pages can detect that passkeys
-  are unavailable and offer another sign-in method. Gecko may inject into newly created empty
-  `about:blank` frames after their first script; direct WebAuthn calls also remain possible.
+  Pending privileged-browser approval, Gecko hides `PublicKeyCredential` at document start only on
+  `https://login.microsoftonline.com/` and its matching frames so Entra can offer another sign-in method.
+  Other sites keep Gecko's native WebAuthn feature detection; their credential provider can still
+  reject Candy. System WebView continues to use `WEB_AUTHENTICATION_SUPPORT_NONE`.
   Password Autofill and FedCM integration remain enabled. Regular HTTPS Gecko views expose
   native virtual Autofill nodes; private views do not. Android 13 and older use native Autofill
   instead of Candy's password Credential Manager save/select calls, because those calls cannot bind

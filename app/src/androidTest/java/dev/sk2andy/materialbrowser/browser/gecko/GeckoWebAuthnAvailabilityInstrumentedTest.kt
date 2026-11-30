@@ -17,7 +17,7 @@ import org.junit.runner.RunWith
 @RunWith(AndroidJUnit4::class)
 class GeckoWebAuthnAvailabilityInstrumentedTest {
     @Test
-    fun securePagesAndFramesDoNotAdvertiseWebAuthn() {
+    fun secureNonEntraPagesAndFramesAdvertiseWebAuthn() {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val instrumentation = InstrumentationRegistry.getInstrumentation()
         MockWebServer().use { server ->
@@ -46,7 +46,7 @@ class GeckoWebAuthnAvailabilityInstrumentedTest {
                 }
                 try {
                     assertTrue("Page did not report feature detection: ${title.get()}", reached.await(20, TimeUnit.SECONDS))
-                    assertEquals("webauthn:true:undefined:object:undefined", title.get())
+                    assertEquals("webauthn:true:function:object:function", title.get())
                 } finally {
                     instrumentation.runOnMainSync {
                         session.releaseView(view)

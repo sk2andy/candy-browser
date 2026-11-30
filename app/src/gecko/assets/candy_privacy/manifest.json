@@ -1,7 +1,7 @@
 {
   "manifest_version": 2,
   "name": "Candy Privacy Host",
-  "version": "1.5.71",
+  "version": "1.5.72",
   "browser_specific_settings": {
     "gecko": {
       "id": "candy-privacy-host@sk2andy.dev"
@@ -18,7 +18,7 @@
       "all_frames": false
     },
     {
-      "matches": ["http://*/*", "https://*/*"],
+      "matches": ["https://login.microsoftonline.com/*"],
       "js": ["webauthn_unavailable.js"],
       "run_at": "document_start",
       "all_frames": true,
