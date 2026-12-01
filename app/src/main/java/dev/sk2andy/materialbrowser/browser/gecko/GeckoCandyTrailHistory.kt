@@ -22,9 +22,21 @@ internal class GeckoCandyTrailHistoryTracker(
     private var previous: GeckoBrowserHistoryState? = null
 
     fun onHistoryStateChanged(state: GeckoBrowserHistoryState) {
+        publish(state, skipUnchanged = false)
+    }
+
+    /** A fallback observation must not turn the same visit into a second history event. */
+    fun onHistoryCheckpoint(state: GeckoBrowserHistoryState) {
+        publish(state, skipUnchanged = true)
+    }
+
+    private fun publish(state: GeckoBrowserHistoryState, skipUnchanged: Boolean) {
         if (state.currentIndex !in state.urls.indices) return
-        val stableState = state.copy(urls = state.urls.toList())
         val earlier = previous
+        val unchanged = earlier != null &&
+            earlier.urls == state.urls && earlier.currentIndex == state.currentIndex
+        if (skipUnchanged && unchanged) return
+        val stableState = state.copy(urls = state.urls.toList())
         previous = stableState
         eventSink(
             GeckoCandyTrailHistoryEvent(
@@ -32,10 +44,7 @@ internal class GeckoCandyTrailHistoryTracker(
                 snapshot = CandyTrailHistorySnapshot(
                     urls = stableState.urls,
                     currentIndex = stableState.currentIndex,
-                    isReload = earlier?.let { old ->
-                        old.urls == stableState.urls &&
-                            old.currentIndex == stableState.currentIndex
-                    } == true,
+                    isReload = unchanged,
                 ),
                 title = stableState.currentTitle.orEmpty(),
             ),

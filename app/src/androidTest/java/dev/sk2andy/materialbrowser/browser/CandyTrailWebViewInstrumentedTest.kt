@@ -4,6 +4,7 @@ import android.content.Intent
 import android.view.View
 import android.view.ViewGroup
 import android.webkit.WebView
+import android.webkit.WebViewClient
 import android.widget.FrameLayout
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -85,6 +86,79 @@ class CandyTrailWebViewInstrumentedTest {
             }
             instrumentation.waitForIdleSync()
             server.close()
+        }
+    }
+
+    @Test
+    fun visibleCommitRecordsVisitWhenLateHistoryCallbacksAreUnavailable() {
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        val events = LinkedBlockingQueue<GeckoCandyTrailHistoryEvent>()
+        LocalPageServer().use { server ->
+            val activity = instrumentation.startActivitySync(
+                Intent(instrumentation.targetContext, MainActivity::class.java)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+            ) as MainActivity
+            val visitedUrl = server.url("/quick")
+            lateinit var factory: SystemWebViewBrowserEngineFactory
+            lateinit var session: AndroidBrowserEngineSessionPort
+            instrumentation.runOnMainSync {
+                factory = SystemWebViewBrowserEngineFactory(activity)
+                session = factory.create(
+                    tabId = TAB_ID,
+                    profileId = PROFILE_ID,
+                    isPrivate = false,
+                    contentKind = BrowserEngineContentKind.RegularTab,
+                    trailHistoryEventSink = GeckoCandyTrailHistoryEventSink { _, event ->
+                        events.offer(event)
+                    },
+                    eventSink = BrowserEngineEventSink {},
+                )
+                val host = session.createView(activity)
+                val webView = requireNotNull(host.findWebView())
+                val delegate = webView.webViewClient
+                webView.webViewClient = object : WebViewClient() {
+                    override fun onPageStarted(view: WebView, url: String?, favicon: android.graphics.Bitmap?) {
+                        delegate.onPageStarted(view, url, favicon)
+                    }
+
+                    override fun onPageCommitVisible(view: WebView, url: String?) {
+                        delegate.onPageCommitVisible(view, url)
+                    }
+
+                    override fun onPageFinished(view: WebView, url: String?) {
+                        if (url != visitedUrl) delegate.onPageFinished(view, url)
+                    }
+
+                    override fun doUpdateVisitedHistory(view: WebView, url: String?, isReload: Boolean) {
+                        if (url != visitedUrl) delegate.doUpdateVisitedHistory(view, url, isReload)
+                    }
+                }
+                activity.setContentView(host)
+                session.execute(BrowserEngineCommands.load(server.rootUrl))
+            }
+            try {
+                awaitSnapshot(events, server.rootUrl)
+                instrumentation.runOnMainSync {
+                    session.execute(BrowserEngineCommands.load(visitedUrl))
+                }
+                val visit = awaitSnapshot(events, visitedUrl)
+                assertEquals(listOf(server.rootUrl, visitedUrl), visit.snapshot.urls)
+                assertEquals(1, visit.snapshot.currentIndex)
+
+                instrumentation.runOnMainSync {
+                    session.execute(BrowserEngineCommands.back())
+                }
+                val back = awaitSnapshot(events, server.rootUrl)
+                assertEquals(0, back.snapshot.currentIndex)
+            } finally {
+                instrumentation.runOnMainSync {
+                    session.execute(BrowserEngineCommands.close())
+                    factory.shutdown()
+                    activity.setContentView(FrameLayout(activity))
+                    activity.finish()
+                }
+                instrumentation.waitForIdleSync()
+            }
         }
     }
 

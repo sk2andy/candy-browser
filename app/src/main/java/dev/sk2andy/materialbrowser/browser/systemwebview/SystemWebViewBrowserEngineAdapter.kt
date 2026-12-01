@@ -1413,6 +1413,11 @@ private class SystemWebViewBrowserEngineSession(
         }
 
         override fun onPageCommitVisible(view: WebView, url: String?) {
+            // The document can already be visible while page-finished waits for subresources.
+            // Only publish that document if it is also the engine's active history entry.
+            if (url != null && !closed && !lastLoadFailed) {
+                publishHistoryState(view, visibleCommitUrl = url)
+            }
             documentPresentedListener?.invoke(url)
             if (privacySignalScriptHandler == null) {
                 view.evaluateJavascript(
@@ -1814,16 +1819,20 @@ private class SystemWebViewBrowserEngineSession(
         )
     }
 
-    private fun publishHistoryState(view: WebView) {
+    private fun publishHistoryState(view: WebView, visibleCommitUrl: String? = null) {
         val history = view.copyBackForwardList()
         if (history.currentIndex !in 0 until history.size) return
-        trailHistoryTracker.onHistoryStateChanged(
-            GeckoBrowserHistoryState(
-                urls = List(history.size) { index -> history.getItemAtIndex(index).url },
-                currentIndex = history.currentIndex,
-                currentTitle = view.title,
-            ),
+        if (visibleCommitUrl != null && history.currentItem?.url != visibleCommitUrl) return
+        val state = GeckoBrowserHistoryState(
+            urls = List(history.size) { index -> history.getItemAtIndex(index).url },
+            currentIndex = history.currentIndex,
+            currentTitle = view.title,
         )
+        if (visibleCommitUrl == null) {
+            trailHistoryTracker.onHistoryStateChanged(state)
+        } else {
+            trailHistoryTracker.onHistoryCheckpoint(state)
+        }
     }
 
     private fun dispatchPrompt(
