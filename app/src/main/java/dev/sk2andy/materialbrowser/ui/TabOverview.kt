@@ -192,6 +192,7 @@ internal fun TabOverview(
     onEditProfileWallpaper: (String, ProfileWallpaperTarget) -> Unit = { _, _ -> },
     onConfigureCreatedProfile: (String, ProfileCreationOptions) -> Unit = { _, _ -> },
     destinationChromeVisible: Boolean,
+    entrySwipeLift: FloatState? = null,
     onEntryHeroStarted: (Boolean) -> Unit,
     onEntryHeroCompleted: () -> Unit,
     onExitHeroVisibilityChanged: (Boolean) -> Unit,
@@ -1907,15 +1908,24 @@ internal fun TabOverview(
                     22.dp
                 },
                 targetFraction = { heroProgress.value },
-                modifier = if (initialTab.isIncognito) {
-                    Modifier.graphicsLayer {
-                        alpha = TabOverviewHeroRules.incognitoVeilAlpha(
-                            heroProgress.value,
+                modifier = Modifier
+                    .tabOverviewSwipeLayer {
+                        TabOverviewSwipeMotion.remainingLift(
+                            start = entrySwipeLift?.floatValue ?: 0f,
+                            entryProgress = heroProgress.value,
                         )
                     }
-                } else {
-                    Modifier
-                },
+                    .then(
+                        if (initialTab.isIncognito) {
+                            Modifier.graphicsLayer {
+                                alpha = TabOverviewHeroRules.incognitoVeilAlpha(
+                                    heroProgress.value,
+                                )
+                            }
+                        } else {
+                            Modifier
+                        },
+                    ),
             ) {
                 when (controller.tabOverviewMode) {
                     TabOverviewMode.List -> AndroidTabListHeroContent(

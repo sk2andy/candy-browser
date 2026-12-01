@@ -255,7 +255,7 @@ internal fun BrowserBottomBar(
     showingTabOverview: Boolean,
     visualOnly: Boolean,
     rootBottomInWindowPx: Int,
-    onOverviewGestureProgress: (Float) -> Unit,
+    onOverviewGestureProgress: (AddressBarOverviewGestureUpdate) -> Unit,
     onOverviewGestureStarted: () -> Unit,
     onOverviewGestureCancelled: () -> Unit,
     onBarPositioned: (boundsInRoot: Rect, topInWindowPx: Int) -> Unit,
@@ -910,7 +910,7 @@ internal fun AddressBarEdgeTab(
     modifier: Modifier = Modifier,
     overviewGestureEnabled: Boolean = true,
     overviewGestureProgress: FloatState? = null,
-    onOverviewGestureProgress: (Float) -> Unit = {},
+    onOverviewGestureProgress: (AddressBarOverviewGestureUpdate) -> Unit = {},
     onOverviewGestureStarted: () -> Unit = {},
     onOverviewGestureCancelled: () -> Unit = {},
 ) {
@@ -1079,7 +1079,7 @@ internal fun Modifier.addressBarPressActions(
 internal fun Modifier.addressBarVerticalGesture(
     enabled: Boolean = true,
     initialProgress: FloatState? = null,
-    onProgress: (Float) -> Unit = {},
+    onProgress: (AddressBarOverviewGestureUpdate) -> Unit = {},
     onStarted: () -> Unit = {},
     onCancelled: () -> Unit = {},
     onSwipeUp: () -> Unit,
@@ -1099,7 +1099,6 @@ internal fun Modifier.addressBarVerticalGesture(
                 requireUnconsumed = false,
                 pass = PointerEventPass.Initial,
             )
-            var lastY = down.position.y
             var accumulatedX = 0f
             var accumulatedY = 0f
             var gestureActive = false
@@ -1113,6 +1112,7 @@ internal fun Modifier.addressBarVerticalGesture(
                     val event = awaitPointerEvent(pass = PointerEventPass.Initial)
                     val change = event.changes.firstOrNull { it.id == down.id } ?: break
                     val delta = change.position - change.previousPosition
+                    val wasActive = gestureActive
                     if (!gestureActive) {
                         accumulatedX += delta.x
                         accumulatedY += delta.y
@@ -1124,7 +1124,6 @@ internal fun Modifier.addressBarVerticalGesture(
                             )
                         ) {
                             AddressBarOverviewGestureDirection.Pending -> {
-                                lastY = change.position.y
                                 if (!change.pressed) break
                                 continue
                             }
@@ -1132,24 +1131,21 @@ internal fun Modifier.addressBarVerticalGesture(
                             AddressBarOverviewGestureDirection.Upward -> {
                                 gestureActive = true
                                 currentOnStarted()
-                                lastY = down.position.y
                             }
                         }
                     }
                     val update = AddressBarOverviewGestureRules.update(
                         state = state,
-                        deltaY = change.position.y - lastY,
+                        deltaY = if (wasActive) delta.y else accumulatedY,
                         threshold = threshold,
                     )
                     state = update.state
-                    lastY = change.position.y
                     change.consume()
-                    currentOnProgress(update.progress)
+                    currentOnProgress(update)
                     if (!change.pressed) {
                         val release = AddressBarOverviewGestureRules.release(state)
                         if (release.shouldCommit) {
                             committed = true
-                            currentOnProgress(release.progress)
                             gestureView.performHapticFeedback(
                                 HapticFeedbackConstants.VIRTUAL_KEY,
                             )

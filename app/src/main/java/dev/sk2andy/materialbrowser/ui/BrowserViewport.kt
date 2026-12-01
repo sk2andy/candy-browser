@@ -344,6 +344,8 @@ internal fun BrowserViewport(
     handoffAlpha: Float,
     liveFrameTabId: String?,
     tabOverviewVisible: Boolean,
+    overviewPageLift: FloatState? = null,
+    keepLivePageForOverviewEntry: Boolean = false,
     onLiveFrame: (String) -> Unit,
     onHandoffExpired: (TabHandoff) -> Unit,
     onSearch: () -> Unit,
@@ -518,12 +520,20 @@ internal fun BrowserViewport(
                 } else {
                     0f
                 }
-                val scale = 1f - 0.03f * cardProgress
+                val overviewLift = if (!videoOnlyPresentation && fullscreenVideoGestureState == null) {
+                    overviewPageLift?.floatValue ?: 0f
+                } else {
+                    0f
+                }
+                val scale = (1f - 0.03f * cardProgress) * TabOverviewSwipeMotion.scale(overviewLift)
                 translationX = offset
+                translationY = TabOverviewSwipeMotion.translationDp(overviewLift).dp.toPx()
                 scaleX = scale
                 scaleY = scale
-                shape = RoundedCornerShape((32f * cardProgress).dp)
-                clip = cardProgress > 0f
+                shape = RoundedCornerShape(
+                    maxOf(32f * cardProgress, TabOverviewSwipeMotion.cornerDp(overviewLift)).dp,
+                )
+                clip = cardProgress > 0f || overviewLift > 0f
                 shadowElevation = with(density) { (8f * cardProgress).dp.toPx() }
             }
             .fullscreenVideoGestureTransform(fullscreenVideoGestureState)
@@ -546,6 +556,7 @@ internal fun BrowserViewport(
                 controller = controller,
                 visible = webViewVideoOnlyPresentation ||
                     !tabOverviewVisible ||
+                    keepLivePageForOverviewEntry ||
                     selectedTab.isIncognito,
                 isLoading = selectedTab.isLoading,
                 pullToRefreshEnabled = pageGesturesEnabled,

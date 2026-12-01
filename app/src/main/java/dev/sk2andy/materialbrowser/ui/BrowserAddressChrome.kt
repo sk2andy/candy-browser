@@ -104,6 +104,7 @@ internal fun BoxScope.BrowserAddressChrome(
     tabOverviewOpening: Boolean,
     tabOverviewVisible: Boolean,
     overviewGestureProgress: MutableFloatState,
+    overviewPageLift: MutableFloatState,
     addressBarMorphInFront: Boolean,
     browserRootBottomInWindowPx: Int,
     visibleSnoozedTabCount: Int,
@@ -595,9 +596,12 @@ internal fun BoxScope.BrowserAddressChrome(
         showingTabOverview = tabOverviewVisible,
         visualOnly = addressBarMorphInFront,
         rootBottomInWindowPx = browserRootBottomInWindowPx,
-        onOverviewGestureProgress = { progress ->
-            onOverviewGestureStarted()
-            overviewGestureProgress.floatValue = progress.coerceIn(0f, 1f)
+        onOverviewGestureProgress = { update ->
+            overviewGestureProgress.floatValue = update.progress
+            overviewPageLift.floatValue = TabOverviewSwipeMotion.progress(
+                upwardDragPx = -update.state.dragDistance,
+                fullTravelPx = with(density) { TabOverviewSwipeMotion.FULL_TRAVEL_DP.dp.toPx() },
+            )
         },
         onOverviewGestureStarted = { onOverviewGestureStarted() },
         onOverviewGestureCancelled = onOverviewGestureCancelled,

@@ -361,6 +361,8 @@ internal fun BrowserScreen(
     var addressEditorOpenGeneration by remember { mutableIntStateOf(0) }
     var pendingCommand by remember { mutableStateOf<CommandSuggestion?>(null) }
     val overviewGestureProgress = remember { mutableFloatStateOf(0f) }
+    val overviewPageLift = remember { mutableFloatStateOf(0f) }
+    var overviewEntryHeroStarted by remember { mutableStateOf(false) }
     val overviewMorphProgress = remember { mutableFloatStateOf(0f) }
     var overviewGestureSettleJob by remember { mutableStateOf<Job?>(null) }
     var overviewMorphJob by remember { mutableStateOf<Job?>(null) }
@@ -737,18 +739,25 @@ internal fun BrowserScreen(
     val settleOverviewGesture: () -> Unit = {
         overviewGestureSettleJob?.cancel()
         overviewGestureSettleJob = overviewGestureScope.launch {
-            val settleProgress = Animatable(overviewGestureProgress.floatValue)
+            val initialChrome = overviewGestureProgress.floatValue
+            val initialPage = overviewPageLift.floatValue
+            val settleProgress = Animatable(1f)
             settleProgress.updateBounds(lowerBound = 0f, upperBound = 1f)
             settleProgress.animateTo(
                 targetValue = 0f,
                 animationSpec = spring(dampingRatio = 0.78f, stiffness = 620f),
-            ) { overviewGestureProgress.floatValue = value }
+            ) {
+                overviewGestureProgress.floatValue = initialChrome * value
+                overviewPageLift.floatValue = initialPage * value
+            }
         }
     }
     val openTabOverview = {
         if (!tabOverviewVisible && !tabOverviewOpening) {
+            overviewGestureSettleJob?.cancel()
             overviewMorphJob?.cancel()
             overviewMorphProgress.floatValue = 0f
+            overviewEntryHeroStarted = false
             overviewEntryHeroCompleted = false
             overviewExitHeroVisible = false
             tabOverviewOpening = true
@@ -759,6 +768,10 @@ internal fun BrowserScreen(
                     tabOverviewOpening = false
                     if (lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) {
                         tabOverviewVisible = true
+                    } else {
+                        overviewGestureProgress.floatValue = 0f
+                        overviewPageLift.floatValue = 0f
+                        controller.releaseActiveProfileTabSwitcherWallpaper()
                     }
                 }
             }
@@ -768,7 +781,9 @@ internal fun BrowserScreen(
         overviewGestureSettleJob?.cancel()
         overviewMorphJob?.cancel()
         overviewGestureProgress.floatValue = 0f
+        overviewPageLift.floatValue = 0f
         overviewMorphProgress.floatValue = 0f
+        overviewEntryHeroStarted = false
         overviewEntryHeroCompleted = false
         overviewExitHeroVisible = false
         tabOverviewOpening = false
@@ -1670,6 +1685,7 @@ internal fun BrowserScreen(
         currentTabOverviewPortraitLockChanged(tabOverviewVisible)
         if (!tabOverviewVisible) {
             overviewGestureProgress.floatValue = 0f
+            overviewPageLift.floatValue = 0f
         }
     }
 
@@ -1750,6 +1766,9 @@ internal fun BrowserScreen(
                         handoffAlpha = tabHandoffAlpha.value,
                         liveFrameTabId = liveFrameTabId,
                         tabOverviewVisible = tabOverviewVisible,
+                        overviewPageLift = overviewPageLift,
+                        keepLivePageForOverviewEntry = tabOverviewVisible &&
+                            !overviewEntryHeroStarted && overviewPageLift.floatValue > 0f,
                         onLiveFrame = reportLiveFrame,
                         onHandoffExpired = { expired ->
                             if (tabHandoff === expired) tabHandoff = null
@@ -1844,6 +1863,7 @@ internal fun BrowserScreen(
             tabOverviewOpening = tabOverviewOpening,
             tabOverviewVisible = tabOverviewVisible,
             overviewGestureProgress = overviewGestureProgress,
+            overviewPageLift = overviewPageLift,
             addressBarMorphInFront = addressBarMorphInFront,
             browserRootBottomInWindowPx = browserRootBottomInWindowPx,
             visibleSnoozedTabCount = visibleSnoozedTabs.size,
@@ -2020,7 +2040,9 @@ internal fun BrowserScreen(
                     )
                 },
                 destinationChromeVisible = overviewDestinationChromeVisible,
+                entrySwipeLift = overviewPageLift,
                 onEntryHeroStarted = { animated ->
+                    overviewEntryHeroStarted = true
                     overviewMorphJob?.cancel()
                     overviewMorphProgress.floatValue = 0f
                     overviewEntryHeroCompleted = false
@@ -2039,7 +2061,10 @@ internal fun BrowserScreen(
                         overviewMorphProgress.floatValue = 1f
                     }
                 },
-                onEntryHeroCompleted = { overviewEntryHeroCompleted = true },
+                onEntryHeroCompleted = {
+                    overviewPageLift.floatValue = 0f
+                    overviewEntryHeroCompleted = true
+                },
                 onExitHeroVisibilityChanged = { overviewExitHeroVisible = it },
                 candyTrailTabId = candyTrailTabId,
                 candyTrailSourceBounds = candyTrailSourceBounds,

@@ -34,7 +34,7 @@ internal fun Modifier.addressBarParkedPillGesture(
     onDockDrag: (Offset) -> Unit,
     onDockDragStopped: () -> Unit,
     onDockDragCancelled: () -> Unit,
-    onOverviewGestureProgress: (Float) -> Unit,
+    onOverviewGestureProgress: (AddressBarOverviewGestureUpdate) -> Unit,
     onOverviewGestureStarted: () -> Unit,
     onOverviewGestureCancelled: () -> Unit,
     onSwipeUp: () -> Unit,
@@ -115,7 +115,7 @@ internal fun Modifier.addressBarParkedPillGesture(
                         progress = currentInitialProgress?.floatValue ?: 0f,
                         threshold = threshold,
                     )
-                    var lastY = down.position.y
+                    var firstSwipeChange = true
                     var committed = false
                     currentOnOverviewGestureStarted()
                     try {
@@ -123,18 +123,21 @@ internal fun Modifier.addressBarParkedPillGesture(
                         while (change != null) {
                             val update = AddressBarOverviewGestureRules.update(
                                 state = state,
-                                deltaY = change.position.y - lastY,
+                                deltaY = if (firstSwipeChange) {
+                                    accumulatedY
+                                } else {
+                                    change.position.y - change.previousPosition.y
+                                },
                                 threshold = threshold,
                             )
                             state = update.state
-                            lastY = change.position.y
+                            firstSwipeChange = false
                             change.consume()
-                            currentOnOverviewGestureProgress(update.progress)
+                            currentOnOverviewGestureProgress(update)
                             if (!change.pressed) {
                                 val release = AddressBarOverviewGestureRules.release(state)
                                 if (release.shouldCommit) {
                                     committed = true
-                                    currentOnOverviewGestureProgress(release.progress)
                                     gestureView.performHapticFeedback(
                                         HapticFeedbackConstants.VIRTUAL_KEY,
                                     )

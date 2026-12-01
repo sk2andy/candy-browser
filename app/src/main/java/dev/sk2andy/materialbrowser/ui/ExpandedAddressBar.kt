@@ -272,7 +272,7 @@ internal fun ExpandedBottomBarContent(
     onParkRight: () -> Unit,
     overviewGestureEnabled: Boolean,
     overviewGestureProgress: FloatState,
-    onOverviewGestureProgress: (Float) -> Unit,
+    onOverviewGestureProgress: (AddressBarOverviewGestureUpdate) -> Unit,
     onOverviewGestureStarted: () -> Unit,
     onOverviewGestureCancelled: () -> Unit,
 ) {
