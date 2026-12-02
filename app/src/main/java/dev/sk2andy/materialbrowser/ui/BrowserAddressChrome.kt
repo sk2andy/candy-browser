@@ -104,8 +104,9 @@ internal fun BoxScope.BrowserAddressChrome(
     tabOverviewOpening: Boolean,
     tabOverviewVisible: Boolean,
     overviewGestureProgress: MutableFloatState,
-    overviewPageLift: MutableFloatState,
+    onOverviewGestureUpdated: (AddressBarOverviewGestureUpdate) -> Unit,
     addressBarMorphInFront: Boolean,
+    overviewGestureActive: Boolean,
     browserRootBottomInWindowPx: Int,
     visibleSnoozedTabCount: Int,
     onToggleCastPlayback: () -> Unit,
@@ -598,10 +599,7 @@ internal fun BoxScope.BrowserAddressChrome(
         rootBottomInWindowPx = browserRootBottomInWindowPx,
         onOverviewGestureProgress = { update ->
             overviewGestureProgress.floatValue = update.progress
-            overviewPageLift.floatValue = TabOverviewSwipeMotion.progress(
-                upwardDragPx = -update.state.dragDistance,
-                fullTravelPx = with(density) { TabOverviewSwipeMotion.FULL_TRAVEL_DP.dp.toPx() },
-            )
+            onOverviewGestureUpdated(update)
         },
         onOverviewGestureStarted = { onOverviewGestureStarted() },
         onOverviewGestureCancelled = onOverviewGestureCancelled,
@@ -762,7 +760,7 @@ internal fun BoxScope.BrowserAddressChrome(
             .zIndex(
                 when {
                     commandFeedback != null && !tabOverviewVisible -> 30f
-                    addressBarMorphInFront -> 20f
+                    addressBarMorphInFront || overviewGestureActive -> 20f
                     else -> 1f
                 },
             ),

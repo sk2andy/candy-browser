@@ -1,10 +1,6 @@
 package dev.sk2andy.materialbrowser.ui
 
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.RectangleShape
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.unit.dp
+import dev.sk2andy.materialbrowser.shared.ui.TabDismissPhysics
 
 internal object TabOverviewSwipeMotion {
     const val FULL_TRAVEL_DP = 128f
@@ -19,25 +15,19 @@ internal object TabOverviewSwipeMotion {
             0f
         }
 
-    fun remainingLift(start: Float, entryProgress: Float): Float =
-        start * (1f - entryProgress.coerceIn(0f, 1f))
+    fun overdrag(upwardDragPx: Float, fullTravelPx: Float): Float =
+        if (fullTravelPx > 0f && upwardDragPx.isFinite()) {
+            (upwardDragPx - fullTravelPx).coerceAtLeast(0f)
+        } else {
+            0f
+        }
+
+    fun dismissThreshold(cardWidthPx: Float): Float =
+        cardWidthPx.coerceAtLeast(0f) * TabDismissPhysics.CARD_DISMISS_THRESHOLD_FRACTION
 
     fun scale(lift: Float): Float = 1f - MAX_SHRINK * lift
 
     fun translationDp(lift: Float): Float = -MAX_LIFT_DP * lift
 
     fun cornerDp(lift: Float): Float = MAX_RADIUS_DP * lift
-}
-
-internal fun Modifier.tabOverviewSwipeLayer(lift: () -> Float): Modifier = graphicsLayer {
-    val progress = lift()
-    scaleX = TabOverviewSwipeMotion.scale(progress)
-    scaleY = scaleX
-    translationY = TabOverviewSwipeMotion.translationDp(progress).dp.toPx()
-    clip = progress > 0f
-    shape = if (clip) {
-        RoundedCornerShape(TabOverviewSwipeMotion.cornerDp(progress).dp)
-    } else {
-        RectangleShape
-    }
 }

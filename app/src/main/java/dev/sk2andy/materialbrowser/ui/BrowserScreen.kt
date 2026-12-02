@@ -37,6 +37,7 @@ import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.key
 import androidx.compose.runtime.collectAsState
@@ -362,6 +363,9 @@ internal fun BrowserScreen(
     var pendingCommand by remember { mutableStateOf<CommandSuggestion?>(null) }
     val overviewGestureProgress = remember { mutableFloatStateOf(0f) }
     val overviewPageLift = remember { mutableFloatStateOf(0f) }
+    val overviewSwipeDismiss = remember { TabOverviewSwipeDismissState() }
+    var overviewGestureTabId by remember { mutableStateOf<String?>(null) }
+    var overviewSwipeDismissTabId by remember { mutableStateOf<String?>(null) }
     var overviewEntryHeroStarted by remember { mutableStateOf(false) }
     val overviewMorphProgress = remember { mutableFloatStateOf(0f) }
     var overviewGestureSettleJob by remember { mutableStateOf<Job?>(null) }
@@ -734,9 +738,15 @@ internal fun BrowserScreen(
     ClosedTabUndoSnackbarEffect(controller, feedbackSnackbarHostState)
     ExternalAppFeedbackSnackbarEffect(controller, feedbackSnackbarHostState)
     DownloadCompletionSnackbarEffect(feedbackSnackbarHostState)
+    val overviewSwipeTravelPx = with(density) { TabOverviewSwipeMotion.FULL_TRAVEL_DP.dp.toPx() }
+    DisposableEffect(rootView) {
+        onDispose { overviewSwipeDismiss.stop(rootView) }
+    }
     val tabSwitchGapPx = with(density) { 8.dp.toPx() }
     val tabSwitchTravelPx = browserWidthPx + tabSwitchGapPx
     val settleOverviewGesture: () -> Unit = {
+        overviewSwipeDismiss.stop(rootView)
+        overviewSwipeDismiss.rawDistance = 0f
         overviewGestureSettleJob?.cancel()
         overviewGestureSettleJob = overviewGestureScope.launch {
             val initialChrome = overviewGestureProgress.floatValue
@@ -750,11 +760,17 @@ internal fun BrowserScreen(
                 overviewGestureProgress.floatValue = initialChrome * value
                 overviewPageLift.floatValue = initialPage * value
             }
+            overviewGestureTabId = null
         }
     }
     val openTabOverview = {
         if (!tabOverviewVisible && !tabOverviewOpening) {
             overviewGestureSettleJob?.cancel()
+            overviewSwipeDismiss.stop(rootView)
+            overviewSwipeDismissTabId = overviewGestureTabId?.takeIf {
+                it == controller.selectedTabId &&
+                    overviewSwipeDismiss.shouldDismiss(controller.dismissResistancePercent)
+            }
             overviewMorphJob?.cancel()
             overviewMorphProgress.floatValue = 0f
             overviewEntryHeroStarted = false
@@ -771,6 +787,9 @@ internal fun BrowserScreen(
                     } else {
                         overviewGestureProgress.floatValue = 0f
                         overviewPageLift.floatValue = 0f
+                        overviewSwipeDismiss.reset(rootView)
+                        overviewGestureTabId = null
+                        overviewSwipeDismissTabId = null
                         controller.releaseActiveProfileTabSwitcherWallpaper()
                     }
                 }
@@ -778,6 +797,9 @@ internal fun BrowserScreen(
         }
     }
     val closeTabOverview = {
+        overviewSwipeDismiss.reset(rootView)
+        overviewGestureTabId = null
+        overviewSwipeDismissTabId = null
         overviewGestureSettleJob?.cancel()
         overviewMorphJob?.cancel()
         overviewGestureProgress.floatValue = 0f
@@ -1863,8 +1885,22 @@ internal fun BrowserScreen(
             tabOverviewOpening = tabOverviewOpening,
             tabOverviewVisible = tabOverviewVisible,
             overviewGestureProgress = overviewGestureProgress,
-            overviewPageLift = overviewPageLift,
+            onOverviewGestureUpdated = { update ->
+                val upwardDistance = -update.state.dragDistance
+                overviewPageLift.floatValue = TabOverviewSwipeMotion.progress(
+                    upwardDragPx = upwardDistance,
+                    fullTravelPx = overviewSwipeTravelPx,
+                )
+                overviewSwipeDismiss.update(
+                    upwardDistance = upwardDistance,
+                    entryTravel = overviewSwipeTravelPx,
+                    resistancePercent = controller.dismissResistancePercent,
+                    view = rootView,
+                    scope = overviewGestureScope,
+                )
+            },
             addressBarMorphInFront = addressBarMorphInFront,
+            overviewGestureActive = overviewGestureTabId != null,
             browserRootBottomInWindowPx = browserRootBottomInWindowPx,
             visibleSnoozedTabCount = visibleSnoozedTabs.size,
             onToggleCastPlayback = onToggleCastPlayback,
@@ -1895,7 +1931,12 @@ internal fun BrowserScreen(
                     openTabOverview()
                 }
             },
-            onOverviewGestureStarted = { overviewGestureSettleJob?.cancel() },
+            onOverviewGestureStarted = {
+                overviewGestureSettleJob?.cancel()
+                overviewSwipeDismiss.reset(rootView)
+                overviewGestureTabId = controller.selectedTabId
+                controller.refreshSelectedTabPreview()
+            },
             onOverviewGestureCancelled = settleOverviewGesture,
             openNewTabAndEdit = { openNewTabAndEdit() },
             toggleFavoriteWithFeedback = toggleFavoriteWithFeedback,
@@ -2041,6 +2082,8 @@ internal fun BrowserScreen(
                 },
                 destinationChromeVisible = overviewDestinationChromeVisible,
                 entrySwipeLift = overviewPageLift,
+                entrySwipeDismiss = overviewSwipeDismiss,
+                entrySwipeDismissTabId = overviewSwipeDismissTabId,
                 onEntryHeroStarted = { animated ->
                     overviewEntryHeroStarted = true
                     overviewMorphJob?.cancel()
@@ -2063,6 +2106,9 @@ internal fun BrowserScreen(
                 },
                 onEntryHeroCompleted = {
                     overviewPageLift.floatValue = 0f
+                    overviewSwipeDismiss.reset(rootView)
+                    overviewGestureTabId = null
+                    overviewSwipeDismissTabId = null
                     overviewEntryHeroCompleted = true
                 },
                 onExitHeroVisibilityChanged = { overviewExitHeroVisible = it },

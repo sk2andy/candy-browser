@@ -193,6 +193,8 @@ internal fun TabOverview(
     onConfigureCreatedProfile: (String, ProfileCreationOptions) -> Unit = { _, _ -> },
     destinationChromeVisible: Boolean,
     entrySwipeLift: FloatState? = null,
+    entrySwipeDismiss: TabOverviewSwipeDismissState? = null,
+    entrySwipeDismissTabId: String? = null,
     onEntryHeroStarted: (Boolean) -> Unit,
     onEntryHeroCompleted: () -> Unit,
     onExitHeroVisibilityChanged: (Boolean) -> Unit,
@@ -224,7 +226,8 @@ internal fun TabOverview(
     val stackAwareTabs = controller.stackAwareOverviewTabs
     fun stackAwareIndexFor(tabId: String): Int = controller.stackAwareOverviewTabs
         .indexOfFirst { it.id == controller.stackAwareOverviewTabId(tabId) }.coerceAtLeast(0)
-    val initialStackAwareTabId = remember(visible) {
+    val hiddenSelection = controller.selectedTabId.takeUnless { visible }
+    val initialStackAwareTabId = remember(visible, hiddenSelection) {
         controller.stackAwareOverviewTabId(controller.selectedTabId)
     }
     var frozenHeroPagerTabs by remember { mutableStateOf<List<BrowserTab>?>(null) }
@@ -256,7 +259,7 @@ internal fun TabOverview(
             initialPage
         },
     )
-    val initialTabId = remember(visible) { controller.selectedTabId }
+    val initialTabId = remember(visible, hiddenSelection) { controller.selectedTabId }
     val initialTab = remember(initialTabId, overviewTabs) {
         overviewTabs.firstOrNull { it.id == initialTabId } ?: controller.selectedTab
     }
@@ -271,6 +274,11 @@ internal fun TabOverview(
         controller.previewTopInsetPx(initialTabId)
     }
     val heroProgress = remember { Animatable(0f) }
+    val entryDismissSettle = remember { Animatable(0f) }
+    val draggingEntry by remember(entrySwipeLift, visible) {
+        derivedStateOf { !visible && (entrySwipeLift?.floatValue ?: 0f) > 0f }
+    }
+    val layoutVisible = visible || draggingEntry
     val overviewScope = rememberCoroutineScope()
     var heroTargetBounds by remember { mutableStateOf<Rect?>(null) }
     var heroTargetMode by remember { mutableStateOf<TabOverviewMode?>(null) }
@@ -598,11 +606,11 @@ internal fun TabOverview(
         dismissingTabId,
         profileSwitching,
         controller.tabOverviewMode,
-        visible,
+        layoutVisible,
     ) {
         if (
             controller.tabOverviewMode != TabOverviewMode.Hero ||
-            !visible ||
+            !layoutVisible ||
             dismissingTabId != null ||
             profileSwitching ||
             activeTabReorder != null || stackOverviewMotion != null
@@ -654,8 +662,10 @@ internal fun TabOverview(
         },
         modifier = Modifier
             .fillMaxSize()
-            .zIndex(if (layerVisible) 10f else -1f)
-            .graphicsLayer { alpha = if (layerVisible) 1f else 0f },
+            .zIndex(if (layoutVisible || layerVisible) 10f else -1f)
+            .graphicsLayer {
+                alpha = if (layerVisible || draggingEntry) 1f else 0f
+            },
         contentModifier = Modifier
             .fillMaxSize()
             .onGloballyPositioned { overviewRootBounds = it.boundsInRoot() },
@@ -666,7 +676,29 @@ internal fun TabOverview(
         val heroTarget = heroTargetBounds?.takeIf {
             heroTargetMode == controller.tabOverviewMode && heroTargetTabId == (if (controller.tabOverviewMode == TabOverviewMode.List) initialTabId else initialStackAwareTabId)
         }
+        // Use the bounds reported by the real destination card, including drawer insets.
+        val swipeTargetReady = heroTarget != null &&
+            (heroPreview != null || initialTab.url == BLANK_URL || initialTab.isIncognito)
+        val showSwipeEntry = draggingEntry && swipeTargetReady
         val entryHeroVisible = heroTarget != null && heroVisible
+        val heroFraction: () -> Float = {
+            if (heroStarted) heroProgress.value else if (swipeTargetReady) {
+                entrySwipeLift?.floatValue ?: 0f
+            } else {
+                0f
+            }
+        }
+        SideEffect {
+            entrySwipeDismiss?.threshold = if (
+                swipeTargetReady &&
+                TabDeletionRules.canDelete(initialTab) &&
+                controller.tabStackFor(initialTab.id)?.isCollapsed != true
+            ) {
+                TabOverviewSwipeMotion.dismissThreshold(heroTarget?.width ?: 0f)
+            } else {
+                0f
+            }
+        }
         val isExiting = exitHero != null
         val coverflowCardLayout = TabOverviewHeroRules.coverflowCardLayout(
             viewportWidth = maxWidth.value,
@@ -1065,9 +1097,13 @@ internal fun TabOverview(
                     heroTargetMode == controller.tabOverviewMode &&
                     heroTargetTabId == (if (controller.tabOverviewMode == TabOverviewMode.List) initialTabId else initialStackAwareTabId),
             )
+            val start = if (swipeTargetReady) entrySwipeLift?.floatValue ?: 0f else 0f
+            heroProgress.snapTo(start)
+            val dismissStart = entrySwipeDismiss?.visualDistance() ?: 0f
+            entryDismissSettle.snapTo(dismissStart)
             heroStarted = true
-            onEntryHeroStarted(hasStableTarget)
-            if (hasStableTarget) {
+            onEntryHeroStarted(hasStableTarget && start < 1f)
+            if (hasStableTarget && start < 1f) {
                 heroProgress.animateTo(
                     1f,
                     tween(
@@ -1077,6 +1113,32 @@ internal fun TabOverview(
                 )
             } else {
                 heroProgress.snapTo(1f)
+            }
+            if (dismissStart > 0f) {
+                val dismissTab = initialTab.takeIf {
+                    it.id == entrySwipeDismissTabId && it.id == controller.selectedTabId &&
+                        !controller.isActiveProfileLocked && TabDeletionRules.canDelete(it) &&
+                        controller.tabStackFor(it.id)?.isCollapsed != true
+                }
+                if (dismissTab != null) {
+                    entryDismissSettle.animateTo(
+                        rootHeightPx,
+                        tween(durationMillis = 180, easing = FastOutSlowInEasing),
+                    )
+                    if (controller.tabOverviewMode == TabOverviewMode.Hero) {
+                        val page = pagerTabs.indexOfFirst { it.id == dismissTab.id }
+                        if (page >= 0) {
+                            (pagerTabs.getOrNull(page + 1) ?: pagerTabs.getOrNull(page - 1))
+                                ?.let { onSelectDismissAnchor(it.id) }
+                        }
+                    }
+                    closeCompactTab(dismissTab, emitHaptic = false)
+                } else {
+                    entryDismissSettle.animateTo(
+                        0f,
+                        spring(dampingRatio = 0.78f, stiffness = 520f),
+                    )
+                }
             }
             heroCompleted = true
             onEntryHeroCompleted()
@@ -1092,9 +1154,12 @@ internal fun TabOverview(
                 .fillMaxSize()
                 .then(if (visible) Modifier.testTag(TabOverviewChromeTestTags.Root) else Modifier)
                 .graphicsLayer {
-                    alpha = if (visible) {
+                    val followsSwipe = swipeTargetReady && (entrySwipeLift?.floatValue ?: 0f) > 0f
+                    alpha = if (followsSwipe) {
+                        1f
+                    } else if (visible) {
                         TabOverviewHeroRules.backgroundAlpha(
-                            entryProgress = heroProgress.value,
+                            entryProgress = heroFraction(),
                             isExiting = isExiting,
                         )
                     } else {
@@ -1250,7 +1315,7 @@ internal fun TabOverview(
                     onDragCancel = { finishTabReorder(commit = false) },
                 )
                 .graphicsLayer {
-                    alpha = if (visible) {
+                    alpha = if (visible || showSwipeEntry) {
                         TabOverviewHeroRules.contentAlpha(
                             exitProgress = exitHeroProgress.value,
                             isExiting = isExiting,
@@ -1263,7 +1328,7 @@ internal fun TabOverview(
                 .windowInsetsPadding(navigationBarInsets)
                 .then(
                     if (
-                        candyTrailTransition.currentState != null ||
+                        !visible || candyTrailTransition.currentState != null ||
                         candyTrailTransition.targetState != null ||
                         tabActionsTabId != null
                     ) {
@@ -1369,7 +1434,7 @@ internal fun TabOverview(
                         .zIndex(1f)
                         .graphicsLayer {
                             val chromeProgress =
-                                ((heroProgress.value - 0.34f) / 0.66f).coerceIn(0f, 1f)
+                                ((heroFraction() - 0.34f) / 0.66f).coerceIn(0f, 1f)
                             alpha = chromeProgress
                             translationY = (1f - chromeProgress) * -18f
                         },
@@ -1387,7 +1452,7 @@ internal fun TabOverview(
                     pageHorizontalPadding = pageHorizontalPadding,
                     topPadding = heroPagerTopOverflow + HERO_PAGER_VERTICAL_PADDING,
                     bottomPadding = HERO_PAGER_VERTICAL_PADDING,
-                    heroProgress = { heroProgress.value },
+                    heroProgress = heroFraction,
                     heroCompleted = heroCompleted,
                     heroVisible = heroVisible,
                     rootHeightPx = rootHeightPx,
@@ -1498,7 +1563,7 @@ internal fun TabOverview(
                             contentColor = MaterialTheme.colorScheme.onSurface,
                             alpha = {
                                 if (isInitialCard) {
-                                    ((heroProgress.value - 0.72f) / 0.28f)
+                                    ((heroFraction() - 0.72f) / 0.28f)
                                         .coerceIn(0f, 1f)
                                 } else {
                                     1f
@@ -1540,7 +1605,7 @@ internal fun TabOverview(
                     denseTitle = TabOverviewGridRules.usesDenseTitle(gridLayout.cardWidth),
                     tabs = stackAwareTabs,
                     startsAtBottom = controller.tabListStartsAtBottom,
-                    visible = visible,
+                    visible = layoutVisible,
                     selectedTabId = controller.stackAwareOverviewTabId(controller.selectedTabId),
                     initialTabId = initialStackAwareTabId,
                     visuals = { tab ->
@@ -1572,7 +1637,7 @@ internal fun TabOverview(
                             }
                         }
                     },
-                    heroProgress = { heroProgress.value },
+                    heroProgress = heroFraction,
                     heroCompleted = heroCompleted,
                     heroVisible = entryHeroVisible,
                     exitHeroTabId = exitHero?.tabId,
@@ -1675,13 +1740,13 @@ internal fun TabOverview(
                     fadeViewportSize = { IntSize(rootView.width, rootView.height) },
                     tabs = controller.activeTabs,
                     startsAtBottom = controller.tabListStartsAtBottom,
-                    visible = visible,
+                    visible = layoutVisible,
                     selectedTabId = controller.selectedTabId,
                     initialTabId = initialTabId,
                     visuals = { tab ->
                         tabOverviewHeroVisuals(tab, controller.favicons[tab.id])
                     },
-                    heroProgress = { heroProgress.value },
+                    heroProgress = heroFraction,
                     heroCompleted = heroCompleted,
                     heroVisible = entryHeroVisible,
                     exitHeroTabId = exitHero?.tabId,
@@ -1897,7 +1962,7 @@ internal fun TabOverview(
             }
         }
 
-        if (heroTarget != null && heroVisible) {
+        if (heroTarget != null && heroVisible && (visible || showSwipeEntry)) {
             TabHeroLayer(
                 targetBounds = heroTarget,
                 rootWidthPx = rootWidthPx,
@@ -1907,19 +1972,20 @@ internal fun TabOverview(
                 } else {
                     22.dp
                 },
-                targetFraction = { heroProgress.value },
+                targetFraction = heroFraction,
                 modifier = Modifier
-                    .tabOverviewSwipeLayer {
-                        TabOverviewSwipeMotion.remainingLift(
-                            start = entrySwipeLift?.floatValue ?: 0f,
-                            entryProgress = heroProgress.value,
-                        )
+                    .graphicsLayer {
+                        translationY = -if (heroStarted) {
+                            entryDismissSettle.value
+                        } else {
+                            entrySwipeDismiss?.visualDistance() ?: 0f
+                        }
                     }
                     .then(
                         if (initialTab.isIncognito) {
                             Modifier.graphicsLayer {
                                 alpha = TabOverviewHeroRules.incognitoVeilAlpha(
-                                    heroProgress.value,
+                                    heroFraction(),
                                 )
                             }
                         } else {
@@ -1940,7 +2006,7 @@ internal fun TabOverview(
                         rootHeightPx = rootHeightPx,
                         previewTopInsetPx = initialPreviewTopInsetPx,
                         bottomBarTopPx = bottomBarTopPx,
-                        targetFraction = { heroProgress.value },
+                        targetFraction = heroFraction,
                     )
                     TabOverviewMode.Hero -> AndroidTabCardHeroContent(
                         tab = initialTab,
@@ -1954,7 +2020,7 @@ internal fun TabOverview(
                         rootHeightPx = rootHeightPx,
                         previewTopInsetPx = initialPreviewTopInsetPx,
                         bottomBarTopPx = bottomBarTopPx,
-                        targetFraction = { heroProgress.value },
+                        targetFraction = heroFraction,
                     )
                     TabOverviewMode.Grid -> AndroidTabCardHeroContent(
                         tab = initialTab,
@@ -1968,7 +2034,7 @@ internal fun TabOverview(
                         rootHeightPx = rootHeightPx,
                         previewTopInsetPx = initialPreviewTopInsetPx,
                         bottomBarTopPx = bottomBarTopPx,
-                        targetFraction = { heroProgress.value },
+                        targetFraction = heroFraction,
                     )
                 }
             }
