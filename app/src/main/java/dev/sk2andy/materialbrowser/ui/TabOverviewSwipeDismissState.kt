@@ -17,6 +17,7 @@ internal class TabOverviewSwipeDismissState {
     private var resistanceCleared = false
     private var vibrating = false
     private var confirmed = false
+    private var drawerSnapSignaled = false
     private var breakFreeProgress = Animatable(0f)
     private var breakFreeJob: Job? = null
 
@@ -34,6 +35,10 @@ internal class TabOverviewSwipeDismissState {
         view: View,
         scope: CoroutineScope,
     ) {
+        if (!drawerSnapSignaled && TabOverviewSwipeMotion.progress(upwardDistance, entryTravel) == 1f) {
+            drawerSnapSignaled = true
+            view.performTabFocusHaptic()
+        }
         rawDistance = if (threshold > 0f) {
             TabOverviewSwipeMotion.overdrag(upwardDistance, entryTravel)
         } else {
@@ -73,6 +78,7 @@ internal class TabOverviewSwipeDismissState {
         rawDistance = 0f
         resistanceCleared = false
         confirmed = false
+        drawerSnapSignaled = false
         breakFreeProgress = Animatable(0f)
     }
 }
