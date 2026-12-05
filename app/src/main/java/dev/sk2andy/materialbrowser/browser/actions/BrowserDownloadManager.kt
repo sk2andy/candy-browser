@@ -3,17 +3,17 @@ package dev.sk2andy.materialbrowser.browser.actions
 import android.app.DownloadManager
 import android.content.Context
 import android.net.Uri
-import android.os.Environment
 import dev.sk2andy.materialbrowser.R
 import dev.sk2andy.materialbrowser.data.BrowserDownloadRequest
 import dev.sk2andy.materialbrowser.data.BrowserDownloadRequestFactory
 import dev.sk2andy.materialbrowser.data.BrowserSessionStore
-import dev.sk2andy.materialbrowser.data.DownloadDirectoryRules
+import dev.sk2andy.materialbrowser.data.DownloadStorage
 import dev.sk2andy.materialbrowser.data.DownloadProvenanceStore
 
 class BrowserDownloadManager(context: Context) {
     private val applicationContext = context.applicationContext
     private val settingsStore = BrowserSessionStore(applicationContext)
+    private val storage = DownloadStorage(applicationContext)
 
     fun enqueue(request: BrowserDownloadRequest): DownloadActionResult {
         val safeRequest = BrowserDownloadRequestFactory.create(
@@ -38,13 +38,11 @@ class BrowserDownloadManager(context: Context) {
                 .setAllowedOverMetered(true)
                 .setAllowedOverRoaming(false)
                 .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
-                .setDestinationInExternalPublicDir(
-                    Environment.DIRECTORY_DOWNLOADS,
-                    DownloadDirectoryRules.downloadManagerFilePath(
-                        settingsStore.loadDownloadSettings().downloadSubdirectory,
-                        safeRequest.fileName,
-                    ),
-                )
+            storage.configureDownloadManagerDestination(
+                platformRequest,
+                settingsStore.loadDownloadSettings(),
+                safeRequest.fileName,
+            )
             safeRequest.userAgent?.let { platformRequest.addRequestHeader("User-Agent", it) }
             safeRequest.cookies?.let { platformRequest.addRequestHeader("Cookie", it) }
             safeRequest.referrer?.let { platformRequest.addRequestHeader("Referer", it) }
@@ -52,9 +50,12 @@ class BrowserDownloadManager(context: Context) {
             val id = manager.enqueue(platformRequest)
             DownloadProvenanceStore(applicationContext).record(id, safeRequest.fileName, request.sourceProfileId, request.isPrivate)
             DownloadActionResult.Enqueued(id, safeRequest.fileName)
-        }.getOrElse {
+        }.getOrElse { failure ->
             DownloadActionResult.Failed(
-                applicationContext.getString(R.string.error_download_start_failed),
+                applicationContext.getString(
+                    if (failure is DownloadStorage.Unavailable) R.string.error_download_storage_unavailable
+                    else R.string.error_download_start_failed,
+                ),
             )
         }
     }

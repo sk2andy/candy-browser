@@ -467,6 +467,11 @@ internal fun settingsSearchDefinitions(
             descriptionRes = R.string.settings_download_manager_ask,
         )
         setting(
+            id = "settings_download_storage_title",
+            titleRes = R.string.settings_download_storage_title,
+            descriptionRes = R.string.settings_download_storage_summary,
+        )
+        setting(
                 id = "settings_download_folder_title",
                 titleRes = R.string.settings_download_folder_title,
                 descriptionRes = R.string.settings_download_folder_summary,

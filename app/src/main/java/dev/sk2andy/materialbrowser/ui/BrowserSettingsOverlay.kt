@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -43,6 +44,8 @@ import dev.sk2andy.materialbrowser.browser.userscript.UserScriptRunAt
 import dev.sk2andy.materialbrowser.capsule.SiteCapsule
 import dev.sk2andy.materialbrowser.data.ToppingCatalogRefreshResult
 import dev.sk2andy.materialbrowser.data.AppLanguagePreferences
+import dev.sk2andy.materialbrowser.data.DownloadStorage
+import dev.sk2andy.materialbrowser.data.RemovableDownloadVolume
 import kotlin.math.roundToInt
 
 @Composable
@@ -79,6 +82,15 @@ internal fun BrowserSettingsOverlay(
     onOpenFirefoxExtensions: (() -> Unit)? = null,
 ) {
     val context = LocalContext.current
+    var removableDownloadVolumes by remember { mutableStateOf(emptyList<RemovableDownloadVolume>()) }
+    DisposableEffect(context, visible, destination) {
+        val stopObserving = if (visible && destination == SettingsDestination.Downloads) {
+            DownloadStorage(context).observeRemovableVolumes { removableDownloadVolumes = it }
+        } else {
+            null
+        }
+        onDispose { stopObserving?.invoke() }
+    }
     val resources = remember(context, LocalConfiguration.current) { context.resources }
     val configuration = LocalConfiguration.current
     val appLanguagePreferences = remember(context) { AppLanguagePreferences(context) }
@@ -182,6 +194,7 @@ internal fun BrowserSettingsOverlay(
             appearanceSettings = controller.appearanceSettings,
             downloadSettings = controller.downloadSettings,
             externalDownloadManagers = controller.externalDownloadManagers,
+            removableDownloadVolumes = removableDownloadVolumes,
             blockerSettings = controller.blockerSettings,
             webRtcProtectionMode = controller.webRtcProtectionMode,
             privacySignalSettings = controller.privacySignalSettings,

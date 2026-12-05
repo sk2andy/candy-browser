@@ -38,11 +38,13 @@ internal class DownloadRepository(
         val systemIds = ids.filter { id -> id >= 0L }
         var removedAll = systemIds.isEmpty() ||
             manager.remove(*systemIds.toLongArray()) == systemIds.size
-        ids.filter { id -> id < 0L && !DownloadRuntimeRegistry.isRuntimeId(id) }.forEach { id ->
-            val runtimeEntryExists = DownloadRuntimeRegistry.containsEntryId(id)
-            val removed = resolver.delete(mediaStoreUri(id), null, null)
-            removedAll = removedAll && (removed > 0 || runtimeEntryExists)
-        }
+        entries.filter { it.id in ids && it.id < 0L && !DownloadRuntimeRegistry.isRuntimeId(it.id) }
+            .distinctBy { it.id to it.mediaStoreVolumeName }
+            .forEach { entry ->
+                val runtimeEntryExists = DownloadRuntimeRegistry.containsEntryId(entry.id)
+                val removed = runCatching { resolver.delete(mediaStoreUri(entry), null, null) }.getOrDefault(0)
+                removedAll = removedAll && (removed > 0 || runtimeEntryExists)
+            }
         DownloadRuntimeRegistry.clear(ids)
         removedAll
     }.getOrDefault(false)
@@ -50,7 +52,7 @@ internal class DownloadRepository(
     fun contentUri(entry: DownloadEntry): Uri? = when {
         entry.status != DownloadStatus.Successful -> null
         entry.id >= 0L -> manager.getUriForDownloadedFile(entry.id)
-        else -> mediaStoreUri(entry.id)
+        else -> mediaStoreUri(entry)
     }
 
     fun existingDownload(request: BrowserDownloadRequest): ExistingDownload? =
@@ -94,7 +96,7 @@ internal class DownloadRepository(
                         }
                         cursor.string(DownloadManager.COLUMN_MEDIAPROVIDER_URI)?.let(Uri::parse)?.let { uri ->
                             if (uri.scheme == ContentResolver.SCHEME_CONTENT && uri.authority == MediaStore.AUTHORITY &&
-                                uri.pathSegments.size == 3 && uri.pathSegments[0] in listOf("external", "external_primary") &&
+                                uri.pathSegments.size == 3 && uri.pathSegments[0] != MediaStore.VOLUME_INTERNAL &&
                                 uri.pathSegments[1] in listOf("file", "downloads")
                             ) {
                                 uri.lastPathSegment?.toLongOrNull()?.takeIf { it >= 0L }?.let { mediaId ->
@@ -110,7 +112,7 @@ internal class DownloadRepository(
 
     private fun queryMediaStoreDownloads(systemPaths: Set<String>): List<DownloadEntry> = runCatching {
         resolver.query(
-            MediaStore.Downloads.EXTERNAL_CONTENT_URI,
+            MediaStore.Downloads.getContentUri(MediaStore.VOLUME_EXTERNAL),
             MEDIA_PROJECTION,
             null,
             null,
@@ -175,6 +177,7 @@ internal class DownloadRepository(
             total = if (pending) -1L else bytes,
             lastModified = modifiedSeconds * MILLIS_PER_SECOND,
             mime = string(MediaStore.Downloads.MIME_TYPE).orEmpty().take(MAX_MIME_CHARS),
+            mediaStoreVolumeName = string(MediaStore.Downloads.VOLUME_NAME),
         )
     }
 
@@ -190,9 +193,10 @@ internal class DownloadRepository(
         .takeIf { index -> index >= 0 && !isNull(index) }
         ?.let(::getInt)
 
-    private fun mediaStoreUri(encodedId: Long): Uri = ContentUris.withAppendedId(
-        MediaStore.Downloads.EXTERNAL_CONTENT_URI,
-        DownloadEntryIds.decodeMediaStoreId(encodedId),
+    private fun mediaStoreUri(entry: DownloadEntry): Uri = ContentUris.withAppendedId(
+        entry.mediaStoreVolumeName?.let { MediaStore.Downloads.getContentUri(it) }
+            ?: MediaStore.Downloads.EXTERNAL_CONTENT_URI,
+        DownloadEntryIds.decodeMediaStoreId(entry.id),
     )
 
     private companion object {
@@ -210,6 +214,7 @@ internal class DownloadRepository(
             MediaStore.Downloads.IS_PENDING,
             MediaStore.Downloads.OWNER_PACKAGE_NAME,
             MediaStore.Downloads.DATA,
+            MediaStore.Downloads.VOLUME_NAME,
         )
 
     }

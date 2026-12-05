@@ -45,6 +45,7 @@ import dev.sk2andy.materialbrowser.data.AppearanceSettings
 import dev.sk2andy.materialbrowser.data.AddressBarAction
 import dev.sk2andy.materialbrowser.data.AddressBarActionLayout
 import dev.sk2andy.materialbrowser.data.BrowserDownloadSettings
+import dev.sk2andy.materialbrowser.data.RemovableDownloadVolume
 import dev.sk2andy.materialbrowser.data.DeveloperSettings
 import dev.sk2andy.materialbrowser.shared.ui.settings.LocalSettingsSearchTarget
 import dev.sk2andy.materialbrowser.data.InactiveTabLifetime
@@ -78,6 +79,7 @@ internal fun SettingsScreen(
     appearanceSettings: AppearanceSettings,
     downloadSettings: BrowserDownloadSettings,
     externalDownloadManagers: List<ExternalDownloadManagerApp>,
+    removableDownloadVolumes: List<RemovableDownloadVolume> = emptyList(),
     blockerSettings: BlockerSettings,
     webRtcProtectionMode: WebRtcProtectionMode = WebRtcProtectionMode.Default,
     privacySignalSettings: PrivacySignalSettings = PrivacySignalSettings.Default,
@@ -744,6 +746,7 @@ internal fun SettingsScreen(
                 SettingsDestination.Downloads -> DownloadsSettingsPage(
                     settings = downloadSettings,
                     externalManagers = externalDownloadManagers,
+                    removableVolumes = removableDownloadVolumes,
                     onSettingsChanged = onDownloadSettingsChanged,
                     onBack = { onDestinationChanged(settingsParent(currentDestination)) },
                 )

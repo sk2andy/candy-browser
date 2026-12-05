@@ -1,11 +1,14 @@
 package dev.sk2andy.materialbrowser.data
 
+import java.util.Locale
+
 data class BrowserDownloadSettings(
     val managerMode: DownloadManagerMode = DownloadManagerMode.BuiltIn,
     val externalManagerId: String? = null,
     val shareSessionDataWithOneDm: Boolean = false,
     val shareSessionDataWithFluxDown: Boolean = false,
     val downloadSubdirectory: String? = null,
+    val removableVolumeName: String? = null,
 ) {
     fun normalized(): BrowserDownloadSettings {
         val safeManagerId = externalManagerId
@@ -22,6 +25,7 @@ data class BrowserDownloadSettings(
             downloadSubdirectory = DownloadDirectoryRules.normalizedSubdirectory(
                 downloadSubdirectory,
             ),
+            removableVolumeName = DownloadDirectoryRules.normalizedRemovableVolumeName(removableVolumeName),
         )
     }
 
@@ -33,6 +37,13 @@ data class BrowserDownloadSettings(
 internal object DownloadDirectoryRules {
     private const val DOWNLOADS_DIRECTORY = "Download"
     private const val MAX_SUBDIRECTORY_LENGTH = 240
+    private val specificVolumeName = Regex("[a-z0-9][a-z0-9_-]{0,63}")
+    private val reservedVolumes = setOf("internal", "external", "external_primary")
+
+    fun normalizedRemovableVolumeName(value: String?): String? = value
+        ?.trim()
+        ?.lowercase(Locale.ROOT)
+        ?.takeIf { it !in reservedVolumes && specificVolumeName.matches(it) }
 
     fun normalizedSubdirectory(value: String?): String? {
         val normalized = value

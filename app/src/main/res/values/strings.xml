@@ -511,6 +511,11 @@
     <string name="settings_download_manager_ask">Ask every time</string>
     <string name="settings_download_manager_external_unavailable">Selected app unavailable</string>
     <string name="settings_download_no_external_managers">No compatible external download manager is installed.</string>
+    <string name="settings_download_storage_title">Download storage</string>
+    <string name="settings_download_storage_internal">Internal storage</string>
+    <string name="settings_download_storage_unavailable">Removable storage unavailable</string>
+    <string name="settings_download_storage_summary">Choose where Candy saves built-in downloads. Insert an SD card or connect removable storage to select it.</string>
+    <string name="error_download_storage_unavailable">The selected download storage is unavailable. Reconnect it or change the download storage in Settings.</string>
     <string name="settings_download_folder_title">Download folder</string>
     <string name="settings_download_folder_default">Downloads</string>
     <string name="settings_download_folder_path">Downloads/%1$s</string>

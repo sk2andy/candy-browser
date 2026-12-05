@@ -17,6 +17,7 @@ internal data class DownloadEntry(
     val supportsCancel: Boolean = id >= 0L,
     val sourceProfileId: String? = null,
     val isPrivate: Boolean = false,
+    val mediaStoreVolumeName: String? = null,
 )
 
 internal enum class DownloadStatus(val isActive: Boolean) {

@@ -31,6 +31,7 @@ internal object DownloadRuntimeRegistry {
         resume: (() -> Boolean)? = null,
         isPrivate: Boolean = false,
         status: DownloadStatus = DownloadStatus.Running,
+        mediaStoreVolumeName: String? = null,
     ) {
         entries[id] = DownloadEntry(
             id = mediaStoreId?.let(DownloadEntryIds::encodeMediaStoreId) ?: encodeRuntimeId(id),
@@ -44,6 +45,7 @@ internal object DownloadRuntimeRegistry {
             supportsPause = pause != null && resume != null,
             supportsCancel = cancel != null,
             isPrivate = isPrivate,
+            mediaStoreVolumeName = mediaStoreVolumeName,
         )
         if (cancel != null) controls[id] = Controls(cancel, pause, resume)
     }

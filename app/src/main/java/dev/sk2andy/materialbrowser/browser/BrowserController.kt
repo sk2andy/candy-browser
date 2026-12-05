@@ -250,6 +250,7 @@ import dev.sk2andy.materialbrowser.data.AppLogging
 import dev.sk2andy.materialbrowser.data.AppearanceSettings
 import dev.sk2andy.materialbrowser.data.AddressBarDockPlacement
 import dev.sk2andy.materialbrowser.data.BrowserSessionStore
+import dev.sk2andy.materialbrowser.data.DownloadStorage
 import dev.sk2andy.materialbrowser.data.AppDataTransferLock
 import dev.sk2andy.materialbrowser.browser.guest.GuestBubbleSessionStore
 import dev.sk2andy.materialbrowser.data.BrowsingLibraryRules
@@ -16958,8 +16959,13 @@ class BrowserController(
             }
         }
         val startBuiltInDownload = {
-            runCatching(requestDownloadNotificationPermission)
-            if (builtInDownload != null) builtInDownload() else downloadManager.enqueue(ownedRequest)
+            if (!DownloadStorage(activity).isAvailable(downloadSettings)) {
+                releaseResponse?.invoke()
+                DownloadActionResult.Failed(activity.getString(R.string.error_download_storage_unavailable))
+            } else {
+                runCatching(requestDownloadNotificationPermission)
+                if (builtInDownload != null) builtInDownload() else downloadManager.enqueue(ownedRequest)
+            }
         }
         if (!SafeDownloadValues.isHttpUrl(request.url)) return startBuiltInDownload()
         return when (downloadSettings.managerMode) {
@@ -17092,7 +17098,7 @@ class BrowserController(
                     activity.getString(R.string.toast_download_started, result.fileName)
                 is DownloadActionResult.HandedOff ->
                     activity.getString(R.string.toast_download_handed_off, result.appName)
-                is DownloadActionResult.Failed -> activity.getString(R.string.error_download_start_failed)
+                is DownloadActionResult.Failed -> result.message
             },
             Toast.LENGTH_SHORT,
         ).show()

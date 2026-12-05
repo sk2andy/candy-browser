@@ -1625,6 +1625,7 @@ class BrowserSessionStore internal constructor(
             false,
         ),
         downloadSubdirectory = preferences.getString(KEY_DOWNLOAD_SUBDIRECTORY, null),
+        removableVolumeName = preferences.getString(KEY_DOWNLOAD_REMOVABLE_VOLUME, null),
     ).normalized()
 
     fun saveDownloadSettings(settings: BrowserDownloadSettings) {
@@ -1653,6 +1654,7 @@ class BrowserSessionStore internal constructor(
                     putString(KEY_DOWNLOAD_SUBDIRECTORY, normalized.downloadSubdirectory)
                 }
             }
+            .putString(KEY_DOWNLOAD_REMOVABLE_VOLUME, normalized.removableVolumeName)
             .apply()
     }
 
@@ -1882,6 +1884,7 @@ class BrowserSessionStore internal constructor(
         const val KEY_DOWNLOAD_MANAGER_MODE = "download_manager_mode"
         const val KEY_EXTERNAL_DOWNLOAD_MANAGER_ID = "external_download_manager_id"
         const val KEY_DOWNLOAD_SUBDIRECTORY = "download_subdirectory"
+        const val KEY_DOWNLOAD_REMOVABLE_VOLUME = "download_removable_volume"
         const val KEY_SHARE_SESSION_DATA_WITH_ONE_DM = "share_session_data_with_one_dm"
         const val KEY_SHARE_SESSION_DATA_WITH_FLUX_DOWN = "share_session_data_with_flux_down"
         const val KEY_WEB_CONTENT_EDGE_TO_EDGE = "web_content_edge_to_edge"

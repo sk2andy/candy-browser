@@ -506,10 +506,13 @@ class BrowserSessionStoreInstrumentedTest {
             shareSessionDataWithOneDm = true,
             shareSessionDataWithFluxDown = true,
             downloadSubdirectory = "Candy/Documents",
+            removableVolumeName = "a123-f456",
         )
         store.saveDownloadSettings(settings)
 
-        assertEquals(settings, store.loadDownloadSettings())
+        assertEquals(settings, BrowserSessionStore(context).loadDownloadSettings())
+        store.saveDownloadSettings(settings.copy(removableVolumeName = null))
+        assertEquals(settings.copy(removableVolumeName = null), BrowserSessionStore(context).loadDownloadSettings())
     }
 
     @Test

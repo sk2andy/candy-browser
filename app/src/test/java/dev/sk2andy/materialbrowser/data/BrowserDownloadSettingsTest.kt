@@ -16,6 +16,7 @@ class BrowserDownloadSettingsTest {
         assertFalse(settings.shareSessionDataWithOneDm)
         assertFalse(settings.shareSessionDataWithFluxDown)
         assertNull(settings.downloadSubdirectory)
+        assertNull(settings.removableVolumeName)
     }
 
     @Test
@@ -66,6 +67,19 @@ class BrowserDownloadSettingsTest {
                 .normalized()
                 .downloadSubdirectory,
         )
+    }
+
+    @Test
+    fun `only specific removable volume names are persisted`() {
+        val settings = BrowserDownloadSettings(downloadSubdirectory = "Candy", removableVolumeName = " A123-F456 ")
+            .normalized()
+
+        assertEquals("a123-f456", settings.removableVolumeName)
+        assertEquals("Candy", settings.downloadSubdirectory)
+        listOf("", "external", "EXTERNAL_PRIMARY", "internal", "/storage/a123-f456", "../a123", "a".repeat(65))
+            .forEach { value ->
+                assertNull(value, BrowserDownloadSettings(removableVolumeName = value).normalized().removableVolumeName)
+            }
     }
 
     @Test

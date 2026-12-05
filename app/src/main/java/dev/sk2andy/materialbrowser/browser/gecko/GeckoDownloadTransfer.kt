@@ -14,6 +14,7 @@ import dev.sk2andy.materialbrowser.browser.downloads.CandyDownloadNotifier
 import dev.sk2andy.materialbrowser.data.BrowserDownloadRequestFactory
 import dev.sk2andy.materialbrowser.data.BrowserSessionStore
 import dev.sk2andy.materialbrowser.data.DownloadDirectoryRules
+import dev.sk2andy.materialbrowser.data.DownloadStorage
 import dev.sk2andy.materialbrowser.data.DownloadRuntimeRegistry
 import dev.sk2andy.materialbrowser.data.DownloadStatus
 import dev.sk2andy.materialbrowser.data.DownloadEntryIds
@@ -103,25 +104,30 @@ internal interface GeckoDownloadStreamEntry : Closeable {
 internal class MediaStoreDownloadStreamSink(context: Context) : GeckoDownloadStreamSink {
     private val resolver = context.applicationContext.contentResolver
     private val settingsStore = BrowserSessionStore(context.applicationContext)
+    private val storage = DownloadStorage(context)
 
     override fun open(fileName: String, mimeType: String): GeckoDownloadStreamEntry {
+        val settings = settingsStore.loadDownloadSettings()
+        val collection = storage.mediaStoreCollection(settings)
         val values = ContentValues().apply {
             put(MediaStore.Downloads.DISPLAY_NAME, fileName)
             put(MediaStore.Downloads.MIME_TYPE, mimeType)
             put(
                 MediaStore.Downloads.RELATIVE_PATH,
                 DownloadDirectoryRules.mediaStoreRelativePath(
-                    settingsStore.loadDownloadSettings().downloadSubdirectory,
+                    settings.downloadSubdirectory,
                 ),
             )
             put(MediaStore.Downloads.IS_PENDING, 1)
         }
         val uri = checkNotNull(
-            resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values),
+            resolver.insert(collection, values),
         ) { "MediaStore rejected download" }
-        val output = resolver.openOutputStream(uri, "w") ?: run {
-            resolver.delete(uri, null, null)
-            error("MediaStore could not open download")
+        val output = runCatching {
+            checkNotNull(resolver.openOutputStream(uri, "w")) { "MediaStore could not open download" }
+        }.getOrElse { failure ->
+            runCatching { resolver.delete(uri, null, null) }
+            throw failure
         }
         return MediaStoreDownloadStreamEntry(resolver, uri, output)
     }
@@ -426,6 +432,7 @@ internal class GeckoDownloadTransferManager(
                 total = started.totalBytes,
                 startedAt = started.startedAtMillis,
                 mediaStoreId = runCatching { ContentUris.parseId(entry.uri) }.getOrNull(),
+                mediaStoreVolumeName = runCatching { MediaStore.getVolumeName(entry.uri) }.getOrNull(),
                 cancel = { cancel(id, operation, listener) },
                 pause = if (canResume) ({ setPaused(id, operation, started, listener, true) }) else null,
                 resume = if (canResume) ({ setPaused(id, operation, started, listener, false) }) else null,

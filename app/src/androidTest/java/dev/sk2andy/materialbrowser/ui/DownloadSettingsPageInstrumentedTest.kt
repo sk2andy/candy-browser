@@ -20,6 +20,7 @@ import dev.sk2andy.materialbrowser.browser.actions.ExternalDownloadProtocol
 import dev.sk2andy.materialbrowser.data.AppearanceSettings
 import dev.sk2andy.materialbrowser.data.BrowserDownloadSettings
 import dev.sk2andy.materialbrowser.data.DownloadManagerMode
+import dev.sk2andy.materialbrowser.data.RemovableDownloadVolume
 import dev.sk2andy.materialbrowser.ui.theme.MaterialBrowserTheme
 import java.util.concurrent.atomic.AtomicReference
 import org.junit.Assert.assertEquals
@@ -58,6 +59,39 @@ class DownloadSettingsPageInstrumentedTest {
             .performScrollTo()
             .assertIsDisplayed()
             .assertIsNotEnabled()
+    }
+
+    @Test
+    fun selectedCardCanBeReplacedWithInternalStorageAfterItIsRemoved() {
+        val card = RemovableDownloadVolume("a123-f456", "SD card")
+        var volumes by mutableStateOf(listOf(card))
+        var settings by mutableStateOf(BrowserDownloadSettings(downloadSubdirectory = "Candy/Docs"))
+        composeRule.setContent {
+            MaterialBrowserTheme(settings = AppearanceSettings()) {
+                DownloadsSettingsPage(
+                    settings = settings,
+                    externalManagers = emptyList(),
+                    onSettingsChanged = { settings = it },
+                    onBack = {},
+                    removableVolumes = volumes,
+                )
+            }
+        }
+
+        composeRule.onNodeWithTag(DownloadSettingsTestTags.Storage).performScrollTo().performClick()
+        composeRule.onNodeWithTag(DownloadSettingsTestTags.storageVolume(card.name)).performClick()
+        composeRule.runOnIdle {
+            assertEquals(card.name, settings.removableVolumeName)
+            assertEquals("Candy/Docs", settings.downloadSubdirectory)
+            volumes = emptyList()
+        }
+        composeRule.onNodeWithTag(DownloadSettingsTestTags.Storage).performClick()
+        composeRule.onNodeWithTag(DownloadSettingsTestTags.storageVolume(card.name)).assertDoesNotExist()
+        composeRule.onNodeWithTag(DownloadSettingsTestTags.StorageInternal).performClick()
+        composeRule.runOnIdle {
+            assertNull(settings.removableVolumeName)
+            assertEquals("Candy/Docs", settings.downloadSubdirectory)
+        }
     }
 
     @Test

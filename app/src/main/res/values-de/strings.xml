@@ -472,6 +472,11 @@
     <string name="settings_download_manager_ask">Jedes Mal fragen</string>
     <string name="settings_download_manager_external_unavailable">Ausgewählte App nicht verfügbar</string>
     <string name="settings_download_no_external_managers">Kein kompatibler externer Download-Manager installiert.</string>
+    <string name="settings_download_storage_title">Download-Speicher</string>
+    <string name="settings_download_storage_internal">Interner Speicher</string>
+    <string name="settings_download_storage_unavailable">Wechselspeicher nicht verfügbar</string>
+    <string name="settings_download_storage_summary">Wähle den Speicher für Candy-Downloads. Lege eine SD-Karte ein oder schließe einen Wechselspeicher an.</string>
+    <string name="error_download_storage_unavailable">Der gewählte Download-Speicher ist nicht verfügbar. Verbinde ihn erneut oder ändere den Download-Speicher in den Einstellungen.</string>
     <string name="settings_download_folder_title">Download-Ordner</string>
     <string name="settings_download_folder_default">Downloads</string>
     <string name="settings_download_folder_path">Downloads/%1$s</string>

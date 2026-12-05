@@ -2,6 +2,7 @@ package dev.sk2andy.materialbrowser.browser.systemwebview
 
 import android.content.Context
 import android.net.Uri
+import android.provider.MediaStore
 import android.os.Handler
 import android.os.Looper
 import android.util.Base64
@@ -378,6 +379,7 @@ internal class SystemWebViewBlobDownloadTransfer(
             mime = start.mimeType,
             total = start.totalBytes,
             startedAt = start.startedAtMillis,
+            mediaStoreVolumeName = runCatching { MediaStore.getVolumeName(entry.uri) }.getOrNull(),
             mediaStoreId = runCatching {
                 android.content.ContentUris.parseId(entry.uri)
             }.getOrNull(),

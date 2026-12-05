@@ -11,7 +11,6 @@ import android.app.DownloadManager
 import android.content.Context
 import android.graphics.Bitmap
 import android.net.Uri
-import android.os.Environment
 import android.os.Message
 import android.os.Bundle
 import android.print.PrintAttributes
@@ -138,7 +137,7 @@ import dev.sk2andy.materialbrowser.browser.userscript.UserScriptMenuCommand
 import dev.sk2andy.materialbrowser.browser.userscript.UserScriptRuntime
 import dev.sk2andy.materialbrowser.data.BrowserDownloadRequestFactory
 import dev.sk2andy.materialbrowser.data.BrowserSessionStore
-import dev.sk2andy.materialbrowser.data.DownloadDirectoryRules
+import dev.sk2andy.materialbrowser.data.DownloadStorage
 import dev.sk2andy.materialbrowser.data.UserScriptValueStore
 import dev.sk2andy.materialbrowser.recall.RecallExtractionScript
 import dev.sk2andy.materialbrowser.reader.ReaderExtractionScript
@@ -2277,18 +2276,18 @@ private class SystemWebViewBrowserEngineSession(
             .setNotificationVisibility(
                 DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED,
             )
-            .setDestinationInExternalPublicDir(
-                Environment.DIRECTORY_DOWNLOADS,
-                DownloadDirectoryRules.downloadManagerFilePath(
-                    BrowserSessionStore(appContext).loadDownloadSettings().downloadSubdirectory,
-                    fileName,
-                ),
-            )
         WebViewProfileCookies.managerFor(webView)?.getCookie(url)
             ?.let { request.addRequestHeader("Cookie", it) }
         request.addRequestHeader("User-Agent", webView.settings.userAgentString)
         val manager = appContext.getSystemService(DownloadManager::class.java) ?: return null
-        val id = runCatching { manager.enqueue(request) }.getOrElse {
+        val id = runCatching {
+            DownloadStorage(appContext).configureDownloadManagerDestination(
+                request,
+                BrowserSessionStore(appContext).loadDownloadSettings(),
+                fileName,
+            )
+            manager.enqueue(request)
+        }.getOrElse {
             downloadDiagnostics.record(AppLogEvent.SystemDownloadEnqueueFailed, it)
             listener.onFailed(GeckoDownloadFailure.Storage)
             return null
