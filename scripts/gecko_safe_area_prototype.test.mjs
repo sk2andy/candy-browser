@@ -2334,6 +2334,44 @@ test('still-fixed surfaces regain one original inset after repeated fullscreen t
   assert.equal(f.computed(player).top, '40px');
 });
 
+test('repeated sticky state feedback hands safe area to native without a host exception', () => {
+  const f = fixture({ themeColor: '#123456' });
+  const header = f.element('sticky', '-600px', 'div');
+  header.setAttribute('class', 'sticky-header-wrapper');
+  header.id = 'discussion-header';
+  header.rect = { top: 0, left: 0, width: 800, height: 56, right: 800, bottom: 56 };
+  f.start();
+  f.scrollTo(320);
+
+  const cycle = () => {
+    header.computed.top = '0px';
+    header.setAttribute('class', 'sticky-header-wrapper pinned');
+    f.mutate(header, 'class');
+    f.flush();
+    assert.equal(f.computed(header).top, '32px');
+    // Simulate the author's observer unpinning the header after our offset moved its sentinel.
+    header.computed.top = '-600px';
+    header.setAttribute('class', 'sticky-header-wrapper');
+    f.mutate(header, 'class');
+    f.flush();
+    assert.equal(f.computed(header).top, '-600px');
+  };
+
+  cycle();
+  for (const scrollY of [350, 380, 410]) {
+    f.scrollTo(scrollY);
+    cycle();
+  }
+  assert.deepEqual(f.fallbacks, [], 'Scrolling across different positions is not feedback');
+  f.advance(1500);
+  cycle();
+  assert.deepEqual(f.fallbacks, [], 'Isolated sticky transitions retain CSS protection');
+  cycle();
+  assert.deepEqual(f.fallbacks, []);
+  cycle();
+  assert.deepEqual(f.fallbacks, [[1, 1, '#123456', true]]);
+});
+
 test('persistent body and finite fixed/sticky rules do not accumulate on authorized rechecks', () => {
   const f = fixture(); f.body.style.setProperty('padding-top', '4px');
   f.config.addInsetToNegativeTop = true;

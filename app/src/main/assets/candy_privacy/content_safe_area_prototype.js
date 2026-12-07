@@ -103,6 +103,7 @@
   const dirtyHeaderTops = new Set();
   const headerTopSelectorOverrides = new Map();
   let headerTopMutationStates = new WeakMap();
+  let stickyTopFeedback = new WeakMap();
   let headerTopCheckDue = 0;
   let lastHeaderTopCheck = -Infinity;
   let headerTopMarker = "";
@@ -142,6 +143,8 @@
   const maxSemanticChecks = 256;
   const maxHeaderTopCandidates = 8;
   const minimumHeaderTopCheckIntervalMillis = 50;
+  const stickyTopFeedbackWindowMillis = 1000;
+  const stickyTopFeedbackReleaseCount = 3;
 
   function viewportFitCoversSafeArea() {
     const content = document.querySelector('meta[name="viewport" i]')?.getAttribute("content");
@@ -1024,6 +1027,35 @@
     schedule();
   }
 
+  function stickyTopFeedbackNeedsNativeInset(header, style) {
+    if (configuration.cover || configuration.addInsetToNegativeTop || style.position !== "sticky") {
+      stickyTopFeedback.delete(header);
+      return false;
+    }
+    const authorTop = pixels(style.top);
+    if (authorTop === null || authorTop >= -0.5) return false;
+    const entry = rules.get(header);
+    if (!entry || !layer?.isConnected || header.getAttribute(entry.attribute) !== entry.id ||
+        (pixels(entry.rule.style.getPropertyValue("top")) ?? -Infinity) < inset - 0.5) return false;
+    const scrollY = Number(globalThis.scrollY) || 0;
+    if (scrollY <= 1) return false;
+    // Moving a sticky box can move the author's in-flow sentinel across its
+    // observer threshold. Only count repeated releases of an inset we supplied
+    // at the same scroll position, not every class change or ordinary swipe.
+    const now = performance.now();
+    const previous = stickyTopFeedback.get(header);
+    const state = previous && now - previous.started <= stickyTopFeedbackWindowMillis &&
+        Math.abs(scrollY - previous.scrollY) <= 4
+      ? previous
+      : { started: now, scrollY, releases: 0 };
+    state.releases++;
+    stickyTopFeedback.set(header, state);
+    if (state.releases !== stickyTopFeedbackReleaseCount) return false;
+    const rect = header.getBoundingClientRect();
+    return rect.width >= globalThis.innerWidth * 0.5 && rect.height > 1 &&
+      rect.height <= globalThis.innerHeight * 0.5;
+  }
+
   function refreshHeaderTops() {
     const headers = Array.from(dirtyHeaderTops).slice(0, Math.min(maxHeaderTopCandidates, configuration.maxElementsPerBatch));
     for (const header of headers) dirtyHeaderTops.delete(header);
@@ -1047,7 +1079,13 @@
         headerTopSelectorOverrides.set(header, entry);
         header.setAttribute(entry.attribute, entry.id);
       }
+      const needsNativeInset = stickyTopFeedbackNeedsNativeInset(header, style);
       classify(header, style, true);
+      if (needsNativeInset) {
+        cancel();
+        requestNativeTopFallback(header, style);
+        return;
+      }
       if (style.position === "sticky" || (style.position === "fixed" && !fixedHeaderCandidates.has(header))) {
         queueHeaderFallbackCheck(header, style);
       }
@@ -2134,6 +2172,7 @@
       }
       if (dirtyHeaderTops.size && performance.now() >= headerTopCheckDue) {
         refreshHeaderTops();
+        if (nativeFallbackRequested) return;
         count += Math.min(maxHeaderTopCandidates, configuration.maxElementsPerBatch);
         continue;
       }
@@ -2715,6 +2754,7 @@
     headerTopCandidates.clear();
     dirtyHeaderTops.clear();
     headerTopMutationStates = new WeakMap();
+    stickyTopFeedback = new WeakMap();
     lastHeaderTopCheck = -Infinity;
     topCandidates.clear();
     topMutationStates = new WeakMap();
