@@ -18,6 +18,7 @@ const candyPictureInPicturePlayback = {
   candidates: new Set(),
   expected: false,
   inlinePresentationExpected: false,
+  embeddedInlineVideo: null,
   inlineMediaPlayerEnabled: false,
   inlineMediaPlayerMode: "button_inline_and_fullscreen",
   inlineOpenRequestKey: null,
@@ -1134,8 +1135,10 @@ button.external-menu-action:focus-visible {
   const ownsPresentation = () => host.isConnected && video.isConnected &&
     candyPictureInPicturePlayback.inlinePresentationExpected &&
     candyPictureInPicturePlayback.presentedVideo === video &&
-    candyPictureInPicturePlayback.inlineControlsHost === host;
-  const externalMenu = createCandyExternalVideoMenu(video, ownsPresentation);
+    candyPictureInPicturePlayback.inlineControlsHost === host && (!embedded || embedded.isCurrent());
+  const embedded = candyPictureInPicturePlayback.embeddedInlineVideo;
+  const externalMenu = embedded ? null : createCandyExternalVideoMenu(video, ownsPresentation);
+  if (embedded) fullscreenGesture.style.touchAction = "pan-y";
   const captions = createCandyInlineVideoCaptionSelector(video, ownsPresentation);
   const cancelPendingTap = () => {
     if (singleTapTimer !== null) clearTimeout(singleTapTimer);
@@ -1197,7 +1200,7 @@ button.external-menu-action:focus-visible {
     updateControlsVisibility();
   };
   const updateControlsVisibility = () => {
-    externalMenu.update();
+    externalMenu?.update();
     const hidden = !candyPictureInPicturePlayback.inlineControlsVisible;
     controls.hidden = hidden;
     controls.inert = hidden;
@@ -1253,11 +1256,13 @@ button.external-menu-action:focus-visible {
   };
   playPause.addEventListener("click", (event) => {
     event.stopPropagation();
+    if (embedded && (!event.isTrusted || !ownsPresentation())) return;
     if (video.paused || video.ended) Promise.resolve(video.play()).catch(() => {});
     else video.pause();
   });
   heroPlay.addEventListener("click", (event) => {
     event.stopPropagation();
+    if (embedded && (!event.isTrusted || !ownsPresentation())) return;
     if (video.paused || video.ended) {
       heroPlay.dataset.activating = "true";
       heroActivationTimer = setTimeout(finishHeroActivation, 700);
@@ -1272,6 +1277,7 @@ button.external-menu-action:focus-visible {
   });
   const seekVideo = (event) => {
     event.stopPropagation();
+    if (embedded && (!event.isTrusted || !ownsPresentation())) return;
     if (Number.isFinite(video.duration) && video.duration > 0) {
       video.currentTime = Number(seek.value) / 1000 * video.duration;
       update();
@@ -1281,7 +1287,7 @@ button.external-menu-action:focus-visible {
   seek.addEventListener("change", seekVideo);
   fullscreen.addEventListener("click", async (event) => {
     event.stopPropagation();
-    if (!event.isTrusted) return;
+    if (!event.isTrusted || embedded) return;
     try {
       if (document.fullscreenElement?.contains(video)) {
         await document.exitFullscreen();
@@ -1292,8 +1298,9 @@ button.external-menu-action:focus-visible {
   });
   close.addEventListener("click", (event) => {
     event.stopPropagation();
-    if (!event.isTrusted) return;
-    requestCandyInlineVideoClose(video);
+    if (!event.isTrusted || !ownsPresentation()) return;
+    if (embedded) embedded.release();
+    else requestCandyInlineVideoClose(video);
   });
   ["pointerdown", "pointerup", "click"].forEach((eventName) => {
     controls.addEventListener(eventName, (event) => event.stopPropagation());
@@ -1374,7 +1381,7 @@ button.external-menu-action:focus-visible {
       startY: event.clientY,
       maxMovement: 0,
       startedAt: candyInlineVideoPointerTime(event),
-      fullscreenGestureAllowed: !document.fullscreenElement,
+      fullscreenGestureAllowed: !embedded && !document.fullscreenElement,
       video,
       baseTransform: computedTransform === "none" ? "" : computedTransform,
       originalTransform: video.style.getPropertyValue("transform"),
@@ -1455,7 +1462,7 @@ button.external-menu-action:focus-visible {
   heroPlay.addEventListener("pointerdown", cancelPendingTap);
   const mediaEvents = ["durationchange", "ended", "loadedmetadata", "pause", "play", "timeupdate"];
   const externalSourceEvents = ["emptied", "loadeddata", "encrypted"];
-  externalSourceEvents.forEach((eventName) => video.addEventListener(eventName, externalMenu.update));
+  if (externalMenu) externalSourceEvents.forEach((eventName) => video.addEventListener(eventName, externalMenu.update));
   mediaEvents.forEach((eventName) => video.addEventListener(eventName, update));
   document.addEventListener("fullscreenchange", update);
   candyPictureInPicturePlayback.inlineControlsCleanup = () => {
@@ -1465,16 +1472,21 @@ button.external-menu-action:focus-visible {
     finishFullscreenGesture();
     mediaEvents.forEach((eventName) => video.removeEventListener(eventName, update));
     document.removeEventListener("fullscreenchange", update);
-    externalSourceEvents.forEach((eventName) => video.removeEventListener(eventName, externalMenu.update));
+    if (externalMenu) externalSourceEvents.forEach((eventName) => video.removeEventListener(eventName, externalMenu.update));
     captions?.release();
   };
   candyPictureInPicturePlayback.inlineControlsPolicyUpdate = updateControlsPolicy;
   timeline.append(timelineSvg, seek);
   transport.append(playPause, time);
   if (captions) utility.append(captions.container);
-  utility.append(fullscreen, close);
-  utility.append(externalMenu.button);
-  actions.append(transport, utility, externalMenu.action);
+  if (externalMenu) {
+    utility.append(fullscreen, close);
+    utility.append(externalMenu.button);
+    actions.append(transport, utility, externalMenu.action);
+  } else {
+    utility.append(close);
+    actions.append(transport, utility);
+  }
   controls.append(timeline, actions);
   stage.append(fullscreenGesture, heroPlay, seekFeedback, controls);
   shadow.append(style, stage);
@@ -1496,7 +1508,7 @@ function updateCandyInlineVideoControlsOverlay(video) {
     removeCandyInlineVideoControlsOverlay();
     return;
   }
-  suppressCandyInlineVideoSiteControls(video);
+  if (!candyPictureInPicturePlayback.embeddedInlineVideo) suppressCandyInlineVideoSiteControls(video);
   if (
     candyPictureInPicturePlayback.inlineControlsVideo !== video ||
     !candyPictureInPicturePlayback.inlineControlsHost?.isConnected
@@ -1605,6 +1617,12 @@ function presentCandyInlineVideo(video) {
   candyPictureInPicturePlayback.inlinePresentationExpected = true;
   if (!candyInlineVideoOriginalControls.has(video)) {
     candyInlineVideoOriginalControls.set(video, video.controls);
+  }
+  if (candyPictureInPicturePlayback.embeddedInlineVideo) {
+    // Embedded overlays are local only; do not override site changes or report app ownership.
+    video.controls = false;
+    createCandyInlineVideoControlsOverlay(video);
+    return true;
   }
   candyPictureInPicturePlayback.inlineControlsObserver = new MutationObserver(() => {
     if (
@@ -2218,7 +2236,7 @@ function setCandyInlineActionStyle(element, property, value) {
   element.style.setProperty(property, value, "important");
 }
 
-function createCandyInlineVideoAction(video) {
+function createCandyInlineVideoAction(video, openEmbedded = null) {
   removeCandyInlineVideoAction();
   if (!document.documentElement) return null;
   const host = document.createElement("div");
@@ -2312,10 +2330,14 @@ button[data-loading="true"]::after {
     event.stopPropagation();
     if (
       !event.isTrusted ||
-      !candyPictureInPicturePlayback.inlineMediaPlayerEnabled ||
+      (!openEmbedded && !candyPictureInPicturePlayback.inlineMediaPlayerEnabled) ||
       candyVideoPresentationExpected() ||
       !isCandyInlineVideoActionClick(event, video, host)
     ) return;
+    if (openEmbedded) {
+      openEmbedded();
+      return;
+    }
     button.disabled = true;
     button.dataset.loading = "true";
     button.setAttribute("aria-busy", "true");
@@ -2341,6 +2363,7 @@ button[data-loading="true"]::after {
   document.documentElement.appendChild(host);
   candyPictureInPicturePlayback.inlineActionHost = host;
   candyPictureInPicturePlayback.inlineActionVideo = video;
+  if (openEmbedded) return host;
   candyPictureInPicturePlayback.inlineActionResizeObserver = new ResizeObserver(
     scheduleCandyInlineVideoStateReport,
   );
@@ -3254,7 +3277,14 @@ document.addEventListener("fullscreenchange", () => {
     }
   }
   if (!candyPictureInPicturePlayback.inlinePresentationExpected) return;
-  suppressCandyInlineVideoSiteControls(candyPictureInPicturePlayback.presentedVideo);
+  if (candyPictureInPicturePlayback.embeddedInlineVideo) {
+    if (document.fullscreenElement) {
+      candyPictureInPicturePlayback.embeddedInlineVideo.release();
+      return;
+    }
+  } else {
+    suppressCandyInlineVideoSiteControls(candyPictureInPicturePlayback.presentedVideo);
+  }
   updateCandyInlineVideoControlsOverlay(candyPictureInPicturePlayback.presentedVideo);
 }, true);
 document.addEventListener("transitionend", scheduleCandyPictureInPictureAlignment, true);
@@ -3488,14 +3518,208 @@ function extractCandyReaderPayload() {
   };
 }
 
+let candyEmbeddedVideoPolicyOwner = null;
+let candyEmbeddedVideoPolicyStamp = null;
+
+function candyEmbeddedFrame() {
+  if (self === top || parent !== top || !/^https?:$/.test(location.protocol)) return null;
+  try {
+    const frame = window.frameElement;
+    if (!frame?.isConnected || frame.localName !== "iframe" || frame.hasAttribute("sandbox") ||
+        frame.contentDocument !== document || frame.ownerDocument !== parent.document ||
+        parent.location.origin !== location.origin) return null;
+    return frame;
+  } catch (_) {
+    return null;
+  }
+}
+
+function candyEmbeddedVideoIsVisible(frame, video) {
+  if (!isCandyInlineVideoCandidate(video) || video.ownerDocument !== document ||
+      video.mediaKeys || video.srcObject ||
+      !video.checkVisibility?.({ checkOpacity: true, checkVisibilityCSS: true }) ||
+      !frame.checkVisibility?.({ checkOpacity: true, checkVisibilityCSS: true }) ||
+      document.hidden || frame.ownerDocument.hidden ||
+      document.fullscreenElement || frame.ownerDocument.fullscreenElement) return false;
+  const hitsElementOrOverlay = (hit, element, doc) => hit === element || (doc === document &&
+    (hit === candyPictureInPicturePlayback.inlineActionHost ||
+      hit === candyPictureInPicturePlayback.inlineControlsHost) && hit?.isConnected);
+  const unobscured = (element, doc) => {
+    const { left, top, right, bottom } = element.getBoundingClientRect();
+    return [[left + 3, top + 3], [right - 3, bottom - 3]].every(([x, y]) =>
+      hitsElementOrOverlay(doc.elementFromPoint(x, y), element, doc));
+  };
+  return unobscured(frame, frame.ownerDocument) && unobscured(video, document);
+}
+
+function applyCandyInlineVideoContentPolicy(policy) {
+  if (self === top) return updateCandyInlineMediaPlayerPolicy(policy);
+  const frame = candyEmbeddedFrame();
+  const generation = policy?.navigationGeneration;
+  const revision = policy?.revision;
+  if (!Number.isSafeInteger(generation) || !Number.isSafeInteger(revision)) return;
+  const current = candyEmbeddedVideoPolicyStamp;
+  if (current && (generation < current.generation ||
+      (generation === current.generation && revision < current.revision))) return;
+  candyEmbeddedVideoPolicyStamp = { generation, revision };
+  if (!frame || policy.inlineMediaPlayerEnabled !== true ||
+      policy.inlineMediaPlayerMode !== "button_inline_and_fullscreen") {
+    candyEmbeddedVideoPolicyOwner?.dispose();
+    return;
+  }
+  if (candyEmbeddedVideoPolicyOwner?.generation === generation) {
+    updateCandyInlineMediaPlayerPolicy(policy);
+    candyEmbeddedVideoPolicyOwner.refresh();
+    return;
+  }
+  candyEmbeddedVideoPolicyOwner?.dispose();
+  // Normalize shared presentation labels without enabling native discovery in this realm.
+  updateCandyInlineMediaPlayerPolicy(policy);
+  const videos = document.getElementsByTagName("video");
+  const frameURL = location.href;
+  const parentURL = frame.ownerDocument.URL;
+  let observed = null;
+  let disposed = false;
+  let intersects = false;
+  let scheduled = 0;
+  let watchdog = 0;
+  let openedSource = null;
+  function locationMatches() {
+    return !disposed && candyEmbeddedFrame() === frame &&
+      location.href === frameURL && frame.ownerDocument.URL === parentURL;
+  }
+  function isCurrent(video) {
+    return locationMatches() && videos.length === 1 && videos[0] === video &&
+      video === observed && intersects && candyEmbeddedVideoIsVisible(frame, video);
+  }
+  function release(offerAgain = true) {
+    const state = candyPictureInPicturePlayback;
+    const previous = state.embeddedInlineVideo?.video;
+    if (previous?.controls) candyInlineVideoOriginalControls.delete(previous);
+    state.embeddedInlineVideo = null;
+    clearInterval(watchdog);
+    watchdog = 0;
+    openedSource = null;
+    clearCandyInlineVideoPresentation();
+    if (offerAgain) schedule();
+  }
+  function refresh() {
+    scheduled = 0;
+    if (!locationMatches()) {
+      dispose();
+      return;
+    }
+    const video = videos.length === 1 ? videos[0] : null;
+    if (observed !== video) {
+      visibility.disconnect();
+      observed = video;
+      intersects = false;
+      videoLayout.disconnect();
+      if (video) {
+        visibility.observe(video);
+        for (let ancestor = video; ancestor; ancestor = ancestor.parentElement) {
+          videoLayout.observe(ancestor, { attributes: true,
+            attributeFilter: ["hidden", "class", "style", "controls", "src"] });
+        }
+      }
+    }
+    const state = candyPictureInPicturePlayback;
+    const eligible = isCurrent(video);
+    if (state.embeddedInlineVideo?.video === video && openedSource === "") openedSource = video.currentSrc;
+    if (state.embeddedInlineVideo && (!eligible ||
+        state.embeddedInlineVideo.video !== video || openedSource !== video.currentSrc ||
+        video.controls)) release(false);
+    if (!eligible) {
+      removeCandyInlineVideoAction();
+      return;
+    }
+    if (state.embeddedInlineVideo) {
+      updateCandyInlineVideoControlsOverlay(video);
+      return;
+    }
+    const position = candyInlineVideoActionPosition(video);
+    if (!position) return;
+    const host = state.inlineActionHost?.isConnected && state.inlineActionVideo === video ?
+      state.inlineActionHost : createCandyInlineVideoAction(video, () => {
+        if (!isCurrent(video) || state.embeddedInlineVideo) return;
+        removeCandyInlineVideoAction();
+        openedSource = video.currentSrc;
+        state.embeddedInlineVideo = {
+          video,
+          isCurrent: () => (openedSource === "" || openedSource === video.currentSrc) && isCurrent(video),
+          release,
+        };
+        if (!presentCandyInlineVideo(video)) return release();
+        watchdog = setInterval(() => {
+          if (!isCurrent(video) || openedSource !== video.currentSrc ||
+              !state.inlineControlsHost?.isConnected || video.controls) schedule();
+        }, 500);
+        if (video.paused) Promise.resolve(video.play()).catch(() => {});
+      });
+    if (!host) return;
+    setCandyInlineActionStyle(host, "left", `${Math.round(position.left)}px`);
+    setCandyInlineActionStyle(host, "top", `${Math.round(position.top)}px`);
+  }
+  function schedule() {
+    if (!disposed && !scheduled) scheduled = requestAnimationFrame(refresh);
+  }
+  function dispose() {
+    if (disposed) return;
+    disposed = true;
+    candyEmbeddedVideoPolicyOwner = null;
+    cancelAnimationFrame(scheduled);
+    visibility.disconnect();
+    mutations.disconnect();
+    videoLayout.disconnect();
+    lifecycle.abort();
+    removeCandyInlineVideoAction();
+    if (candyPictureInPicturePlayback.embeddedInlineVideo) release(false);
+  }
+  const visibility = new IntersectionObserver(([entry]) => {
+    if (entry?.target !== observed) return;
+    intersects = entry.isIntersecting && entry.intersectionRatio >= 0.99;
+    schedule();
+  }, { threshold: [0, 0.99] });
+  const videoLayout = new MutationObserver(schedule);
+  const mutations = new MutationObserver(schedule);
+  mutations.observe(document, { childList: true, subtree: true });
+  for (let ancestor = frame; ancestor; ancestor = ancestor.parentElement) {
+    mutations.observe(ancestor, { childList: true, attributes: true,
+      attributeFilter: ["hidden", "class", "style", "sandbox", "src"] });
+  }
+  const lifecycle = new AbortController();
+  const options = { capture: true, signal: lifecycle.signal };
+  window.addEventListener("pagehide", dispose, options);
+  for (const owner of [window, parent]) {
+    for (const event of ["scroll", "resize", "hashchange", "popstate"]) {
+      owner.addEventListener(event, schedule, options);
+    }
+  }
+  for (const doc of [document, frame.ownerDocument]) {
+    doc.addEventListener("visibilitychange", () => {
+      if (doc.hidden) {
+        removeCandyInlineVideoAction();
+        if (candyPictureInPicturePlayback.embeddedInlineVideo) release(false);
+      } else schedule();
+    }, options);
+  }
+  for (const event of ["emptied", "ended", "encrypted", "fullscreenchange"]) {
+    document.addEventListener(event, schedule, options);
+    frame.ownerDocument.addEventListener(event, schedule, options);
+  }
+  candyEmbeddedVideoPolicyOwner = { generation, refresh: schedule, dispose };
+  schedule();
+}
+
 browser.runtime.onMessage.addListener((message) => {
   if (!message) return undefined;
   if (message.type === "content-policy") {
     CandyPrivacySignals.installDocumentSignals(globalThis.wrappedJSObject || globalThis, message);
     CandyAnimationPolicy.installContentPolicy(globalThis, message.animationsEnabled);
-    if (self === top) updateCandyInlineMediaPlayerPolicy(message);
+    applyCandyInlineVideoContentPolicy(message);
     return undefined;
   }
+  if (self !== top) return undefined;
   if (message.type === "picture-in-picture-playback" && typeof message.expected === "boolean") {
     if (Number.isSafeInteger(message.requestId)) {
       return prepareCandyPictureInPicturePlayback(message);
@@ -3528,5 +3752,5 @@ browser.runtime.onMessage.addListener((message) => {
 
 browser.runtime.sendMessage({ type: "content-policy-request" }).then((policy) => {
   CandyAnimationPolicy.installContentPolicy(globalThis, policy?.animationsEnabled);
-  if (self === top) updateCandyInlineMediaPlayerPolicy(policy);
+  applyCandyInlineVideoContentPolicy(policy);
 }).catch(() => {});

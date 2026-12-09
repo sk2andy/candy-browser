@@ -407,6 +407,47 @@ class GeckoAutomaticInlinePlayerE2eInstrumentedTest {
         }
     }
 
+    @Test
+    fun manualCandyPlayerInDirectSameOriginFrameStaysLocalAndReleasesWhenClipped() {
+        BrowserSessionStore(context).saveInlineMediaPlayerMode(InlineMediaPlayerMode.ButtonInlineAndFullscreen)
+        FixtureServer(embeddedJourney = true).use { server ->
+            ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+                lateinit var host: View
+                scenario.onActivity { activity ->
+                    val controller = activity.browserControllerForTesting()
+                    assertTrue(controller.openUrl(server.url))
+                }
+                await("launcher on the embedded video", { "requests=${server.requests.takeLast(8)}" }) {
+                    server.samples.lastOrNull()?.optBoolean("launcher") == true
+                }
+                scenario.onActivity { activity ->
+                    host = requireNotNull(activity.browserControllerForTesting().selectedGeckoViewForTesting())
+                }
+                tapPoint(fixturePoint(scenario, host, server.samples.last(), "action", 0.5, 0.5))
+                await("trusted tap opens the real child overlay and playback", {
+                    server.samples.lastOrNull().toString()
+                }) {
+                    server.samples.lastOrNull()?.let { sample ->
+                        sample.optBoolean("overlay") && !sample.optBoolean("nativeControls") &&
+                            !sample.optBoolean("paused") && sample.optDouble("time", 0.0) > 0
+                    } == true
+                }
+                scenario.onActivity { activity ->
+                    assertFalse(activity.browserControllerForTesting().canOpenInlineMediaPlayer)
+                }
+                tapPoint(fixturePoint(scenario, host, server.samples.last(), "clipButton", 0.5, 0.5))
+                await("clipping releases local overlay and restores native controls", {
+                    "samples=${server.samples.takeLast(4)}; requests=${server.requests.takeLast(4)}"
+                }) {
+                    server.samples.lastOrNull()?.let { sample ->
+                        sample.optBoolean("clipped") && sample.optBoolean("nativeControls") &&
+                            !sample.optBoolean("launcher") && !sample.optBoolean("overlay")
+                    } == true
+                }
+            }
+        }
+    }
+
     private fun fixturePoint(
         scenario: ActivityScenario<MainActivity>,
         host: View,
@@ -478,6 +519,7 @@ class GeckoAutomaticInlinePlayerE2eInstrumentedTest {
         seekStartSeconds: Int = 6,
         private val video: ByteArray = VIDEO,
         captionsJourney: Boolean = false,
+        private val embeddedJourney: Boolean = false,
     ) : Closeable {
         private val socket = ServerSocket(0, 4, InetAddress.getByName("127.0.0.1"))
         val url = "http://127.0.0.1:${socket.localPort}/"
@@ -543,6 +585,8 @@ class GeckoAutomaticInlinePlayerE2eInstrumentedTest {
                         val body = when {
                             request.startsWith("/geometry?") -> ByteArray(0)
                             request == "/video.webm" -> video
+                            embeddedJourney && request == "/" -> EMBEDDED_PLAYER_PARENT.toByteArray()
+                            embeddedJourney && request == "/player-frame" -> EMBEDDED_PLAYER_CHILD.toByteArray()
                             request == "/en.vtt" -> "WEBVTT\n\n00:00.000 --> 00:11.000\nOriginal English\n".toByteArray()
                             request == "/de.vtt" -> "WEBVTT\n\n00:00.000 --> 00:11.000\nGerman replacement\n".toByteArray()
                             else -> servedHtml.toByteArray()
@@ -564,6 +608,51 @@ class GeckoAutomaticInlinePlayerE2eInstrumentedTest {
     }
 
     private companion object {
+        val EMBEDDED_PLAYER_PARENT = """
+            <!doctype html>
+            <meta name="viewport" content="width=device-width, initial-scale=1">
+            <style>
+              body { margin: 0; padding: 48px 0 0; }
+              #wrapper { margin: 12px; transform: translateX(4px); }
+              #wrapper.clipped { height: 40px; overflow: hidden; }
+              iframe { display: block; width: 100%; height: 228px; border: 0; }
+            </style>
+            <button type="button" id="clip">Clip video frame</button>
+            <div id="wrapper"><iframe src="/player-frame"></iframe></div>
+            <script>
+              const frame = document.querySelector("iframe"), wrapper = document.querySelector("#wrapper");
+              const clip = document.querySelector("#clip");
+              clip.onclick = () => { wrapper.classList.add("clipped"); probe(); };
+              const bounds = (el, offset = null) => {
+                const r = el.getBoundingClientRect();
+                return [r.left + (offset?.left || 0), r.top + (offset?.top || 0), r.width, r.height];
+              };
+              let latest = "";
+              const probe = () => {
+                const doc = frame.contentDocument, v = doc?.querySelector("video");
+                if (!v) return;
+                const a = doc.querySelector("[data-candy-inline-video-action]");
+                const json = JSON.stringify({
+                  launcher: !!a, overlay: !!doc.querySelector("[data-candy-inline-video-controls]"),
+                  nativeControls: v.controls, paused: v.paused, time: v.currentTime > 0 ? 1 : 0,
+                  viewportWidth: innerWidth, clipButton: bounds(clip), clipped: wrapper.classList.contains("clipped"),
+                  action: a ? bounds(a, frame.getBoundingClientRect()) : null,
+                });
+                if (latest !== json) {
+                  latest = json;
+                  fetch("/geometry?" + encodeURIComponent(json)).catch(() => {});
+                }
+              };
+              setInterval(probe, 150);
+            </script>
+        """.trimIndent()
+        val EMBEDDED_PLAYER_CHILD = """
+            <!doctype html>
+            <meta name="viewport" content="width=device-width, initial-scale=1">
+            <style>body { margin: 0; } video { display: block; width: 100%; height: 205px; }</style>
+            <video muted controls playsinline loop src="/video.webm"></video>
+        """.trimIndent()
+
         // Genuine 45-second VP8 media for independently configured 5/15-second seeks.
         val LONG_VIDEO = android.util.Base64.decode("GkXfo59ChoEBQveBAULygQRC84EIQoKEd2VibUKHgQJChYECGFOAZwEAAAAAAAt6EU2bdLpNu4tTq4QVSalmU6yBoU27i1OrhBZUrmtTrIHWTbuMU6uEElTDZ1OsggEyTbuMU6uEHFO7a1Osggtk7AEAAAAAAABZAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAVSalmsCrXsYMPQkBNgIxMYXZmNjMuMS4xMDFXQYxMYXZmNjMuMS4xMDFEiYhA5fkAAAAAABZUrmvXrgEAAAAAAABO14EBc8WIVMFNQO5ccnCcgQAitZyDdW5kiIEAhoVWX1ZQOIOBASPjg4QdzWUA4JCwgaC6gVqagQJVsIRVuYEBVe6BAOwBAAAAAAAAAgAAElTDZ/pzc59jwIBnyJlFo4dFTkNPREVSRIeMTGF2ZjYzLjEuMTAxc3PVY8CLY8WIVMFNQO5ccnBnyKBFo4dFTkNPREVSRIeTTGF2YzYzLjEuMTAxIGxpYnZweGfIoUWjiERVUkFUSU9ORIeTMDA6MDA6NDUuMDAwMDAwMDAwAB9DtnVBX+eBAKPXgQAAgPAFAJ0BKqAAWgAARwiFhYiFhIgCAgJ1qgP4AgaaE+CGqpNdxDqqTXcQ6qk13EOqpNdxDqqTXcQYAP7ujn/+7J/tk/2yf+8Z//W6363W/W63/rWYo5iBAfQAEQIAARAQABgAGFgv9AAIgIEAAACjmIED6AARAgABEBAAGAAYWC/0AAiAgQAAAKOYgQXcABECAAEQEAAYABhYL/QACICBAAAAo5iBB9AAEQIAARAQABgAGFgv9AAIgIEAAACjmIEJxAARAgABEBAAGAAYWC/0AAiAgQAAAKOYgQu4ABECAAEQEAAYABhYL/QACICBAAAAo5eBDawA8QEAARAQFGAAYWC/0AAiAgQAAKOYgQ+gABECAAEQEAAYABhYL/QACICBAAAAo5iBEZQAEQIAARAQABgAGFgv9AAIgIEAAACjmIETiAARAgABEBAAGAAYWC/0AAiAgQAAAB9DtnVBIeeCFXyjmIEAAAARAgABEBAAGAAYWC/0AAiAgQAAAKOYgQH0ABECAAEQEAAYABhYL/QACICBAAAAo5iBA+gAEQIAARAQABgAGFgv9AAIgIEAAACjmIEF3AARAgABEBAAGAAYWC/0AAiAgQAAAKOYgQfQABECAAEQEAAYABhYL/QACICBAAAAo5iBCcQAEQIAARAQABgAGFgv9AAIgIEAAACjmIELuAARAgABEBAAGAAYWC/0AAiAgQAAAKOXgQ2sAPEBAAEQEBRgAGFgv9AAIgIEAACjmIEPoAARAgABEBAAGAAYWC/0AAiAgQAAAKOYgRGUABECAAEQEAAYABhYL/QACICBAAAAo5iBE4gAEQIAARAQABgAGFgv9AAIgIEAAAAfQ7Z1QSHngir4o5iBAAAAEQIAARAQABgAGFgv9AAIgIEAAACjmIEB9AARAgABEBAAGAAYWC/0AAiAgQAAAKOYgQPoABECAAEQEAAYABhYL/QACICBAAAAo5iBBdwAEQIAARAQABgAGFgv9AAIgIEAAACjmIEH0AARAgABEBAAGAAYWC/0AAiAgQAAAKOYgQnEABECAAEQEAAYABhYL/QACICBAAAAo5iBC7gAEQIAARAQABgAGFgv9AAIgIEAAACjl4ENrADxAQABEBAUYABhYL/QACICBAAAo5iBD6AAEQIAARAQABgAGFgv9AAIgIEAAACjmIERlAARAgABEBAAGAAYWC/0AAiAgQAAAKOYgROIABECAAEQEAAYABhYL/QACICBAAAAH0O2dUEh54JAdKOYgQAAABECAAEQEAAYABhYL/QACICBAAAAo5iBAfQAEQIAARAQABgAGFgv9AAIgIEAAACjmIED6AARAgABEBAAGAAYWC/0AAiAgQAAAKOYgQXcABECAAEQEAAYABhYL/QACICBAAAAo5iBB9AAEQIAARAQABgAGFgv9AAIgIEAAACjmIEJxAARAgABEBAAGAAYWC/0AAiAgQAAAKOYgQu4ABECAAEQEAAYABhYL/QACICBAAAAo5eBDawA8QEAARAQFGAAYWC/0AAiAgQAAKOYgQ+gABECAAEQEAAYABhYL/QACICBAAAAo5iBEZQAEQIAARAQABgAGFgv9AAIgIEAAACjmIETiAARAgABEBAAGAAYWC/0AAiAgQAAAB9DtnVBIeeCVfCjmIEAAAARAgABEBAAGAAYWC/0AAiAgQAAAKOYgQH0ABECAAEQEAAYABhYL/QACICBAAAAo5iBA+gAEQIAARAQABgAGFgv9AAIgIEAAACjmIEF3AARAgABEBAAGAAYWC/0AAiAgQAAAKOYgQfQABECAAEQEAAYABhYL/QACICBAAAAo5iBCcQAEQIAARAQABgAGFgv9AAIgIEAAACjmIELuAARAgABEBAAGAAYWC/0AAiAgQAAAKOXgQ2sAPEBAAEQEBRgAGFgv9AAIgIEAACjmIEPoAARAgABEBAAGAAYWC/0AAiAgQAAAKOYgRGUABECAAEQEAAYABhYL/QACICBAAAAo5iBE4gAEQIAARAQABgAGFgv9AAIgIEAAAAfQ7Z1QSHngmtso5iBAAAAEQIAARAQABgAGFgv9AAIgIEAAACjmIEB9AARAgABEBAAGAAYWC/0AAiAgQAAAKOYgQPoABECAAEQEAAYABhYL/QACICBAAAAo5iBBdwAEQIAARAQABgAGFgv9AAIgIEAAACjmIEH0AARAgABEBAAGAAYWC/0AAiAgQAAAKOYgQnEABECAAEQEAAYABhYL/QACICBAAAAo5iBC7gAEQIAARAQABgAGFgv9AAIgIEAAACjl4ENrADxAQABEBAUYABhYL/QACICBAAAo5iBD6AAEQIAARAQABgAGFgv9AAIgIEAAACjmIERlAARAgABEBAAGAAYWC/0AAiAgQAAAKOYgROIABECAAEQEAAYABhYL/QACICBAAAAH0O2dUEh54KA6KOYgQAAABECAAEQEAAYABhYL/QACICBAAAAo5iBAfQAEQIAARAQABgAGFgv9AAIgIEAAACjmIED6AARAgABEBAAGAAYWC/0AAiAgQAAAKOYgQXcABECAAEQEAAYABhYL/QACICBAAAAo5iBB9AAEQIAARAQABgAGFgv9AAIgIEAAACjmIEJxAARAgABEBAAGAAYWC/0AAiAgQAAAKOYgQu4ABECAAEQEAAYABhYL/QACICBAAAAo5eBDawA8QEAARAQFGAAYWC/0AAiAgQAAKOYgQ+gABECAAEQEAAYABhYL/QACICBAAAAo5iBEZQAEQIAARAQABgAGFgv9AAIgIEAAACjmIETiAARAgABEBAAGAAYWC/0AAiAgQAAAB9DtnVBIeeClmSjmIEAAAARAgABEBAAGAAYWC/0AAiAgQAAAKOYgQH0ABECAAEQEAAYABhYL/QACICBAAAAo5iBA+gAEQIAARAQABgAGFgv9AAIgIEAAACjmIEF3AARAgABEBAAGAAYWC/0AAiAgQAAAKOYgQfQABECAAEQEAAYABhYL/QACICBAAAAo5iBCcQAEQIAARAQABgAGFgv9AAIgIEAAACjmIELuAARAgABEBAAGAAYWC/0AAiAgQAAAKOXgQ2sAPEBAAEQEBRgAGFgv9AAIgIEAACjmIEPoAARAgABEBAAGAAYWC/0AAiAgQAAAKOYgRGUABECAAEQEAAYABhYL/QACICBAAAAo5iBE4gAEQIAARAQABgAGFgv9AAIgIEAAAAfQ7Z1uOeCq+CjmIEAAAARAgABEBAAGAAYWC/0AAiAgQAAAKOYgQH0ABECAAEQEAAYABhYL/QACICBAAAAHFO7a5G7j7OBALeK94EB8YIBsfCBAw==", android.util.Base64.DEFAULT)
         val VIDEO = android.util.Base64.decode("GkXfo59ChoEBQveBAULygQRC84EIQoKEd2VibUKHgQJChYECGFOAZwEAAAAAAASQEU2bdLpNu4tTq4QVSalmU6yBoU27i1OrhBZUrmtTrIHWTbuMU6uEElTDZ1OsggEyTbuMU6uEHFO7a1OsggR67AEAAAAAAABZAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAVSalmsCrXsYMPQkBNgIxMYXZmNjMuMS4xMDFXQYxMYXZmNjMuMS4xMDFEiYhAx3AAAAAAABZUrmvXrgEAAAAAAABO14EBc8WIuEiFyor52QWcgQAitZyDdW5kiIEAhoVWX1ZQOIOBASPjg4QdzWUA4JCwgaC6gVqagQJVsIRVuYEBVe6BAOwBAAAAAAAAAgAAElTDZ/pzc59jwIBnyJlFo4dFTkNPREVSRIeMTGF2ZjYzLjEuMTAxc3PVY8CLY8WIuEiFyor52QVnyKBFo4dFTkNPREVSRIeTTGF2YzYzLjEuMTAxIGxpYnZweGfIoUWjiERVUkFUSU9ORIeTMDA6MDA6MTIuMDAwMDAwMDAwAB9DtnVBX+eBAKPXgQAAgPAFAJ0BKqAAWgAARwiFhYiFhIgCAgJ1qgP4AgaaE+CGqpNdxDqqTXcQ6qk13EOqpNdxDqqTXcQYAP7ujn/+7J/tk/2yf+8Z//W6363W/W63/rWYo5iBAfQAEQIAARAQABgAGFgv9AAIgIEAAACjmIED6AARAgABEBAAGAAYWC/0AAiAgQAAAKOYgQXcABECAAEQEAAYABhYL/QACICBAAAAo5iBB9AAEQIAARAQABgAGFgv9AAIgIEAAACjmIEJxAARAgABEBAAGAAYWC/0AAiAgQAAAKOYgQu4ABECAAEQEAAYABhYL/QACICBAAAAo5eBDawA8QEAARAQFGAAYWC/0AAiAgQAAKOYgQ+gABECAAEQEAAYABhYL/QACICBAAAAo5iBEZQAEQIAARAQABgAGFgv9AAIgIEAAACjmIETiAARAgABEBAAGAAYWC/0AAiAgQAAAB9DtnVBIeeCFXyjmIEAAAARAgABEBAAGAAYWC/0AAiAgQAAAKOYgQH0ABECAAEQEAAYABhYL/QACICBAAAAo5iBA+gAEQIAARAQABgAGFgv9AAIgIEAAACjmIEF3AARAgABEBAAGAAYWC/0AAiAgQAAAKOYgQfQABECAAEQEAAYABhYL/QACICBAAAAo5iBCcQAEQIAARAQABgAGFgv9AAIgIEAAACjmIELuAARAgABEBAAGAAYWC/0AAiAgQAAAKOXgQ2sAPEBAAEQEBRgAGFgv9AAIgIEAACjmIEPoAARAgABEBAAGAAYWC/0AAiAgQAAAKOYgRGUABECAAEQEAAYABhYL/QACICBAAAAo5iBE4gAEQIAARAQABgAGFgv9AAIgIEAAAAfQ7Z1uOeCKvijmIEAAAARAgABEBAAGAAYWC/0AAiAgQAAAKOYgQH0ABECAAEQEAAYABhYL/QACICBAAAAHFO7a5G7j7OBALeK94EB8YIBsfCBAw==", android.util.Base64.DEFAULT)

@@ -2803,7 +2803,7 @@ test("content presentation requires exact document and element identity", () => 
   );
   assert.match(source, /updateCandyPictureInPictureVideoControls\(video, true\)/);
   const actionSource = source
-    .split("function createCandyInlineVideoAction(video) {")[1]
+    .split("function createCandyInlineVideoAction(video, openEmbedded = null) {")[1]
     .split("function candyInlineVideoActionPosition(video) {")[0];
   assert.match(actionSource, /border-radius: 17px/);
   assert.match(actionSource, /border: 0;/);
@@ -3424,7 +3424,7 @@ function inlineActionPlacementHarness({ youtube = true, recognizedPlayer = true 
     start + source.split(start)[1].split(end)[0], context,
   );
   load("function candyInlineVideoSitePlayer(video) {", "function rememberCandyInlineVideoStableOrigin(video) {");
-  load("function setCandyInlineActionStyle(element, property, value) {", "function createCandyInlineVideoAction(video) {");
+  load("function setCandyInlineActionStyle(element, property, value) {", "function createCandyInlineVideoAction(video, openEmbedded = null) {");
   load("function candyInlineVideoActionPosition(video) {", "function reportCandyInlineVideoState(preferredVideo = null) {");
   return {
     context, video, state,
@@ -3567,4 +3567,41 @@ test("external video handoff requires current presented top-frame identity and n
   assert.equal(posted.at(-1).source, request.source);
   policy.externalVideoPlayerLabel = "";
   assert.equal(context.forwardExternalVideoPlayerRequest(request, sender), false);
+});
+
+test("embedded inline candidates require the exact active, unsandboxed, direct same-origin document", () => {
+  const parentDocument = {};
+  const document = {};
+  const frame = {
+    localName: "iframe",
+    isConnected: true,
+    hasAttribute: () => false,
+    contentDocument: document,
+    ownerDocument: parentDocument,
+  };
+  const top = { document: parentDocument, location: { origin: "https://example.test" } };
+  const context = vm.createContext({
+    self: {},
+    top,
+    parent: top,
+    location: { protocol: "https:", origin: "https://example.test" },
+    window: { frameElement: frame },
+    document,
+  });
+  const source = asset("content.js").split("function candyEmbeddedFrame() {")[1]
+    .split("function candyEmbeddedVideoIsVisible(frame, video) {")[0];
+  vm.runInContext("function candyEmbeddedFrame() {" + source, context);
+  assert.equal(context.candyEmbeddedFrame(), frame);
+  const deny = (change, restore) => {
+    change();
+    assert.equal(context.candyEmbeddedFrame(), null);
+    restore();
+  };
+  deny(() => { context.parent = {}; }, () => { context.parent = top; });
+  deny(() => { frame.contentDocument = {}; }, () => { frame.contentDocument = document; });
+  deny(() => { frame.isConnected = false; }, () => { frame.isConnected = true; });
+  deny(() => { frame.hasAttribute = () => true; }, () => { frame.hasAttribute = () => false; });
+  deny(() => { top.location.origin = "https://other.test"; }, () => { top.location.origin = context.location.origin; });
+  deny(() => { context.window.frameElement = null; }, () => { context.window.frameElement = frame; });
+  assert.equal(context.candyEmbeddedFrame(), frame);
 });

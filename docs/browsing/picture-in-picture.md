@@ -136,6 +136,13 @@ trusted tap, the currently focused native session rechecks the presentation and 
 opening Android's app chooser with the URL and video type only. No session data or URI
 permissions accompany the intent, and Candy does not resolve or probe the media URL itself.
 
+The manual inline and fullscreen player mode also offers **inline-only** controls for a single
+fully visible video in a direct, unsandboxed same-origin iframe. Only a trusted tap opens it.
+These controls stay in that frame, never publish an app media candidate, and do not offer
+fullscreen, Picture-in-Picture or external app handoff. Closing the controls or losing the
+current visible frame/video releases the overlay and restores the website's native video controls.
+Automatic opening and fullscreen behavior remain top-frame only.
+
 An acknowledged inline presentation keeps the exact connected video while fullscreen or inset
 changes temporarily alter its visible bounds. Candidate visibility gates new openings; it does not
 discard a video that already owns the presentation. Ending playback, element removal, navigation,
