@@ -593,3 +593,34 @@ test('background gap relay contains only static type and current revision', () =
   assert.equal(messages[0][1].type, 'performance-diagnostics-gap');
   assert.equal(policies.get('session'), policy);
 });
+
+test('root scrollbar replacement sends only setting transitions and serializes rapid toggles', async () => {
+  const harness = bridgeHarness(performanceFixture().api);
+  const requests = [];
+  const resolveRequests = [];
+  harness.browser.runtime.sendMessage = message => {
+    requests.push({ ...message });
+    return new Promise(resolve => resolveRequests.push(resolve));
+  };
+  const publish = (revision, hideNativePageScrollbar) => harness.applyPolicy({
+    type: 'content-policy', ready: true, revision, navigationGeneration: 3,
+    scrollMetricsEnabled: true, hideNativePageScrollbar,
+  });
+  const flush = () => new Promise(resolve => setImmediate(resolve));
+  publish(1, false);
+  assert.deepEqual(requests, []);
+  publish(2, true);
+  publish(3, false);
+  assert.deepEqual(requests, [
+    { type: 'root-scrollbar-user-css', hide: true, revision: 2, navigationGeneration: 3 },
+  ]);
+  resolveRequests.shift()(true);
+  await flush();
+  assert.deepEqual(requests[1], {
+    type: 'root-scrollbar-user-css', hide: false, revision: 3, navigationGeneration: 3,
+  });
+  resolveRequests.shift()(true);
+  await flush();
+  publish(4, false);
+  assert.equal(requests.length, 2);
+});

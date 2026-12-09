@@ -448,7 +448,13 @@
   session. The static status-bar overlay remains outside the renderer and keeps system icons legible.
 - Read page-scroll metrics through the engine port. The optional `BrowserScrollBar` observes them
   at up to 60 Hz without replacing the independently rate-limited pill-collapse scroll path and is absent in
-  fullscreen/video-only mode. Gecko's device-pixel-scaled document metrics update only the scrollbar;
+  fullscreen/video-only mode. While held, its thumb follows the local drag position without
+  waiting for the engine to report the new offset. System WebView disables its native vertical
+  indicator via the view API. Gecko uses a removable USER-origin style on the top-level HTTP(S)
+  viewport only while Candy's scrollbar setting is on. CSS cannot target only the root vertical
+  indicator here, so any horizontal root indicator is also hidden; horizontal scrolling, nested
+  scroll containers, and author declarations are untouched. Gecko's device-pixel-scaled document
+  metrics update only the scrollbar;
   they never enter the renderer-coordinate pill-collapse direction reducer.
 - The pill-collapse dispatcher defaults to optimized mode: 30 updates per second, stepping down to
   15 only after sustained slow UI frames measured while scrolling. Developer options

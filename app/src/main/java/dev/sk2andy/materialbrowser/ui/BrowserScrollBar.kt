@@ -18,7 +18,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -50,8 +49,8 @@ internal fun BrowserScrollBar(
     modifier: Modifier = Modifier,
 ) {
     val density = LocalDensity.current
-    var isDragging by remember { mutableStateOf(false) }
-    var dragTargetOffsetPx by remember { mutableIntStateOf(0) }
+    var draggedThumbOffsetPx by remember { mutableStateOf<Float?>(null) }
+    val isDragging = draggedThumbOffsetPx != null
     val alpha = remember { Animatable(0f) }
 
     BoxWithConstraints(
@@ -70,7 +69,6 @@ internal fun BrowserScrollBar(
             )
         }
         val currentGeometry by rememberUpdatedState(geometry)
-        val currentMetrics by rememberUpdatedState(metrics)
         val currentOnScrollToVerticalOffset by rememberUpdatedState(onScrollToVerticalOffset)
 
         LaunchedEffect(revealNonce, isDragging, geometry != null) {
@@ -86,14 +84,18 @@ internal fun BrowserScrollBar(
         }
 
         if (geometry != null) {
-            val activeMetrics = requireNotNull(metrics)
-            val scrollFraction = activeMetrics.offsetPx.toFloat()
-                .div(geometry.scrollRangePx.toFloat())
-                .coerceIn(0f, 1f)
+            val thumbOffsetPx = draggedThumbOffsetPx?.coerceIn(0f, geometry.thumbTravelPx)
+                ?: geometry.thumbOffsetPx
+            val scrollOffsetPx = if (isDragging) {
+                BrowserScrollBarRules.scrollOffsetForThumb(thumbOffsetPx, geometry)
+            } else {
+                requireNotNull(metrics).offsetPx
+            }
+            val scrollFraction = (scrollOffsetPx.toFloat() / geometry.scrollRangePx).coerceIn(0f, 1f)
             val description = stringResource(R.string.scroll_bar_content_description)
             Box(
                 modifier = Modifier
-                    .offset { IntOffset(x = 0, y = geometry.thumbOffsetPx.roundToInt()) }
+                    .offset { IntOffset(x = 0, y = thumbOffsetPx.roundToInt()) }
                     .width(SCROLL_BAR_TOUCH_WIDTH)
                     .height(with(density) { geometry.thumbLengthPx.toDp() })
                     .semantics {
@@ -111,20 +113,17 @@ internal fun BrowserScrollBar(
                         state = rememberDraggableState { delta ->
                             val activeGeometry = currentGeometry
                                 ?: return@rememberDraggableState
-                            dragTargetOffsetPx = BrowserScrollBarRules.scrollOffsetAfterDrag(
-                                currentOffsetPx = dragTargetOffsetPx,
-                                dragDeltaPx = delta,
-                                geometry = activeGeometry,
+                            val offset = draggedThumbOffsetPx ?: return@rememberDraggableState
+                            val next = (offset + delta).coerceIn(0f, activeGeometry.thumbTravelPx)
+                            draggedThumbOffsetPx = next
+                            currentOnScrollToVerticalOffset(
+                                BrowserScrollBarRules.scrollOffsetForThumb(next, activeGeometry),
                             )
-                            currentOnScrollToVerticalOffset(dragTargetOffsetPx)
                         },
                         orientation = Orientation.Vertical,
                         enabled = alpha.value > 0f || isDragging,
-                        onDragStarted = {
-                            dragTargetOffsetPx = currentMetrics?.offsetPx ?: 0
-                            isDragging = true
-                        },
-                        onDragStopped = { isDragging = false },
+                        onDragStarted = { draggedThumbOffsetPx = currentGeometry?.thumbOffsetPx },
+                        onDragStopped = { draggedThumbOffsetPx = null },
                     )
                     .graphicsLayer { this.alpha = alpha.value },
                 contentAlignment = Alignment.Center,

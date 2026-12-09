@@ -88,6 +88,7 @@ internal data class GeckoPrivacyPolicy(
     val topInsetPx: Int = 0,
     val navigationGeneration: Int = 0,
     val scrollMetricsEnabled: Boolean = false,
+    val hideNativePageScrollbar: Boolean = false,
     val inlineMediaPlayerEnabled: Boolean = false,
     val inlineMediaPlayerMode: String = InlineMediaPlayerMode.Default.stableId,
     val inlineMediaPlayerSeekBackwardSeconds: Int = 10,
@@ -141,6 +142,7 @@ internal object GeckoPrivacyPolicyRules {
         topInsetPx: Int = 0,
         navigationGeneration: Int = 0,
         scrollMetricsEnabled: Boolean = false,
+        hideNativePageScrollbar: Boolean = false,
         inlineMediaPlayerEnabled: Boolean = false,
         inlineMediaPlayerMode: String = InlineMediaPlayerMode.Default.stableId,
         inlineMediaPlayerSeekBackwardSeconds: Int = 10,
@@ -182,6 +184,7 @@ internal object GeckoPrivacyPolicyRules {
             topInsetPx = topInsetPx.coerceAtLeast(0),
             navigationGeneration = navigationGeneration.coerceAtLeast(0),
             scrollMetricsEnabled = scrollMetricsEnabled,
+            hideNativePageScrollbar = hideNativePageScrollbar,
             inlineMediaPlayerEnabled = inlineMediaPlayerEnabled,
             inlineMediaPlayerMode = InlineMediaPlayerMode.fromStableId(
                 inlineMediaPlayerMode,
@@ -250,6 +253,7 @@ internal fun GeckoPrivacyPolicy.toMessage(token: String, revision: Long): JSONOb
     .put("topInsetPx", topInsetPx)
     .put("navigationGeneration", navigationGeneration)
     .put("scrollMetricsEnabled", scrollMetricsEnabled)
+    .put("hideNativePageScrollbar", hideNativePageScrollbar)
     .put("inlineMediaPlayerEnabled", inlineMediaPlayerEnabled)
     .put("inlineMediaPlayerMode", inlineMediaPlayerMode)
     .put(

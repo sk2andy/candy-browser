@@ -586,10 +586,12 @@ internal fun BrowserViewport(
             !tabOverviewVisible &&
             selectedTab.url != BLANK_URL
         ) {
-            BrowserScrollBarOverlay(
-                controller = controller,
-                modifier = Modifier.align(Alignment.CenterEnd),
-            )
+            key(selectedTab.id) {
+                BrowserScrollBarOverlay(
+                    controller = controller,
+                    modifier = Modifier.align(Alignment.CenterEnd),
+                )
+            }
         }
 
         AnimatedVisibility(

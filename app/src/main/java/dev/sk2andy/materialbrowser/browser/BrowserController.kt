@@ -14800,6 +14800,7 @@ class BrowserController(
             context = context,
             topInsetPx = topInsetPx,
             navigationGeneration = navigationGenerations.getOrDefault(tabId, 0),
+            hideNativePageScrollbar = isScrollBarEnabled,
         )
     }
 
@@ -14810,6 +14811,7 @@ class BrowserController(
         topInsetPx: Int = 0,
         navigationGeneration: Int = 0,
         cssSafeAreaTopInsetPx: Int = geckoCssSafeAreaTopInsetPx(tab, pageUrl),
+        hideNativePageScrollbar: Boolean = false,
     ): GeckoPrivacyPolicy {
         val siteProtectionPaused = isSiteProtectionPaused(tab.id, context, pageUrl)
         val federatedLoginCompatibilityEnabled =
@@ -14839,6 +14841,7 @@ class BrowserController(
                 tabId = tab.id,
                 selectedTabId = selectedTabId,
             ),
+            hideNativePageScrollbar = hideNativePageScrollbar,
             inlineMediaPlayerEnabled = isInlineMediaPlayerSupported &&
                 InlineMediaPlayerModeRules.isEnabled(inlineMediaPlayerMode) &&
                 !tab.isIncognito,

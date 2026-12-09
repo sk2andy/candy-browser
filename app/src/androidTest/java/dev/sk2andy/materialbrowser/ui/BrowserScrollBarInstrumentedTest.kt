@@ -47,21 +47,29 @@ class BrowserScrollBarInstrumentedTest {
     }
 
     @Test
-    fun touchDragMovesEngineDocumentForward() {
+    fun thumbTracksFingerBeforeRendererReportsNewOffset() {
         val requestedOffset = mutableIntStateOf(-1)
+        // The renderer deliberately never returns updated metrics during the gesture.
         setScrollBarContent { requestedOffset.intValue = it }
-        val description = context.getString(R.string.scroll_bar_content_description)
-        composeRule.waitForIdle()
+        val thumb = composeRule.onNodeWithContentDescription(
+            context.getString(R.string.scroll_bar_content_description),
+        )
+        val initialTop = thumb.fetchSemanticsNode().boundsInRoot.top
 
-        composeRule.onNodeWithContentDescription(description).performTouchInput {
+        thumb.performTouchInput {
             down(center)
             moveBy(Offset(0f, 120f))
-            up()
         }
-
+        composeRule.waitForIdle()
+        assertTrue(
+            "Thumb waited for renderer scroll metrics",
+            thumb.fetchSemanticsNode().boundsInRoot.top > initialTop + 50f,
+        )
         composeRule.runOnIdle {
             assertTrue("Scrollbar drag did not request a lower page offset", requestedOffset.intValue > 0)
         }
+
+        thumb.performTouchInput { up() }
     }
 
     private fun setScrollBarContent(onScroll: (Int) -> Unit) {

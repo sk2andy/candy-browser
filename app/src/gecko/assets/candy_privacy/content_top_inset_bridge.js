@@ -6,6 +6,7 @@ const state = {
   navigationGeneration: 0,
   revision: 0,
   scrollMetricsEnabled: false,
+  hideNativePageScrollbar: false,
   performanceDiagnosticsEnabled: false,
   domDiagnosticsEnabled: false,
   cssSafeAreaTopInsetPx: 0,
@@ -29,6 +30,27 @@ let policyRetryTimer = 0;
 let scrollMetricsFrame = 0;
 let bodyUserCssPromise = null;
 let guardedBody = null;
+let rootScrollbarHidden = false;
+let rootScrollbarUpdatePending = false;
+
+function reconcileRootScrollbar() {
+  const hide = state.hideNativePageScrollbar;
+  if (rootScrollbarUpdatePending || hide === rootScrollbarHidden) return;
+  const revision = state.revision;
+  rootScrollbarUpdatePending = true;
+  browser.runtime.sendMessage({
+    type: "root-scrollbar-user-css", hide, revision,
+    navigationGeneration: state.navigationGeneration,
+  }).then((updated) => {
+    if (updated === true) rootScrollbarHidden = hide;
+  }).catch(() => {}).finally(() => {
+    rootScrollbarUpdatePending = false;
+    // Serialize a toggle during injection/removal; do not loop on a failed request.
+    if (revision !== state.revision || hide !== state.hideNativePageScrollbar) {
+      reconcileRootScrollbar();
+    }
+  });
+}
 
 function clearBodyUserCss() {
   if (!guardedBody) return;
@@ -192,6 +214,8 @@ function applyPolicy(policy) {
   state.navigationGeneration = Number.isSafeInteger(policy.navigationGeneration) ?
     Math.max(0, policy.navigationGeneration) : 0;
   state.scrollMetricsEnabled = policy.scrollMetricsEnabled === true;
+  state.hideNativePageScrollbar = policy.hideNativePageScrollbar === true;
+  reconcileRootScrollbar();
   state.performanceDiagnosticsEnabled = policy.performanceDiagnosticsEnabled === true;
   state.domDiagnosticsEnabled = policy.domDiagnosticsEnabled === true;
   state.cssSafeAreaTopInsetPx = Number.isSafeInteger(policy.cssSafeAreaTopInsetPx) ?
@@ -278,6 +302,12 @@ browser.runtime.onMessage.addListener((message) => {
     } finally {
       try { globalThis.performance.clearMarks("Candy.Diagnostics.UserObservedGap"); } catch (_error) {}
     }
+  }
+});
+globalThis.addEventListener("pageshow", ({ persisted }) => {
+  if (persisted) {
+    // A cached document can miss a Candy scroll bar setting change while it is offscreen.
+    browser.runtime.sendMessage({ type: "content-policy-request" }).then(applyPolicy).catch(() => {});
   }
 });
 globalThis.addEventListener("scroll", scheduleScrollMetrics, { passive: true });

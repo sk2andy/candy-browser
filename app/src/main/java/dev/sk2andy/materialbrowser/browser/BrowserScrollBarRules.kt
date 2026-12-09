@@ -47,14 +47,12 @@ internal object BrowserScrollBarRules {
         )
     }
 
-    fun scrollOffsetAfterDrag(
-        currentOffsetPx: Int,
-        dragDeltaPx: Float,
+    fun scrollOffsetForThumb(
+        thumbOffsetPx: Float,
         geometry: BrowserScrollBarGeometry,
     ): Int {
         if (geometry.thumbTravelPx <= 0f) return 0
-        return (currentOffsetPx + dragDeltaPx / geometry.thumbTravelPx * geometry.scrollRangePx)
+        return ((thumbOffsetPx / geometry.thumbTravelPx).coerceIn(0f, 1f) * geometry.scrollRangePx)
             .roundToInt()
-            .coerceIn(0, geometry.scrollRangePx)
     }
 }

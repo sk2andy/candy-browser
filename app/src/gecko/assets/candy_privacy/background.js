@@ -440,6 +440,7 @@ function contentPolicy(policy) {
       Math.max(0, policy.navigationGeneration) : 0,
     formDraftSavingEnabled: policy?.formDraftSavingEnabled === true,
     scrollMetricsEnabled: policy?.scrollMetricsEnabled === true,
+    hideNativePageScrollbar: policy?.hideNativePageScrollbar === true,
     inlineMediaPlayerEnabled: policy?.inlineMediaPlayerEnabled === true &&
       inlineMediaPlayerMode !== "disabled",
     doNotTrackEnabled: policy?.doNotTrackEnabled === true,
@@ -869,6 +870,25 @@ browser.runtime.onMessage.addListener((message, sender) => {
     const token = tokenByTab.get(sender.tab.id);
     const policy = token && policiesByToken.get(token);
     return Promise.resolve(contentPolicy(policy));
+  }
+  if (message.type === "root-scrollbar-user-css") {
+    const token = tokenByTab.get(sender.tab.id);
+    const policy = token && policiesByToken.get(token);
+    const hide = message.hide;
+    if (!policy || sender.frameId !== 0 || !policy.pageHost ||
+        policy.navigationGeneration !== message.navigationGeneration ||
+        policy.revision !== message.revision || hostFromUrl(sender.url) !== policy.pageHost ||
+        typeof hide !== "boolean" || hide !== (policy.hideNativePageScrollbar === true)) {
+      return Promise.resolve(false);
+    }
+    const details = {
+      code: ":root { scrollbar-width: none !important; }",
+      cssOrigin: "user",
+      frameId: 0,
+    };
+    const update = hide ? browser.tabs.insertCSS(sender.tab.id, details) :
+      browser.tabs.removeCSS(sender.tab.id, details);
+    return update.then(() => true, () => false);
   }
   if (message.type === "safe-area-user-body-css") {
     const token = tokenByTab.get(sender.tab.id);

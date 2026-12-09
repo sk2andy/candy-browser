@@ -29,9 +29,10 @@ class BrowserScrollBarRulesTest {
             ),
         )
 
-        assertEquals(500, BrowserScrollBarRules.scrollOffsetAfterDrag(0, 250f, geometry))
-        assertEquals(1_500, BrowserScrollBarRules.scrollOffsetAfterDrag(1_500, 1_000f, geometry))
-        assertEquals(0, BrowserScrollBarRules.scrollOffsetAfterDrag(500, -1_000f, geometry))
+        assertEquals(500, BrowserScrollBarRules.scrollOffsetForThumb(250f, geometry))
+        assertEquals(501, BrowserScrollBarRules.scrollOffsetForThumb(250.5f, geometry))
+        assertEquals(1_500, BrowserScrollBarRules.scrollOffsetForThumb(1_000f, geometry))
+        assertEquals(0, BrowserScrollBarRules.scrollOffsetForThumb(-1_000f, geometry))
     }
 
     @Test

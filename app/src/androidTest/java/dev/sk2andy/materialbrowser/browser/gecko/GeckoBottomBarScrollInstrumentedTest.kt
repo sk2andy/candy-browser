@@ -243,6 +243,46 @@ class GeckoBottomBarScrollInstrumentedTest {
     }
 
     @Test
+    fun customScrollbarReplacesGeckoRootIndicatorWithoutChangingNestedScrollbars() {
+        LongPageFixtureServer(
+            html = """
+                <!doctype html>
+                <meta name="viewport" content="width=device-width,initial-scale=1">
+                <title>$READY_TITLE</title>
+                <style>
+                  html { overflow-y: scroll; scrollbar-width: thin !important; scrollbar-gutter: stable; }
+                  body { margin: 0; min-height: 6000px; }
+                  #nested { height: 100px; overflow-y: scroll; scrollbar-width: thin; }
+                </style>
+                <div id="nested"><div style="height:300px">Nested scrolling</div></div>
+                <script>
+                  const nested = document.getElementById("nested");
+                  const baseline = document.documentElement.clientWidth;
+                  setInterval(() => {
+                    const root = getComputedStyle(document.documentElement);
+                    const widthStatus = document.documentElement.clientWidth === baseline ? "original" : "changed";
+                    document.title = root.scrollbarWidth + "/" + getComputedStyle(nested).scrollbarWidth +
+                        "/" + root.scrollbarGutter + "/" + widthStatus;
+                  }, 100);
+                </script>
+            """.trimIndent(),
+        ).use { server ->
+            prepareVisibleLongPage(server.url)
+            store.saveScrollBarEnabled(false)
+            ActivityScenario.launch<MainActivity>(mainActivityIntent()).use { scenario ->
+                awaitController(scenario) { it.selectedTab.title == "thin/thin/stable/original" }
+                scenario.onActivity { it.browserControllerForTesting().updateScrollBarEnabled(true) }
+                awaitController(scenario) {
+                    it.selectedTab.title.startsWith("none/thin/stable/") &&
+                        (it.selectedBrowserEngineScrollMetrics()?.scrollRangePx ?: 0) > 0
+                }
+                scenario.onActivity { it.browserControllerForTesting().updateScrollBarEnabled(false) }
+                awaitController(scenario) { it.selectedTab.title == "thin/thin/stable/original" }
+            }
+        }
+    }
+
+    @Test
     fun mainActivityScrollbarThumbDragMovesRealGeckoDocumentAndKeepsSemantics() {
         LongPageFixtureServer().use { server ->
             prepareVisibleLongPage(server.url)
