@@ -2762,7 +2762,8 @@ test("content presentation requires exact document and element identity", () => 
   assert.match(source, /\.hero-play\[data-activating="true"\][^{]*\{\s*animation: none;/s);
   assert.match(source, /padding: 0 16px 14px/);
   assert.match(source, /transparent 4px 8px/);
-  assert.match(source, /\.transport \{\s*border: 0;/);
+  assert.match(source, /actions\.append\(transport, utility, externalMenu\.action\)/);
+  assert.match(source, /utility\.append\(fullscreen, close\);\s*utility\.append\(externalMenu\.button\);/);
   assert.match(
     source,
     /html\[\$\{CANDY_PICTURE_IN_PICTURE_ROOT_ATTRIBUTE\}\] \[\$\{CANDY_INLINE_VIDEO_CONTROLS_ATTRIBUTE\}\] \{[\s\S]*?display: none !important;/,

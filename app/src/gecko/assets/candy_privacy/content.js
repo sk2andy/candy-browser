@@ -703,7 +703,16 @@ function createCandyInlineVideoControlsOverlay(video) {
   width: 100%;
   height: 100%;
   overflow: hidden;
-  color: white;
+  container-type: size;
+  --player-on-surface: #fff1ed;
+  --player-accent: #ffd3b4;
+  --player-on-accent: #462b20;
+  --menu-surface: #fcf1ec;
+  --menu-row: #f2e2da;
+  --menu-row-state: #e8d2c8;
+  --menu-on-surface: #28201e;
+  --menu-on-surface-variant: #644333;
+  color: var(--player-on-surface);
   font: 500 12px/1.1 system-ui, sans-serif;
   pointer-events: none;
   -webkit-tap-highlight-color: transparent;
@@ -722,11 +731,12 @@ function createCandyInlineVideoControlsOverlay(video) {
   left: 0;
   box-sizing: border-box;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   grid-template-rows: 30px 44px;
   width: 100%;
   height: ${CANDY_INLINE_VIDEO_CONTROLS_HEIGHT_PX}px;
   padding: 0 16px 14px;
-  background: transparent;
+  background: linear-gradient(transparent, rgba(20, 15, 20, .76));
   pointer-events: none;
   z-index: 2;
 }
@@ -751,22 +761,21 @@ function createCandyInlineVideoControlsOverlay(video) {
 .timeline svg { overflow: visible; }
 .track {
   fill: none;
-  stroke: rgba(255, 255, 255, 0.42);
+  stroke: rgba(255, 241, 237, .62);
   stroke-linecap: round;
   stroke-width: 3;
   vector-effect: non-scaling-stroke;
 }
 .progress {
   fill: none;
-  stroke: #ff397f;
+  stroke: var(--player-accent);
   stroke-linecap: round;
   stroke-linejoin: round;
   stroke-width: 5;
   vector-effect: non-scaling-stroke;
-  filter: drop-shadow(0 0 4px rgba(255, 57, 127, 0.65));
 }
 .cursor {
-  stroke: white;
+  stroke: var(--player-accent);
   stroke-linecap: round;
   stroke-width: 4;
   vector-effect: non-scaling-stroke;
@@ -778,28 +787,34 @@ function createCandyInlineVideoControlsOverlay(video) {
 }
 .timeline:focus-within { filter: drop-shadow(0 0 5px white); }
 .actions {
+  position: relative;
+  justify-self: center;
+  box-sizing: border-box;
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 4px;
+  width: max-content;
   min-width: 0;
+  max-width: 100%;
+  height: 44px;
+  padding: 0 4px;
+  border: 1px solid rgba(255, 241, 237, .18);
+  border-radius: 22px;
+  background: rgba(32, 27, 31, .96);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, .28);
   pointer-events: none;
 }
 .pill {
   display: flex;
   align-items: center;
-  gap: 4px;
-  height: 44px;
-  padding: 0 4px;
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  border-radius: 22px;
-  background: rgba(28, 25, 35, 0.78);
-  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.28);
-  backdrop-filter: blur(14px) saturate(1.25);
+  gap: 2px;
+  min-width: 0;
+  height: 100%;
   pointer-events: auto;
 }
-.transport {
-  border: 0;
-  background: linear-gradient(135deg, rgba(255, 47, 124, 0.9), rgba(111, 70, 225, 0.88));
+.pill.utility {
+  padding-inline-start: 4px;
+  border-inline-start: 1px solid rgba(255, 241, 237, .22);
 }
 .utility { margin-left: auto; }
 .captions {
@@ -868,27 +883,102 @@ button:focus-visible { outline: 3px solid white; outline-offset: 3px; }
   );
 }
 .time {
-  min-width: 82px;
-  padding-right: 8px;
-  text-align: right;
+  padding-inline-end: 4px;
+  text-align: end;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
+.actions button {
+  color: var(--player-on-surface);
+}
+.actions button:active {
+  border-radius: 14px;
+  background-color: rgba(255, 241, 237, .12);
+  transform: none;
+}
+.actions button:focus-visible { outline: 2px solid var(--player-accent); outline-offset: -2px; }
 .external-menu-toggle[hidden], .external-menu-action[hidden] { display: none; }
-.external-menu-toggle { font-size: 23px; }
-.external-menu-action {
+.external-menu-toggle {
+  border: 4px solid transparent;
+  background: #373136 padding-box;
+  font-size: clamp(14px, 10cqw, 23px);
+  transition: none;
+}
+.external-menu-toggle[aria-expanded="true"] {
+  color: var(--player-on-accent);
+  background-color: var(--player-accent);
+}
+button.external-menu-action {
   position: absolute;
-  top: 0;
-  right: 16px;
+  /* Prefer above the timeline; overlap it only when the visible video is short. */
+  --menu-max-height: min(94px, calc(100cqh - 22px));
+  bottom: clamp(0px, calc(100cqh - var(--menu-max-height) - 18px), 74px);
+  inset-inline-end: 4px;
   z-index: 4;
+  grid-template-columns: 20px minmax(0, 1fr);
+  gap: 12px;
+  place-items: center start;
   width: max-content;
-  max-width: calc(100% - 32px);
-  height: 40px;
-  padding: 0 12px;
-  border-radius: 12px;
-  background: #292532;
-  font: 600 13px/1.2 system-ui, sans-serif;
-  text-align: center;
+  max-width: min(calc(100cqw - 16px), calc(50cqw + 50% - 8px));
+  height: auto;
+  min-height: 60px;
+  max-height: var(--menu-max-height);
+  overflow: auto;
+  padding: 8px 12px;
+  border: 6px solid var(--menu-surface);
+  border-radius: 20px;
+  background: var(--menu-row);
+  color: var(--menu-on-surface);
+  box-shadow: 0 6px 16px rgba(0, 0, 0, .36);
+  font: 500 14px/20px system-ui, sans-serif;
+  letter-spacing: .1px;
+  overflow-wrap: anywhere;
+  text-align: start;
+  transition: none;
+}
+button.external-menu-action::before {
+  content: "";
+  width: 20px;
+  height: 20px;
+  background: var(--menu-on-surface-variant);
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M14 3h7v7h-2V6.4l-9.3 9.3-1.4-1.4L17.6 5H14V3zM5 5h6v2H5v12h12v-6h2v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+button.external-menu-action:active,
+button.external-menu-action:focus-visible {
+  border-radius: 20px;
+  background-color: var(--menu-row-state);
+}
+button.external-menu-action:focus-visible {
+  outline: 2px solid var(--menu-on-surface-variant);
+  outline-offset: -8px;
+}
+@media (hover: hover) {
+  button.external-menu-action:hover { background-color: var(--menu-row-state); }
+}
+@media (prefers-color-scheme: dark) {
+  .stage {
+    --menu-surface: #393238;
+    --menu-row: #4c3e45;
+    --menu-row-state: #574851;
+    --menu-on-surface: #fff1ed;
+    --menu-on-surface-variant: #ffd3b4;
+  }
+}
+@container (width < 340px) {
+  .controls { padding-inline: 8px; }
+  .actions { gap: 0; padding-inline: 3px; }
+  .actions .pill { gap: 1px; }
+}
+@container (width < 250px) {
+  .time {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    clip-path: inset(50%);
+    overflow: hidden;
+  }
+  .actions .pill { gap: 0; }
 }
 .fullscreen { font-size: 21px; }
 .close { font-size: 24px; font-weight: 500; }
@@ -1367,11 +1457,11 @@ button:focus-visible { outline: 3px solid white; outline-offset: 3px; }
   candyPictureInPicturePlayback.inlineControlsPolicyUpdate = updateControlsPolicy;
   timeline.append(timelineSvg, seek);
   transport.append(playPause, time);
-  utility.append(externalMenu.button);
   if (captions) utility.append(captions.container);
   utility.append(fullscreen, close);
-  actions.append(transport, utility);
-  controls.append(timeline, actions, externalMenu.action);
+  utility.append(externalMenu.button);
+  actions.append(transport, utility, externalMenu.action);
+  controls.append(timeline, actions);
   stage.append(fullscreenGesture, heroPlay, seekFeedback, controls);
   shadow.append(style, stage);
   candyInlineVideoControlsParent(video)?.appendChild(host);

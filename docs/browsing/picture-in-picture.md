@@ -182,9 +182,11 @@ The clicked video remains in its original page box and keeps the
 surrounding page and browser chrome visible; Candy does not publish fullscreen state or apply the
 video-only layout. A
 second autoplaying video cannot replace it. Android PiP still requires active playback. Candy hides
-the exact HTML video's site-controlled native controls and adds isolated Candy play/pause, seek,
-time and fullscreen controls over the video's lower edge. For YouTube, Candy also suppresses the
-selected player's site chrome without hiding captions. The Candy control host moves into the DOM
+the exact HTML video's site-controlled native controls and adds isolated Candy controls over the
+video's lower edge. The wavy seek bar stays separate above a floating tonal pill. Utility actions
+sit at the pill's trailing end; the overflow menu anchors to its trigger, follows the current light
+or dark browser theme and keeps long labels inside the visible player. For YouTube, Candy also
+suppresses the selected player's site chrome without hiding captions. The Candy control host moves into the DOM
 fullscreen element so it remains in the fullscreen top layer. Candy restores the page's original
 controls state and YouTube chrome when the inline presentation ends. Closing Candy from fullscreen
 first exits website fullscreen and waits for stable inline video/control geometry while retaining
