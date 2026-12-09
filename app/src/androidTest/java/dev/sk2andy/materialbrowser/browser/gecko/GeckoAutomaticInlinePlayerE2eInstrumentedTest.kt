@@ -139,13 +139,13 @@ class GeckoAutomaticInlinePlayerE2eInstrumentedTest {
                     if (control != null) {
                         control.click()
                     } else {
-                        // On builds where Gecko web accessibility is still warming up,
-                        // the CC selector is the second control from the right in Automatic mode.
+                        // With the centered Candy Player pill, the CC selector in this fixture
+                        // sits immediately to the right of the play/time group.
                         val sample = server.samples.last()
                         val bounds = sample.getJSONArray("video")
                         val point = fixturePoint(
                             scenario, host, sample, "video",
-                            1.0 - 85.0 / bounds.getDouble(2),
+                            0.5 + 32.0 / bounds.getDouble(2),
                             1.0 - 36.0 / bounds.getDouble(3),
                         )
                         tapPoint(point)
