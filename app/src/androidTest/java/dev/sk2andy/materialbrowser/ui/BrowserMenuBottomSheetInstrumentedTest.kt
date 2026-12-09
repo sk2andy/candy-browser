@@ -15,6 +15,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -27,6 +28,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertCountEquals
@@ -49,6 +51,7 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeLeft
 import androidx.compose.ui.test.swipeRight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.DialogWindowProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.UiDevice
@@ -817,6 +820,18 @@ class BrowserMenuBottomSheetInstrumentedTest {
     }
 
     @Test
+    fun onlyComposeAnimatesTheSheetWindow() {
+        val windowAnimations = AtomicInteger()
+        showMenu(anchoredAddressBar = true, onWindowAnimationStyle = windowAnimations::set)
+        openMenu()
+        assertEquals(R.style.CandyMenuSheetWindowAnimationNone, windowAnimations.get())
+
+        dismissThroughScrim()
+        composeRule.onNodeWithTag(BrowserMainMenuTestTags.Menu).assertDoesNotExist()
+        composeRule.onNodeWithTag("Collapsed bottom sheet address anchor").assertIsDisplayed()
+    }
+
+    @Test
     fun upwardHandleDragKeepsExpandedSheetPosition() {
         showMenu(anchoredAddressBar = true)
         openMenu()
@@ -1031,6 +1046,7 @@ class BrowserMenuBottomSheetInstrumentedTest {
         onAddressClick: () -> Unit = {},
         menuLayout: BrowserMenuLayout? = null,
         onOpenMenuSettings: () -> Unit = {},
+        onWindowAnimationStyle: ((Int) -> Unit)? = null,
     ) {
         composeRule.setContent {
             MaterialBrowserTheme {
@@ -1134,6 +1150,10 @@ class BrowserMenuBottomSheetInstrumentedTest {
                                 bottomSheetToolbarEntries = toolbarEntries,
                             ),
                             bottomSheetAddressBar = { commit ->
+                                if (onWindowAnimationStyle != null) {
+                                    val window = (LocalView.current.parent as DialogWindowProvider).window
+                                    SideEffect { onWindowAnimationStyle(window.attributes.windowAnimations) }
+                                }
                                 BrowserMenuSheetAddressBar(
                                     displayText = "example.test",
                                     actionLayout = AddressBarActionLayout.Default,

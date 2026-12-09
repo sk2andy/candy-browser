@@ -6,4 +6,8 @@
         <item name="android:activityCloseEnterAnimation">@anim/candy_no_animation</item>
         <item name="android:activityCloseExitAnimation">@anim/candy_no_animation</item>
     </style>
+    <style name="CandyMenuSheetWindowAnimationNone">
+        <item name="android:windowEnterAnimation">@anim/candy_no_animation</item>
+        <item name="android:windowExitAnimation">@anim/candy_no_animation</item>
+    </style>
 </resources>

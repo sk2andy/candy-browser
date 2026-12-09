@@ -145,6 +145,9 @@ internal fun BrowserMenuBottomSheet(
     ) {
         val window = (LocalView.current.parent as DialogWindowProvider).window
         DisposableEffect(window) {
+            // The sheet already animates back to its anchor. A platform window exit would
+            // keep the dialog address visible after the browser restores its own address bar.
+            window.setWindowAnimations(R.style.CandyMenuSheetWindowAnimationNone)
             window.setDimAmount(0f)
             window.addFlags(android.view.WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS)
             @Suppress("DEPRECATION")
