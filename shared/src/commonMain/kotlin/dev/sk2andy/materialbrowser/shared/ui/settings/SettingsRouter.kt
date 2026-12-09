@@ -1,6 +1,8 @@
 package dev.sk2andy.materialbrowser.shared.ui.settings
 
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.core.updateTransition
 import androidx.compose.animation.fadeIn
@@ -31,6 +33,7 @@ fun SettingsRouter(
     modifier: Modifier = Modifier,
     backPreviewDestination: SettingsDestination? = null,
     destinationModifier: Modifier = Modifier,
+    skipDestinationAnimation: Boolean = false,
     content: @Composable (SettingsDestination) -> Unit,
 ) {
     val reduceMotion = LocalCandyBrowserChromeEffects.current.reducesMotion()
@@ -68,7 +71,9 @@ fun SettingsRouter(
                     .fillMaxSize()
                     .background(MaterialTheme.colorScheme.surface),
                 transitionSpec = {
-                    if (reduceMotion) {
+                    if (skipDestinationAnimation) {
+                        (EnterTransition.None togetherWith ExitTransition.None).using(null)
+                    } else if (reduceMotion) {
                         fadeIn(tween(0)) togetherWith fadeOut(tween(0))
                     } else if (SettingsNavigationRules.isBackNavigation(initialState, targetState)) {
                         (slideInHorizontally { width -> -width / 3 } + fadeIn()) togetherWith

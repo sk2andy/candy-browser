@@ -185,6 +185,42 @@ class SettingsBackRouterInstrumentedTest {
     }
 
     @Test
+    fun committedAppearanceGestureDoesNotReplayRouteTransition() {
+        var destination by mutableStateOf(SettingsDestination.AppearanceSurfaces)
+        var navigationCalls = 0
+        showRouter(destination = { destination }) {
+            destination = it
+            navigationCalls++
+        }
+        // Exactly the parent/detail pair in #387, with distinct colors to detect a mixed frame.
+        startGesture(BackEventCompat.EDGE_RIGHT)
+        assertPixel(Color.Green, top = true)
+        assertPixel(Color.Blue, top = false)
+        composeRule.mainClock.autoAdvance = false
+        composeRule.runOnIdle { composeRule.activity.onBackPressedDispatcher.onBackPressed() }
+        val committedCenterColors = mutableListOf<Color>()
+        repeat(12) {
+            composeRule.mainClock.advanceTimeByFrame()
+            composeRule.waitForIdle()
+            if (destination == SettingsDestination.Appearance) {
+                val pixels = composeRule.onNodeWithTag(CONTAINER_TAG).captureToImage().toPixelMap()
+                committedCenterColors += pixels[pixels.width / 2, pixels.height / 2]
+            }
+        }
+        // The callback can update the route after the current draw. The next frame must
+        // show only the already-previewed parent, with no slide or fade from the child.
+        assertTrue("Too few committed frames: $committedCenterColors", committedCenterColors.size >= 3)
+        assertTrue(
+            "Committed frames: $committedCenterColors",
+            committedCenterColors.drop(1).all { it == Color.Green },
+        )
+        composeRule.runOnIdle {
+            assertEquals(SettingsDestination.Appearance, destination)
+            assertEquals(1, navigationCalls)
+        }
+    }
+
+    @Test
     fun nestedSubpageRevealsDirectParentAndCommitNavigatesOnce() {
         var destination by mutableStateOf(SettingsDestination.LinkRouting)
         var navigationCalls = 0
@@ -242,7 +278,8 @@ class SettingsBackRouterInstrumentedTest {
                             SettingsPage(title = "Browser", backContentDescription = "Back", onBack = {}) {}
                         } else {
                             val color = when (currentDestination) {
-                                SettingsDestination.Home -> Color.Green
+                                SettingsDestination.Home,
+                                SettingsDestination.Appearance -> Color.Green
                                 SettingsDestination.Browser -> Color.Cyan
                                 SettingsDestination.BrowserWebsites -> Color.Red
                                 else -> Color.Blue
