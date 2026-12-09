@@ -210,6 +210,7 @@ internal fun TabOverview(
     onSnoozeTab: (String) -> Unit,
     onHeroPagerSnapshotObserved: ((HeroPagerSnapshotObservation) -> Unit)? = null,
 ) {
+    val currentOnClose by rememberUpdatedState(onClose)
     val context = LocalContext.current
     val guestBubbleStore = remember(context) { GuestBubbleSessionStore(context) }
     val guestBubbleEnabled by rememberGuestBubbleEnabled(guestBubbleStore)
@@ -1583,7 +1584,20 @@ internal fun TabOverview(
                         stackCardFrame(tab, coverflowCardLayout.aspectRatio, content)
                     },
                     cardModifier = { tab ->
-                        Modifier.testTag(SnoozeTestTags.overviewTab(tab.id))
+                        Modifier
+                            .testTag(SnoozeTestTags.overviewTab(tab.id))
+                            .tabOverviewPullDownGesture(
+                                enabled = visible && heroCompleted && !heroVisible &&
+                                    !pagerState.isScrollInProgress &&
+                                    dismissingTabId == null && movingTabId == null &&
+                                    exitHero == null && stackOverviewMotion == null &&
+                                    !profileSwitching && activeTabReorder == null &&
+                                    reorderAnimation == null && !heroReorderDropAnimating &&
+                                    tabActionsTabId == null && openStackFolderId == null &&
+                                    candyTrailTransition.currentState == null &&
+                                    candyTrailTransition.targetState == null,
+                                onClose = { currentOnClose() },
+                            )
                     },
                     titleOverlayTopOffset = (-12).dp,
                     modifier = Modifier

@@ -164,6 +164,55 @@ class TabOverviewSwipeInstrumentedTest {
         }
     }
 
+    @Test
+    fun pullDownOnPinnedCardClosesOverviewWithoutChangingTabs() {
+        withThreeTabs(pinned = true) { scenario ->
+            val selectedId = "00000000-0000-4000-8000-000000000002"
+            val overview = composeRule.onNodeWithTag(TabOverviewChromeTestTags.Root)
+            val density = context.resources.displayMetrics.density
+            composeRule.onNodeWithTag(AddressBarTestTags.PrimaryField, useUnmergedTree = true)
+                .performTouchInput {
+                    down(center)
+                    moveBy(Offset(0f, -128f * density))
+                    up()
+                }
+            val cardTag = SnoozeTestTags.overviewTab(selectedId)
+            val card = composeRule.onNodeWithTag(cardTag)
+            composeRule.waitUntil(timeoutMillis = 8_000L) {
+                composeRule.onAllNodes(hasTestTag(cardTag)).fetchSemanticsNodes().isNotEmpty()
+            }
+            composeRule.waitForIdle()
+
+            card.performTouchInput {
+                down(center)
+                moveBy(Offset(0f, 35f * density))
+                up()
+            }
+            overview.assertExists()
+
+            card.performTouchInput {
+                down(center)
+                moveBy(Offset(0f, 110f * density))
+                moveBy(Offset(0f, -80f * density))
+                up()
+            }
+            overview.assertExists()
+
+            card.performTouchInput {
+                down(center)
+                moveBy(Offset(0f, 110f * density))
+                up()
+            }
+            overview.assertDoesNotExist()
+            scenario.onActivity { activity ->
+                val controller = activity.browserControllerForTesting()
+                assertEquals(3, controller.activeTabs.size)
+                assertEquals(selectedId, controller.selectedTabId)
+                assertTrue(controller.selectedTab.isPinned)
+            }
+        }
+    }
+
     private fun withThreeTabs(pinned: Boolean = false, block: (ActivityScenario<MainActivity>) -> Unit) {
         clearSession()
         GestureOnboardingStore(context).markCompleted()
