@@ -572,6 +572,7 @@
     <string name="action_candy_player_seek">探す</string>
     <string name="action_candy_player_show_controls">操作ボタンを表示</string>
     <string name="action_candy_player_hide_controls">操作ボタンを非表示</string>
+    <string name="action_candy_player_captions">字幕</string>
     <string name="settings_default_browser">既定のブラウザー</string>
     <string name="settings_default_browser_active">Candy Browser はデフォルトのブラウザです</string>
     <string name="settings_make_default_browser">Candy Browser をデフォルトにする</string>

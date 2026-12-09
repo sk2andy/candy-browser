@@ -599,6 +599,7 @@
     <string name="action_candy_player_seek">Posun</string>
     <string name="action_candy_player_show_controls">Zobrazit ovládání</string>
     <string name="action_candy_player_hide_controls">Skrýt ovládání</string>
+    <string name="action_candy_player_captions">Titulky</string>
     <string name="settings_default_browser">Výchozí prohlížeč</string>
     <string name="settings_default_browser_active">Candy Browser je váš výchozí prohlížeč</string>
     <string name="settings_make_default_browser">Nastavit Candy Browser jako výchozí</string>

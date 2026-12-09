@@ -572,6 +572,7 @@
     <string name="action_candy_player_seek">ค้นหา</string>
     <string name="action_candy_player_show_controls">แสดงตัวควบคุม</string>
     <string name="action_candy_player_hide_controls">ซ่อนตัวควบคุม</string>
+    <string name="action_candy_player_captions">คำบรรยาย</string>
     <string name="settings_default_browser">เบราว์เซอร์เริ่มต้น</string>
     <string name="settings_default_browser_active">Candy Browser เป็นบราว์เซอร์แบบปกติของคุณ</string>
     <string name="settings_make_default_browser">ทํา Candy Browser เป็นตัวกําหนด</string>

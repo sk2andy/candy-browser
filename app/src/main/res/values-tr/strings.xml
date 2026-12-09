@@ -582,6 +582,7 @@
     <string name="action_candy_player_seek">Arayın.</string>
     <string name="action_candy_player_show_controls">Denetimleri göster</string>
     <string name="action_candy_player_hide_controls">Kontrolleri gizle</string>
+    <string name="action_candy_player_captions">Altyazılar</string>
     <string name="settings_default_browser">Öntanımlı tarayıcı</string>
     <string name="settings_default_browser_active">Candy Browser varsayılan tarayıcınız</string>
     <string name="settings_make_default_browser">Öntanımlı olarak Candy Browser yap</string>

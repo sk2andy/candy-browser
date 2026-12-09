@@ -591,6 +591,7 @@
     <string name="action_candy_player_seek">Помери положај репродукције</string>
     <string name="action_candy_player_show_controls">Показати контроле</string>
     <string name="action_candy_player_hide_controls">Скриј контроле</string>
+    <string name="action_candy_player_captions">Титлови</string>
     <string name="settings_default_browser">Поуздан претраживач</string>
     <string name="settings_default_browser_active">Candy Browser је ваш подразумевани претраживач</string>
     <string name="settings_make_default_browser">Направите Candy Browser подразумеваним</string>

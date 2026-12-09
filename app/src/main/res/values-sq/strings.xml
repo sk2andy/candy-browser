@@ -582,6 +582,7 @@
     <string name="action_candy_player_seek">Ndrysho pozicionin e luajtjes</string>
     <string name="action_candy_player_show_controls">Shfaqni kontrollet</string>
     <string name="action_candy_player_hide_controls">Fshih kontrollin</string>
+    <string name="action_candy_player_captions">Titra</string>
     <string name="settings_default_browser">Shfletuesi i paracaktuar</string>
     <string name="settings_default_browser_active">Candy Browser është shfletuesi juaj i paracaktuar</string>
     <string name="settings_make_default_browser">Bëni Candy Browser të paracaktuar</string>

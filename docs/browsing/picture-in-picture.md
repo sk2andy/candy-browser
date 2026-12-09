@@ -218,6 +218,13 @@ presentation is replaced or closed. The close action is hidden and removed from 
 Automatic and Always for fullscreen modes because those policies immediately reopen the presentation;
 button modes retain it. The gesture layer remains keyboard-focusable with Show/Hide controls
 semantics; Enter or Space restores hidden controls without intercepting the transport controls.
+
+When the active video exposes standard HTML subtitle or caption tracks, Candy Player shows a
+subtitles selector with the source-provided track labels and an Off option. The browser renders
+the selected track; Candy does not download a separate media source or touch non-caption tracks.
+Closing or replacing the presentation restores any selection Candy still owns without overwriting
+a track mode subsequently changed by the page. A site’s private HLS/DASH quality selector (or
+custom subtitles not exposed as HTML text tracks) remains controlled by the original site player.
 These labels use the app's localized string resources through the existing native host and
 extension policy, independently of the website language. Hidden transport controls are inert and
 removed from layout/accessibility; the free-surface toggle remains available. Completed touches

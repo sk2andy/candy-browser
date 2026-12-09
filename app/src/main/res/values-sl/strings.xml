@@ -600,6 +600,7 @@
     <string name="action_candy_player_seek">Premakni položaj predvajanja</string>
     <string name="action_candy_player_show_controls">Prikaz kontrolnikov</string>
     <string name="action_candy_player_hide_controls">Skriti krmilnike</string>
+    <string name="action_candy_player_captions">Podnapisi</string>
     <string name="settings_default_browser">Privzeti brskalnik</string>
     <string name="settings_default_browser_active">Candy Browser je privzeti brskalnik</string>
     <string name="settings_make_default_browser">Naredi Candy Browser privzeto</string>

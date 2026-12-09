@@ -591,6 +591,7 @@
     <string name="action_candy_player_seek">Schimbă poziția redării</string>
     <string name="action_candy_player_show_controls">Arată comenzile</string>
     <string name="action_candy_player_hide_controls">Ascundeți comenzile</string>
+    <string name="action_candy_player_captions">Subtitrări</string>
     <string name="settings_default_browser">Browserul implicit</string>
     <string name="settings_default_browser_active">Candy Browser este browserul dvs. implicit</string>
     <string name="settings_make_default_browser">Fă Candy Browser modul implicit</string>

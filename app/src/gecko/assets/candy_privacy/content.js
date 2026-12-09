@@ -582,6 +582,96 @@ function createCandyExternalVideoMenu(video, ownsPresentation) {
   return { button, action, update };
 }
 
+function createCandyInlineVideoCaptionSelector(video, ownsPresentation) {
+  const trackList = video.textTracks;
+  if (!trackList?.addEventListener) return null;
+  const container = document.createElement("label");
+  container.className = "captions";
+  const icon = document.createElement("span");
+  icon.textContent = "CC";
+  icon.setAttribute("aria-hidden", "true");
+  const select = document.createElement("select");
+  container.append(icon, select);
+  // Restore only modes Candy still owns when the video or overlay is released.
+  const appliedModes = new Map();
+  let tracks = [];
+
+  const captionLabel = candyPictureInPicturePlayback.inlineMediaPlayerCaptionsLabel || "Subtitles";
+  const updateSelection = () => {
+    const active = tracks.findIndex((track) => track.mode === "showing");
+    select.value = String(active);
+    container.dataset.active = String(active >= 0);
+  };
+  const repopulate = () => {
+    tracks = Array.from(trackList).filter((track) =>
+      track.kind === "subtitles" || track.kind === "captions",
+    );
+    container.hidden = tracks.length === 0;
+    select.setAttribute("aria-label", captionLabel);
+    const option = (value, label) => {
+      const element = document.createElement("option");
+      element.value = String(value);
+      element.textContent = label;
+      return element;
+    };
+    select.replaceChildren(
+      option(-1, candyPictureInPicturePlayback.inlineMediaPlayerCaptionsOffLabel || "Off"),
+      ...tracks.map((track, i) => option(
+        i, (track.label || track.language || `${captionLabel} ${i + 1}`).slice(0, 100),
+      )),
+    );
+    updateSelection();
+  };
+  const setMode = (track, mode) => {
+    if (track.mode === mode) return;
+    const previous = appliedModes.get(track);
+    const original = previous?.applied === track.mode ? previous.original : track.mode;
+    track.mode = mode;
+    appliedModes.set(track, { original, applied: track.mode });
+  };
+  select.addEventListener("change", (event) => {
+    event.stopPropagation();
+    if (!event.isTrusted || !ownsPresentation()) return;
+    const index = Number(select.value);
+    const selection = tracks[index];
+    const currentTracks = new Set(Array.from(trackList));
+    if (index !== -1 && (!selection || !currentTracks.has(selection))) {
+      repopulate();
+      return;
+    }
+    for (const track of tracks) {
+      if (!currentTracks.has(track)) continue;
+      if (track === selection) setMode(track, "showing");
+      else if (track.mode === "showing") setMode(track, "disabled");
+    }
+    updateSelection();
+  });
+  const trackListChanged = () => {
+    const currentTracks = new Set(Array.from(trackList));
+    for (const [track, modes] of appliedModes) {
+      if (currentTracks.has(track)) continue;
+      if (track.mode === modes.applied) track.mode = modes.original;
+      appliedModes.delete(track);
+    }
+    repopulate();
+  };
+  trackList.addEventListener("addtrack", trackListChanged);
+  trackList.addEventListener("removetrack", trackListChanged);
+  trackList.addEventListener("change", updateSelection);
+  repopulate();
+  return {
+    container,
+    release() {
+      trackList.removeEventListener("addtrack", trackListChanged);
+      trackList.removeEventListener("removetrack", trackListChanged);
+      trackList.removeEventListener("change", updateSelection);
+      for (const [track, modes] of appliedModes) {
+        if (track.mode === modes.applied) track.mode = modes.original;
+      }
+    },
+  };
+}
+
 function createCandyInlineVideoControlsOverlay(video) {
   removeCandyInlineVideoControlsOverlay();
   if (!document.documentElement || candyPictureInPicturePlayback.expected) return;
@@ -712,6 +802,28 @@ function createCandyInlineVideoControlsOverlay(video) {
   background: linear-gradient(135deg, rgba(255, 47, 124, 0.9), rgba(111, 70, 225, 0.88));
 }
 .utility { margin-left: auto; }
+.captions {
+  position: relative;
+  box-sizing: border-box;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 20px;
+  color: white;
+  font: 800 12px/1 system-ui, sans-serif;
+}
+.captions[hidden] { display: none; }
+.captions[data-active="true"] { background: rgba(255, 255, 255, 0.22); }
+.captions:focus-within { outline: 3px solid white; outline-offset: 1px; }
+.captions select {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0.001;
+  cursor: pointer;
+}
 button {
   all: initial;
   box-sizing: border-box;
@@ -920,6 +1032,7 @@ button:focus-visible { outline: 3px solid white; outline-offset: 3px; }
     candyPictureInPicturePlayback.presentedVideo === video &&
     candyPictureInPicturePlayback.inlineControlsHost === host;
   const externalMenu = createCandyExternalVideoMenu(video, ownsPresentation);
+  const captions = createCandyInlineVideoCaptionSelector(video, ownsPresentation);
   const cancelPendingTap = () => {
     if (singleTapTimer !== null) clearTimeout(singleTapTimer);
     singleTapTimer = null;
@@ -1249,11 +1362,13 @@ button:focus-visible { outline: 3px solid white; outline-offset: 3px; }
     mediaEvents.forEach((eventName) => video.removeEventListener(eventName, update));
     document.removeEventListener("fullscreenchange", update);
     externalSourceEvents.forEach((eventName) => video.removeEventListener(eventName, externalMenu.update));
+    captions?.release();
   };
   candyPictureInPicturePlayback.inlineControlsPolicyUpdate = updateControlsPolicy;
   timeline.append(timelineSvg, seek);
   transport.append(playPause, time);
   utility.append(externalMenu.button);
+  if (captions) utility.append(captions.container);
   utility.append(fullscreen, close);
   actions.append(transport, utility);
   controls.append(timeline, actions, externalMenu.action);
@@ -2352,6 +2467,8 @@ function updateCandyInlineMediaPlayerPolicy(policy) {
     policy?.inlineMediaPlayerSeekForwardLabel,
     policy?.inlineMediaPlayerSeekBackwardSeconds,
     policy?.inlineMediaPlayerSeekForwardSeconds,
+    policy?.inlineMediaPlayerCaptionsLabel,
+    policy?.inlineMediaPlayerCaptionsOffLabel,
   );
 }
 
@@ -2373,6 +2490,8 @@ function updateCandyInlineMediaPlayerEnabled(
   seekForwardLabel,
   seekBackwardSeconds,
   seekForwardSeconds,
+  captionsLabel,
+  captionsOffLabel,
 ) {
   const normalizedMode = CANDY_INLINE_MEDIA_PLAYER_MODES.has(mode) ?
     mode : "button_inline_and_fullscreen";
@@ -2404,7 +2523,13 @@ function updateCandyInlineMediaPlayerEnabled(
     seekBackwardLabel.trim().slice(0, 80) : "Seek backward {seconds} seconds";
   const normalizedSeekForwardLabel = typeof seekForwardLabel === "string" && seekForwardLabel.trim() ?
     seekForwardLabel.trim().slice(0, 80) : "Seek forward {seconds} seconds";
+  const normalizedCaptionsLabel = typeof captionsLabel === "string" && captionsLabel.trim() ?
+    captionsLabel.trim().slice(0, 80) : "Subtitles";
+  const normalizedCaptionsOffLabel = typeof captionsOffLabel === "string" && captionsOffLabel.trim() ?
+    captionsOffLabel.trim().slice(0, 80) : "Off";
   if (
+    candyPictureInPicturePlayback.inlineMediaPlayerCaptionsLabel !== normalizedCaptionsLabel ||
+    candyPictureInPicturePlayback.inlineMediaPlayerCaptionsOffLabel !== normalizedCaptionsOffLabel ||
     candyPictureInPicturePlayback.inlineMediaPlayerActionLabel !== normalizedActionLabel ||
     candyPictureInPicturePlayback.inlineMediaPlayerPlayLabel !== normalizedPlayLabel ||
     candyPictureInPicturePlayback.inlineMediaPlayerPauseLabel !== normalizedPauseLabel ||
@@ -2421,6 +2546,8 @@ function updateCandyInlineMediaPlayerEnabled(
     removeCandyInlineVideoAction();
     removeCandyInlineVideoControlsOverlay();
   }
+  candyPictureInPicturePlayback.inlineMediaPlayerCaptionsLabel = normalizedCaptionsLabel;
+  candyPictureInPicturePlayback.inlineMediaPlayerCaptionsOffLabel = normalizedCaptionsOffLabel;
   candyPictureInPicturePlayback.inlineMediaPlayerMode = normalizedMode;
   candyPictureInPicturePlayback.inlineMediaPlayerActionLabel = normalizedActionLabel;
   candyPictureInPicturePlayback.inlineMediaPlayerPlayLabel = normalizedPlayLabel;

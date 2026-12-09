@@ -572,6 +572,7 @@
     <string name="action_candy_player_seek">寻找</string>
     <string name="action_candy_player_show_controls">显示控件</string>
     <string name="action_candy_player_hide_controls">隐藏控件</string>
+    <string name="action_candy_player_captions">字幕</string>
     <string name="settings_default_browser">默认浏览器</string>
     <string name="settings_default_browser_active">Candy Browser 是您的默认浏览器</string>
     <string name="settings_make_default_browser">设置 Candy Browser 为默认</string>

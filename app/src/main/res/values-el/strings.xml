@@ -582,6 +582,7 @@
     <string name="action_candy_player_seek">Αναζήτηση</string>
     <string name="action_candy_player_show_controls">Εμφάνιση ελέγχων</string>
     <string name="action_candy_player_hide_controls">Απόκρυψη ελέγχων</string>
+    <string name="action_candy_player_captions">Υπότιτλοι</string>
     <string name="settings_default_browser">Προκαθορισμένο πρόγραμμα περιήγησης</string>
     <string name="settings_default_browser_active">Candy Browser είναι ο προεπιλεγμένος περιηγητής σας</string>
     <string name="settings_make_default_browser">Κάντε Candy Browser την προεπιλογή</string>

@@ -104,6 +104,8 @@ internal data class GeckoPrivacyPolicy(
     val inlineMediaPlayerCloseLabel: String = "Close Candy Player",
     val inlineMediaPlayerShowControlsLabel: String = "Show controls",
     val inlineMediaPlayerHideControlsLabel: String = "Hide controls",
+    val inlineMediaPlayerCaptionsLabel: String = "Subtitles",
+    val inlineMediaPlayerCaptionsOffLabel: String = "Off",
     val cssSafeAreaTopInsetPx: Int = 0,
     val geckoSafeAreaSettings: GeckoSafeAreaSettings = GeckoSafeAreaSettings(),
     val safeAreaLayoutQuietPeriodMillis: Int =
@@ -158,6 +160,8 @@ internal object GeckoPrivacyPolicyRules {
         inlineMediaPlayerCloseLabel: String = "Close Candy Player",
         inlineMediaPlayerShowControlsLabel: String = "Show controls",
         inlineMediaPlayerHideControlsLabel: String = "Hide controls",
+        inlineMediaPlayerCaptionsLabel: String = "Subtitles",
+        inlineMediaPlayerCaptionsOffLabel: String = "Off",
         cssSafeAreaTopInsetPx: Int = 0,
         geckoSafeAreaSettings: GeckoSafeAreaSettings = GeckoSafeAreaSettings(),
         safeAreaLayoutQuietPeriodMillis: Int =
@@ -206,6 +210,8 @@ internal object GeckoPrivacyPolicyRules {
             inlineMediaPlayerCloseLabel = inlineMediaPlayerCloseLabel.take(80),
             inlineMediaPlayerShowControlsLabel = inlineMediaPlayerShowControlsLabel.take(80),
             inlineMediaPlayerHideControlsLabel = inlineMediaPlayerHideControlsLabel.take(80),
+            inlineMediaPlayerCaptionsLabel = inlineMediaPlayerCaptionsLabel.take(80),
+            inlineMediaPlayerCaptionsOffLabel = inlineMediaPlayerCaptionsOffLabel.take(80),
             cssSafeAreaTopInsetPx = cssSafeAreaTopInsetPx.coerceAtLeast(0),
             geckoSafeAreaSettings = geckoSafeAreaSettings.normalized(),
             safeAreaLayoutQuietPeriodMillis =
@@ -275,6 +281,8 @@ internal fun GeckoPrivacyPolicy.toMessage(token: String, revision: Long): JSONOb
     .put("inlineMediaPlayerCloseLabel", inlineMediaPlayerCloseLabel)
     .put("inlineMediaPlayerShowControlsLabel", inlineMediaPlayerShowControlsLabel)
     .put("inlineMediaPlayerHideControlsLabel", inlineMediaPlayerHideControlsLabel)
+    .put("inlineMediaPlayerCaptionsLabel", inlineMediaPlayerCaptionsLabel)
+    .put("inlineMediaPlayerCaptionsOffLabel", inlineMediaPlayerCaptionsOffLabel)
     .put("cssSafeAreaTopInsetPx", cssSafeAreaTopInsetPx)
     .put("geckoSafeAreaEnabled", geckoSafeAreaSettings.enabled)
     .put("addInsetToNegativeTop", geckoSafeAreaSettings.addInsetToNegativeTop)

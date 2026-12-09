@@ -487,6 +487,12 @@ function contentPolicy(policy) {
     inlineMediaPlayerShowControlsLabel:
       typeof policy?.inlineMediaPlayerShowControlsLabel === "string" ?
         policy.inlineMediaPlayerShowControlsLabel.slice(0, 80) : "Show controls",
+    inlineMediaPlayerCaptionsLabel:
+      typeof policy?.inlineMediaPlayerCaptionsLabel === "string" ?
+        policy.inlineMediaPlayerCaptionsLabel.slice(0, 80) : "Subtitles",
+    inlineMediaPlayerCaptionsOffLabel:
+      typeof policy?.inlineMediaPlayerCaptionsOffLabel === "string" ?
+        policy.inlineMediaPlayerCaptionsOffLabel.slice(0, 80) : "Off",
     inlineMediaPlayerHideControlsLabel:
       typeof policy?.inlineMediaPlayerHideControlsLabel === "string" ?
         policy.inlineMediaPlayerHideControlsLabel.slice(0, 80) : "Hide controls",

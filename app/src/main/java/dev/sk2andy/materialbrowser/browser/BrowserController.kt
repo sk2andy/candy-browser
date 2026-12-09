@@ -14870,6 +14870,10 @@ class BrowserController(
                 activity.getString(R.string.action_candy_player_show_controls),
             inlineMediaPlayerHideControlsLabel =
                 activity.getString(R.string.action_candy_player_hide_controls),
+            inlineMediaPlayerCaptionsLabel =
+                activity.getString(R.string.action_candy_player_captions),
+            inlineMediaPlayerCaptionsOffLabel =
+                activity.getString(R.string.privacy_policy_off),
             cssSafeAreaTopInsetPx = cssSafeAreaTopInsetPx,
             geckoSafeAreaSettings = developerSettings.geckoSafeAreaSettings,
             safeAreaLayoutQuietPeriodMillis =

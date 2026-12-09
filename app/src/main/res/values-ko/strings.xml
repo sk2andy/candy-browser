@@ -572,6 +572,7 @@
     <string name="action_candy_player_seek">찾아라</string>
     <string name="action_candy_player_show_controls">컨트롤 표시</string>
     <string name="action_candy_player_hide_controls">컨트롤 숨기기</string>
+    <string name="action_candy_player_captions">자막</string>
     <string name="settings_default_browser">기본 브라우저</string>
     <string name="settings_default_browser_active">Candy Browser는 기본 브라우저입니다.</string>
     <string name="settings_make_default_browser">Candy Browser를 기본 설정</string>

@@ -582,6 +582,7 @@
     <string name="action_candy_player_seek">Промени ја позицијата на репродукција</string>
     <string name="action_candy_player_show_controls">Покажување на контролите</string>
     <string name="action_candy_player_hide_controls">Скриј контролите</string>
+    <string name="action_candy_player_captions">Преводи</string>
     <string name="settings_default_browser">Погрешен прелистувач</string>
     <string name="settings_default_browser_active">Candy Browser е вашиот прелистувач по подразбирање</string>
     <string name="settings_make_default_browser">Направете Candy Browser на подразбирач</string>

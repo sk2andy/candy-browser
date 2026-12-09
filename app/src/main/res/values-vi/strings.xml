@@ -572,6 +572,7 @@
     <string name="action_candy_player_seek">Tìm kiếm</string>
     <string name="action_candy_player_show_controls">Hiện điều khiển</string>
     <string name="action_candy_player_hide_controls">Ẩn điều khiển</string>
+    <string name="action_candy_player_captions">Phụ đề</string>
     <string name="settings_default_browser">Trình duyệt mặc định</string>
     <string name="settings_default_browser_active">Candy Browser là trình duyệt mặc định của bạn</string>
     <string name="settings_make_default_browser">Làm cho Candy Browser mặc định</string>

@@ -602,6 +602,7 @@
     <string name="action_candy_player_seek">Перемотать</string>
     <string name="action_candy_player_show_controls">Показать элементы управления</string>
     <string name="action_candy_player_hide_controls">Скрыть элементы управления</string>
+    <string name="action_candy_player_captions">Субтитры</string>
     <string name="settings_default_browser">Браузер по умолчанию</string>
     <string name="settings_default_browser_active">Candy Browser — ваш браузер по умолчанию</string>
     <string name="settings_make_default_browser">Сделать Candy Browser браузером по умолчанию</string>

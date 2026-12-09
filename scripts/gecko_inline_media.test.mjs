@@ -2102,7 +2102,7 @@ test("PiP aligns a video inside a scaled YouTube player", () => {
 // Run the production shadow-overlay listeners with a minimal DOM backed by Node EventTarget.
 // Geometry/observers are platform fakes; gesture classification, visibility, policy updates,
 // presentation lifetime and every event listener below are the real content.js functions.
-function inlineControlsHarness({ fullscreen = false, paused = true } = {}) {
+function inlineControlsHarness({ fullscreen = false, paused = true, textTracks } = {}) {
   class Element extends EventTarget {
     constructor(tagName) {
       super();
@@ -2125,6 +2125,10 @@ function inlineControlsHarness({ fullscreen = false, paused = true } = {}) {
     getAttribute(key) { return this.attributes.get(key) ?? null; }
     removeAttribute(key) { this.attributes.delete(key); }
     append(...children) { children.forEach((child) => this.appendChild(child)); }
+    replaceChildren(...children) {
+      this.children.slice().forEach((child) => child.remove());
+      this.append(...children);
+    }
     appendChild(child) { child.remove(); child.parentElement = this; this.children.push(child); }
     remove() {
       if (this.parentElement) {
@@ -2153,7 +2157,7 @@ function inlineControlsHarness({ fullscreen = false, paused = true } = {}) {
   document.createElement = (tag) => new Element(tag);
   document.createElementNS = (_namespace, tag) => new Element(tag);
   const video = new Element("video");
-  Object.assign(video, { paused, ended: false, currentTime: 20, duration: 100, controls: true,
+  Object.assign(video, { paused, textTracks, ended: false, currentTime: 20, duration: 100, controls: true,
     seekable: { length: 1, start: () => 0, end: () => 100 } });
   const playbackCommands = [];
   video.play = () => { playbackCommands.push("play"); video.paused = false; video.dispatchEvent(new Event("play")); return Promise.resolve(); };
@@ -2194,6 +2198,8 @@ function inlineControlsHarness({ fullscreen = false, paused = true } = {}) {
     inlineMediaPlayerCloseLabel: "Close Candy Player",
     inlineMediaPlayerShowControlsLabel: "Show controls",
     inlineMediaPlayerHideControlsLabel: "Hide controls",
+    inlineMediaPlayerCaptionsLabel: "Subtitles",
+    inlineMediaPlayerCaptionsOffLabel: "Off",
   };
   Object.assign(state, labels);
   class Observer { observe() {} disconnect() {} }
@@ -2257,7 +2263,7 @@ function inlineControlsHarness({ fullscreen = false, paused = true } = {}) {
     "setCandyInlineFullscreenGestureOffset", "clearCandyInlineFullscreenGestureOffset",
     "removeCandyInlineVideoControlsOverlay", "resetCandyInlineVideoControlsVisibility",
     "positionCandyInlineVideoControls", "createCandyInlineVideoControlsOverlay",
-    "candyExternalVideoSource", "createCandyExternalVideoMenu",
+    "candyExternalVideoSource", "createCandyExternalVideoMenu", "createCandyInlineVideoCaptionSelector",
     "updateCandyInlineVideoControlsOverlay", "updateCandyInlineMediaPlayerPolicy",
     "updateCandyInlineMediaPlayerEnabled", "clearCandyInlineVideoControls",
     "clearCandyFullscreenVideoLayout", "updateCandyFullscreenVideoLayout",
@@ -2308,6 +2314,89 @@ function inlineControlsHarness({ fullscreen = false, paused = true } = {}) {
     },
   };
 }
+
+class FixtureTextTrackList extends EventTarget {
+  constructor(...tracks) {
+    super();
+    this.tracks = tracks;
+  }
+  [Symbol.iterator]() { return this.tracks[Symbol.iterator](); }
+  add(track) {
+    this.tracks.push(track);
+    this.dispatchEvent(new Event("addtrack"));
+  }
+  remove(track) {
+    this.tracks = this.tracks.filter((candidate) => candidate !== track);
+    this.dispatchEvent(new Event("removetrack"));
+  }
+}
+
+test("Candy subtitles select and restore browser tracks without touching other track kinds", () => {
+  const first = { kind: "subtitles", label: "English", mode: "showing" };
+  const second = { kind: "captions", label: "Deutsch", mode: "hidden" };
+  const metadata = { kind: "metadata", label: "Site chapters", mode: "hidden" };
+  const h = inlineControlsHarness({ textTracks: new FixtureTextTrackList(first, second, metadata) });
+  const control = h.element("captions");
+  const select = control.children[1];
+  assert.equal(control.hidden, false);
+  assert.equal(select.getAttribute("aria-label"), "Subtitles");
+  assert.deepEqual(select.children.map((option) => option.textContent), ["Off", "English", "Deutsch"]);
+  assert.equal(select.value, "0");
+
+  select.value = "1";
+  h.dispatch(select, "change", { isTrusted: false });
+  assert.equal(second.mode, "hidden", "Page scripts cannot drive Candy's control");
+  h.dispatch(select, "change");
+  assert.equal(first.mode, "disabled");
+  assert.equal(second.mode, "showing");
+  assert.equal(control.dataset.active, "true");
+
+  select.value = "-1";
+  h.dispatch(select, "change");
+  assert.equal(first.mode, "disabled");
+  assert.equal(second.mode, "disabled");
+  assert.equal(control.dataset.active, "false");
+  assert.equal(metadata.mode, "hidden");
+  assert.equal(h.video.currentTime, 20);
+  assert.deepEqual(h.playbackCommands, []);
+
+  h.policy("disabled");
+  assert.equal(first.mode, "showing");
+  assert.equal(second.mode, "hidden");
+  assert.equal(metadata.mode, "hidden");
+});
+
+test("Candy subtitles react to late and removed tracks and respect later page changes", () => {
+  const chapters = { kind: "chapters", mode: "hidden" };
+  const tracks = new FixtureTextTrackList(chapters);
+  const h = inlineControlsHarness({ textTracks: tracks });
+  const control = h.element("captions");
+  const select = control.children[1];
+  assert.equal(control.hidden, true);
+  const english = { kind: "subtitles", language: "en", mode: "disabled" };
+  const german = { kind: "captions", language: "de", mode: "hidden" };
+  tracks.add(english);
+  tracks.add(german);
+  assert.equal(control.hidden, false);
+  assert.deepEqual(select.children.map((option) => option.textContent), ["Off", "en", "de"]);
+
+  select.value = "0";
+  h.dispatch(select, "change");
+  assert.equal(english.mode, "showing");
+  tracks.remove(english);
+  assert.equal(english.mode, "disabled");
+  assert.equal(select.value, "-1");
+  select.value = "0";
+  h.dispatch(select, "change");
+  assert.equal(german.mode, "showing");
+
+  german.mode = "disabled"; // The page takes back a mode Candy changed.
+  tracks.dispatchEvent(new Event("change"));
+  assert.equal(select.value, "-1");
+  h.policy("disabled");
+  assert.equal(german.mode, "disabled", "Do not clobber the page's subsequent mode");
+  assert.equal(chapters.mode, "hidden");
+});
 
 test("disabled policy clears actual Candy overlay and restores original native video controls", () => {
   const h = inlineControlsHarness();

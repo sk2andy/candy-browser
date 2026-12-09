@@ -15,6 +15,7 @@ import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.Until
 import dev.sk2andy.materialbrowser.BuildConfig
 import dev.sk2andy.materialbrowser.MainActivity
+import dev.sk2andy.materialbrowser.R
 import dev.sk2andy.materialbrowser.browser.HttpsOnlyMode
 import dev.sk2andy.materialbrowser.browser.InlineMediaPlayerMode
 import dev.sk2andy.materialbrowser.browser.InlineMediaPlayerSeekSettings
@@ -107,6 +108,73 @@ class GeckoAutomaticInlinePlayerE2eInstrumentedTest {
                         it.getInt("videoWidth") > 0 &&
                         it.getInt("videoHeight") > 0 &&
                         it.getBoolean("controls") }
+                }
+            }
+        }
+    }
+
+    @Test
+    fun nativeCaptionPickerSwitchesCuesAndRestoresSiteModeOnRelease() {
+        FixtureServer(seekJourney = true, captionsJourney = true).use { server ->
+            ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+                lateinit var host: View
+                scenario.onActivity { activity ->
+                    assertTrue(activity.browserControllerForTesting().openUrl(server.url))
+                }
+                await("decoded caption fixture") {
+                    server.samples.any { it.getString("phase") == "paused-ready-stable" }
+                }
+                scenario.onActivity { activity ->
+                    host = requireNotNull(activity.browserControllerForTesting().selectedGeckoViewForTesting())
+                }
+                clickSitePlayer(scenario, server.samples.last())
+                await("paused Candy Player and original English cue") {
+                    server.samples.last().optString("captionCues") == "Original English|" &&
+                        server.samples.last().optString("phase") == "seek-sample"
+                }
+                val device = UiDevice.getInstance(instrumentation)
+                fun selectCaption(label: String) {
+                    val captionLabel = context.getString(R.string.action_candy_player_captions)
+                    val control = device.findObject(By.descContains(captionLabel))
+                    if (control != null) {
+                        control.click()
+                    } else {
+                        // On builds where Gecko web accessibility is still warming up,
+                        // the CC selector is the second control from the right in Automatic mode.
+                        val sample = server.samples.last()
+                        val bounds = sample.getJSONArray("video")
+                        val point = fixturePoint(
+                            scenario, host, sample, "video",
+                            1.0 - 85.0 / bounds.getDouble(2),
+                            1.0 - 36.0 / bounds.getDouble(3),
+                        )
+                        tapPoint(point)
+                    }
+                    val option = device.wait(Until.findObject(By.text(label)), 7_000)
+                    assertNotNull("Native captions picker did not expose $label: ${server.samples.takeLast(3)}", option)
+                    requireNotNull(option).click()
+                    val confirm = device.wait(Until.findObject(By.text(context.getString(R.string.web_prompt_ok))), 3_000)
+                    assertNotNull("Candy's native choice dialog did not offer confirmation", confirm)
+                    requireNotNull(confirm).click()
+                }
+                selectCaption("German fixture")
+                await("German cue active at the same playback time") {
+                    val sample = server.samples.last()
+                    sample.optString("captionModes") == "disabled|showing" &&
+                        sample.optString("captionCues") == "|German replacement" &&
+                        sample.getBoolean("paused") && kotlin.math.abs(sample.getDouble("currentTime") - 6) < 0.3
+                }
+                selectCaption(context.getString(R.string.privacy_policy_off))
+                await("both captions turned off") {
+                    server.samples.last().optString("captionModes") == "disabled|disabled"
+                }
+                scenario.onActivity {
+                    it.browserControllerForTesting().updateInlineMediaPlayerMode(InlineMediaPlayerMode.Disabled)
+                }
+                await("site's original track and cue restored after release") {
+                    val sample = server.samples.last()
+                    sample.optString("captionModes") == "showing|disabled" &&
+                        sample.optString("captionCues") == "Original English|" && !sample.getBoolean("controls")
                 }
             }
         }
@@ -409,6 +477,7 @@ class GeckoAutomaticInlinePlayerE2eInstrumentedTest {
         seekJourney: Boolean = false,
         seekStartSeconds: Int = 6,
         private val video: ByteArray = VIDEO,
+        captionsJourney: Boolean = false,
     ) : Closeable {
         private val socket = ServerSocket(0, 4, InetAddress.getByName("127.0.0.1"))
         val url = "http://127.0.0.1:${socket.localPort}/"
@@ -431,13 +500,27 @@ class GeckoAutomaticInlinePlayerE2eInstrumentedTest {
             "let opened=false;",
             "let opened=false;const controlIds=new WeakMap();let nextControlId=0;const controlId=()=>{const c=document.querySelector('[data-candy-inline-video-controls]');if(!c)return 0;if(!controlIds.has(c))controlIds.set(c,++nextControlId);return controlIds.get(c)};",
         ).replace("phase,at:Date.now(),", "phase,at:Date.now(),duration:v.duration,seekable:Array.from({length:v.seekable.length},(_,i)=>[v.seekable.start(i),v.seekable.end(i)]),controlsIdentity:controlId(),")
-        private val servedHtml = if (disabledMode) {
+        private val servedHtml = (if (disabledMode) {
             identityHtml.replace("<video playsinline muted>", "<video playsinline muted controls loop>")
                 .replace("controls:!!document.querySelector", "nativeControls:v.controls,launcher:!!document.querySelector('[data-candy-inline-video-action]'),controls:!!document.querySelector")
                 .replace("b.onclick=()=>{send('site-click');v.play()", "b.onclick=()=>{if(!v.paused){v.requestFullscreen().then(()=>send('site-fullscreen'));return}send('site-click');v.play()")
                 .replace("v.addEventListener('error'", "const status=document.createElement('p');status.style='color:white;font:18px sans-serif;padding:16px';document.body.append(status);setInterval(()=>{status.textContent='Website player: '+v.currentTime.toFixed(1)+'s';send('playback-tick')},200);v.addEventListener('error'")
         } else {
             identityHtml
+        }).let { page ->
+            if (!captionsJourney) page else page
+                .replace(
+                    "<video playsinline muted></video>",
+                    "<video playsinline muted>" +
+                        "<track kind='subtitles' src='/en.vtt' srclang='en' label='English fixture' default>" +
+                        "<track kind='captions' src='/de.vtt' srclang='de' label='German fixture'></video>",
+                )
+                .replace(
+                    "phase,at:Date.now(),",
+                    "phase,at:Date.now(),captionModes:Array.from(v.textTracks,t=>t.mode).join('|')," +
+                        "captionCues:Array.from(v.textTracks,t=>Array.from(t.activeCues||[]," +
+                        "c=>c.text).join('')).join('|'),",
+                )
         }
 
         private fun serve() {
@@ -460,9 +543,15 @@ class GeckoAutomaticInlinePlayerE2eInstrumentedTest {
                         val body = when {
                             request.startsWith("/geometry?") -> ByteArray(0)
                             request == "/video.webm" -> video
+                            request == "/en.vtt" -> "WEBVTT\n\n00:00.000 --> 00:11.000\nOriginal English\n".toByteArray()
+                            request == "/de.vtt" -> "WEBVTT\n\n00:00.000 --> 00:11.000\nGerman replacement\n".toByteArray()
                             else -> servedHtml.toByteArray()
                         }
-                        val type = if (request == "/video.webm") "video/webm" else "text/html"
+                        val type = when {
+                            request == "/video.webm" -> "video/webm"
+                            request.endsWith(".vtt") -> "text/vtt"
+                            else -> "text/html"
+                        }
                         connection.getOutputStream().use { output ->
                             output.write("HTTP/1.1 200 OK\r\nContent-Type: $type\r\nContent-Length: ${body.size}\r\nConnection: close\r\n\r\n".toByteArray())
                             output.write(body)

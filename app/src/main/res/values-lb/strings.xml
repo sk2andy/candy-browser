@@ -582,6 +582,7 @@
     <string name="action_candy_player_seek">Sich</string>
     <string name="action_candy_player_show_controls">Kontrollen weisen</string>
     <string name="action_candy_player_hide_controls">Kontrollen verstoppen</string>
+    <string name="action_candy_player_captions">Ënnertitelen</string>
     <string name="settings_default_browser">Standard Browser</string>
     <string name="settings_default_browser_active">Candy Browser ass Äre Standardbrowser</string>
     <string name="settings_make_default_browser">Maacht Candy Browser den Standard</string>

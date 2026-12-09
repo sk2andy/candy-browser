@@ -582,6 +582,7 @@
     <string name="action_candy_player_seek">Премести позицията на възпроизвеждане</string>
     <string name="action_candy_player_show_controls">Показване на контролни устройства</string>
     <string name="action_candy_player_hide_controls">Скрийте контролите</string>
+    <string name="action_candy_player_captions">Субтитри</string>
     <string name="settings_default_browser">Браузер по подразбиране</string>
     <string name="settings_default_browser_active">Candy Browser е браузърът по подразбиране</string>
     <string name="settings_make_default_browser">Направете Candy Browser на подразбиране</string>

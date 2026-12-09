@@ -582,6 +582,7 @@
     <string name="action_candy_player_seek">Zoeken</string>
     <string name="action_candy_player_show_controls">Controles tonen</string>
     <string name="action_candy_player_hide_controls">Controles verbergen</string>
+    <string name="action_candy_player_captions">Ondertiteling</string>
     <string name="settings_default_browser">Standaard browser</string>
     <string name="settings_default_browser_active">Candy Browser is uw standaardbrowser</string>
     <string name="settings_make_default_browser">Maak Candy Browser de standaard</string>

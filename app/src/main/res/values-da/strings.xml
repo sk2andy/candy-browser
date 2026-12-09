@@ -582,6 +582,7 @@
     <string name="action_candy_player_seek">Søg</string>
     <string name="action_candy_player_show_controls">Vis kontrol</string>
     <string name="action_candy_player_hide_controls">Skjul kontrol</string>
+    <string name="action_candy_player_captions">Undertekster</string>
     <string name="settings_default_browser">Standard browser</string>
     <string name="settings_default_browser_active">Candy Browser er din standard browser</string>
     <string name="settings_make_default_browser">Lav Candy Browser standard</string>

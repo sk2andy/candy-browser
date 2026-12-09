@@ -599,6 +599,7 @@
     <string name="action_candy_player_seek">Przewiń</string>
     <string name="action_candy_player_show_controls">Pokaż sterowanie</string>
     <string name="action_candy_player_hide_controls">Ukryj sterowanie</string>
+    <string name="action_candy_player_captions">Napisy</string>
     <string name="settings_default_browser">Domyślna przeglądarka</string>
     <string name="settings_default_browser_active">Candy Browser jest Twoją domyślną przeglądarką</string>
     <string name="settings_make_default_browser">Ustaw Candy Browser jako domyślną</string>
