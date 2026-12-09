@@ -32,6 +32,7 @@ class ExternalVideoPlayerLauncherInstrumentedTest {
         }) { launched = it }
         assertTrue(opened)
         assertEquals(Intent.ACTION_CHOOSER, launched?.action)
+        assertFalse(requireNotNull(launched).getBooleanExtra(Intent.EXTRA_AUTO_LAUNCH_SINGLE_CHOICE, true))
         assertNotNull(launched?.getParcelableExtra<Intent>(Intent.EXTRA_INTENT))
     }
 

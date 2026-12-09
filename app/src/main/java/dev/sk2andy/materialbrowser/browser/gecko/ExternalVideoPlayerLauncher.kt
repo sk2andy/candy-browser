@@ -29,7 +29,9 @@ internal fun launchExternalVideoChooser(
     val view = Intent(Intent.ACTION_VIEW).setDataAndType(Uri.parse(media.url), media.mimeType)
     return try {
         if (!hasHandler(view)) return false
-        startActivity(Intent.createChooser(view, null))
+        startActivity(Intent.createChooser(view, null).apply {
+            putExtra(Intent.EXTRA_AUTO_LAUNCH_SINGLE_CHOICE, false)
+        })
         true
     } catch (_: ActivityNotFoundException) {
         false
