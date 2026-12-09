@@ -574,6 +574,7 @@
     <string name="settings_inline_media_player_mode_always_fullscreen">Benotzt ëmmer Candy Player fir Vollbild</string>
     <string name="settings_inline_media_player_mode_automatic">Start Candy Player wann e Video detektéiert gëtt</string>
     <string name="action_open_candy_player">Opgemaach an Candy Player</string>
+    <string name="action_open_external_video_player">An engem anere Player opmaachen</string>
     <string name="action_candy_player_play">Ofspillen</string>
     <string name="action_candy_player_pause">Pauséieren</string>
     <string name="action_candy_player_seek_backward">Sicht zréck %1$s Sekonnen</string>

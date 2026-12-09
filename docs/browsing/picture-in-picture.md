@@ -128,6 +128,14 @@ canvas and unsupported DRM players remain out of scope for this spike. Android P
 for an inline video only after this acknowledged Candy presentation is active; detection alone never
 grants PiP eligibility.
 
+On Android Gecko, the presented Candy Player has an **Open in another player** overflow
+action for eligible direct media. Initially this is limited to loaded anonymous cross-origin
+HTTPS MP4, M4V, WebM and Ogg video with a simple query-free URL. Private tabs, local-looking
+hosts, same-origin session-bound sources, DRM, blob and playlist URLs remain in Candy. On a
+trusted tap, the currently focused native session rechecks the presentation and source before
+opening Android's app chooser with the URL and video type only. No session data or URI
+permissions accompany the intent, and Candy does not resolve or probe the media URL itself.
+
 An acknowledged inline presentation keeps the exact connected video while fullscreen or inset
 changes temporarily alter its visible bounds. Candidate visibility gates new openings; it does not
 discard a video that already owns the presentation. Ending playback, element removal, navigation,

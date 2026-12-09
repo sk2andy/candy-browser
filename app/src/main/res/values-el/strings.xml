@@ -574,6 +574,7 @@
     <string name="settings_inline_media_player_mode_always_fullscreen">Να χρησιμοποιείτε πάντοτε Candy Player για πλήρη οθόνη</string>
     <string name="settings_inline_media_player_mode_automatic">Έναρξη Candy Player όταν ανιχνεύεται ένα βίντεο</string>
     <string name="action_open_candy_player">Άνοιγμα σε Candy Player</string>
+    <string name="action_open_external_video_player">Άνοιγμα σε άλλο πρόγραμμα αναπαραγωγής</string>
     <string name="action_candy_player_play">Αναπαραγωγή</string>
     <string name="action_candy_player_pause">Παύση</string>
     <string name="action_candy_player_seek_backward">Αναζήτηση προς τα πίσω %1$s δευτερόλεπτα</string>

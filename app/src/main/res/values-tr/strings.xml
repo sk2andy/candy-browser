@@ -574,6 +574,7 @@
     <string name="settings_inline_media_player_mode_always_fullscreen">Her zaman tam ekran için Candy Player kullanın</string>
     <string name="settings_inline_media_player_mode_automatic">Bir video tespit edildiğinde başlat Candy Player</string>
     <string name="action_open_candy_player">Açık Candy Player</string>
+    <string name="action_open_external_video_player">Başka bir oynatıcıda aç</string>
     <string name="action_candy_player_play">Oynat</string>
     <string name="action_candy_player_pause">Duraklat</string>
     <string name="action_candy_player_seek_backward">Geriye doğru %1$s saniye arayın</string>

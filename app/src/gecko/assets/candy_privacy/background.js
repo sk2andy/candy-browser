@@ -451,6 +451,10 @@ function contentPolicy(policy) {
     animationPolicyRevision: Number.isSafeInteger(policy?.animationPolicyRevision) ?
       Math.max(0, policy.animationPolicyRevision) : 0,
     inlineMediaPlayerMode,
+    externalVideoPlayerLabel: typeof policy?.externalVideoPlayerLabel === "string" ?
+      policy.externalVideoPlayerLabel.slice(0, 80) : "",
+    externalVideoMoreLabel: typeof policy?.externalVideoMoreLabel === "string" ?
+      policy.externalVideoMoreLabel.slice(0, 80) : "",
     inlineMediaPlayerActionLabel:
       typeof policy?.inlineMediaPlayerActionLabel === "string" ?
         policy.inlineMediaPlayerActionLabel.slice(0, 80) : "Open in Candy Player",
@@ -696,6 +700,34 @@ function forwardInlineVideoGestureHaptic(message, sender) {
   return true;
 }
 
+function forwardExternalVideoPlayerRequest(message, sender) {
+  const tabId = sender.tab?.id;
+  if (!Number.isInteger(tabId) || sender.frameId !== 0 || !nativePort) return false;
+  const token = tokenByTab.get(tabId);
+  const policy = token && policiesByToken.get(token);
+  const candidate = inlineVideosByTab.get(tabId)?.get(0);
+  if (!policy?.externalVideoPlayerLabel ||
+      policy.inlineMediaPlayerEnabled !== true ||
+      policy.inlineMediaPlayerMode === "disabled" ||
+      message.revision !== policy.revision ||
+      message.navigationGeneration !== policy.navigationGeneration ||
+      candidate?.presented !== true ||
+      message.documentNonce !== candidate.documentNonce ||
+      message.elementNonce !== candidate.elementNonce ||
+      typeof message.source !== "string" || message.source.length > 1024) return false;
+  nativePort.postMessage({
+    type: "inline-video-external-player",
+    protocolVersion: PROTOCOL_VERSION,
+    token,
+    revision: policy.revision,
+    navigationGeneration: policy.navigationGeneration,
+    documentNonce: candidate.documentNonce,
+    elementNonce: candidate.elementNonce,
+    source: message.source,
+  });
+  return true;
+}
+
 function scheduleContentPolicy(tabId) {
   const previousTimers = contentPolicyTimersByTab.get(tabId) || [];
   previousTimers.forEach(clearTimeout);
@@ -910,6 +942,9 @@ browser.runtime.onMessage.addListener((message, sender) => {
   }
   if (message.type === "inline-video-open-request") {
     return Promise.resolve(inlineVideoOpenResponse(message, sender));
+  }
+  if (message.type === "inline-video-external-player") {
+    return Promise.resolve({ forwarded: forwardExternalVideoPlayerRequest(message, sender) });
   }
   if (message.type === "inline-video-gesture-haptic") {
     return Promise.resolve({

@@ -557,6 +557,7 @@
     <string name="settings_inline_media_player_mode_always_fullscreen">Usar sempre o Candy Player no ecrã inteiro</string>
     <string name="settings_inline_media_player_mode_automatic">Iniciar o Candy Player ao detetar um vídeo</string>
     <string name="action_open_candy_player">Abrir no Candy Player</string>
+    <string name="action_open_external_video_player">Abrir em outro reprodutor</string>
     <string name="action_candy_player_play">Reproduzir</string>
     <string name="action_candy_player_pause">Pausar</string>
     <string name="action_candy_player_seek_backward">Recuar %1$s segundos</string>

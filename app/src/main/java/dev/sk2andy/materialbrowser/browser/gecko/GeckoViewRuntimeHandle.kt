@@ -23,6 +23,7 @@ import androidx.annotation.VisibleForTesting
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import dev.sk2andy.materialbrowser.BuildConfig
+import dev.sk2andy.materialbrowser.R
 import dev.sk2andy.materialbrowser.browser.BrowserPerformanceTrace
 import dev.sk2andy.materialbrowser.browser.BrowserBackdropBlurRegion
 import dev.sk2andy.materialbrowser.browser.BrowserBackdropBlurRules
@@ -2164,6 +2165,9 @@ private class GeckoViewBrowserSession(
                 loadPendingUrlIfReady()
             },
             onFailure = ::failPrivacyGate,
+            externalVideoPlayerLabel = context.getString(R.string.action_open_external_video_player),
+            externalVideoMoreLabel = context.getString(R.string.cd_more_options),
+            onExternalVideoPlayer = ::openExternalVideoPlayer,
         )
         if (BuildConfig.ENABLE_PERFORMANCE_DIAGNOSTICS) {
             GeckoDomDiagnostics.bindProbe(session, cancel = privacyBinding::cancelDomProbe) { onResult ->
@@ -3867,6 +3871,19 @@ private class GeckoViewBrowserSession(
         if (updated == mediaState) return
         mediaState = updated
         mediaStateListener?.onStateChanged(updated)
+    }
+
+    private fun openExternalVideoPlayer(identity: GeckoInlineVideoIdentity, source: String) {
+        val view = boundView ?: return
+        if (closed || !active || isPrivate || !view.isShown || !view.hasWindowFocus() ||
+            !inlineVideoState.isPresented ||
+            inlineVideoState.documentNonce != identity.documentNonce ||
+            inlineVideoState.elementNonce != identity.elementNonce
+        ) return
+        val activity = AndroidCredentialPromptHost.activityContext(view.context) ?: return
+        if (activity.isFinishing || activity.isDestroyed || activity.isInPictureInPictureMode) return
+        val media = ExternalVideoPlayerRules.mediaForHandoff(source, currentPageUrl) ?: return
+        openInExternalVideoPlayer(activity, media)
     }
 
     private fun updateInlineVideoState(state: GeckoInlineVideoState) {

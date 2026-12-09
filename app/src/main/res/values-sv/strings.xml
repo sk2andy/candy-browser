@@ -574,6 +574,7 @@
     <string name="settings_inline_media_player_mode_always_fullscreen">Använd alltid Candy Player för fullscreening</string>
     <string name="settings_inline_media_player_mode_automatic">Starta Candy Player när en video upptäcks</string>
     <string name="action_open_candy_player">Öppna i Candy Player</string>
+    <string name="action_open_external_video_player">Öppna i en annan spelare</string>
     <string name="action_candy_player_play">Spela upp</string>
     <string name="action_candy_player_pause">Pausa</string>
     <string name="action_candy_player_seek_backward">Sök bakåt %1$s sekunder</string>

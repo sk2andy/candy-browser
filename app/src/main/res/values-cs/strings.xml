@@ -591,6 +591,7 @@
     <string name="settings_inline_media_player_mode_always_fullscreen">Pro celou obrazovku vždy použít Candy Player</string>
     <string name="settings_inline_media_player_mode_automatic">Spustit Candy Player při zjištění videa</string>
     <string name="action_open_candy_player">Otevřít v Candy Player</string>
+    <string name="action_open_external_video_player">Otevřít v jiném přehrávači</string>
     <string name="action_candy_player_play">Přehrát</string>
     <string name="action_candy_player_pause">Pozastavit</string>
     <string name="action_candy_player_seek_backward">Přeskočit zpět o %1$s sekund</string>

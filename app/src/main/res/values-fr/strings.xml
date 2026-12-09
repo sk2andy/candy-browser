@@ -557,6 +557,7 @@
     <string name="settings_inline_media_player_mode_always_fullscreen">Toujours utiliser Candy Player en plein écran</string>
     <string name="settings_inline_media_player_mode_automatic">Démarrer Candy Player dès qu’une vidéo est détectée</string>
     <string name="action_open_candy_player">Ouvrir dans Candy Player</string>
+    <string name="action_open_external_video_player">Ouvrir dans un autre lecteur</string>
     <string name="action_candy_player_play">Lire</string>
     <string name="action_candy_player_pause">Mettre en pause</string>
     <string name="action_candy_player_seek_backward">Reculer de %1$s secondes</string>

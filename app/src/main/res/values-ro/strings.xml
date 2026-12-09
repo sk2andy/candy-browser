@@ -583,6 +583,7 @@
     <string name="settings_inline_media_player_mode_always_fullscreen">Folosiți întotdeauna Candy Player pentru ecranul întreg</string>
     <string name="settings_inline_media_player_mode_automatic">Începeți Candy Player atunci când este detectat un videoclip</string>
     <string name="action_open_candy_player">Deschide Candy Player</string>
+    <string name="action_open_external_video_player">Deschide în alt player</string>
     <string name="action_candy_player_play">Redă</string>
     <string name="action_candy_player_pause">Pauză</string>
     <string name="action_candy_player_seek_backward">Derulează înapoi cu %1$s secunde</string>

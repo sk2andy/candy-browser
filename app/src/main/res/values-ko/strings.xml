@@ -564,6 +564,7 @@
     <string name="settings_inline_media_player_mode_always_fullscreen">항상 전체 화면으로 Candy Player를 사용하세요</string>
     <string name="settings_inline_media_player_mode_automatic">비디오가 감지되면 시작 Candy Player</string>
     <string name="action_open_candy_player">Candy Player에서 열립니다.</string>
+    <string name="action_open_external_video_player">다른 플레이어에서 열기</string>
     <string name="action_candy_player_play">재생</string>
     <string name="action_candy_player_pause">일시 중지</string>
     <string name="action_candy_player_seek_backward">%1$s초 후로 검색</string>

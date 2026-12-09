@@ -583,6 +583,7 @@
     <string name="settings_inline_media_player_mode_always_fullscreen">Увек користите Candy Player за пуни екран</string>
     <string name="settings_inline_media_player_mode_automatic">Почети Candy Player када се видео открије</string>
     <string name="action_open_candy_player">Отвори Candy Player</string>
+    <string name="action_open_external_video_player">Отвори у другом плејеру</string>
     <string name="action_candy_player_play">Репродукуј</string>
     <string name="action_candy_player_pause">Паузирај</string>
     <string name="action_candy_player_seek_backward">Врати репродукцију за %1$s секунди</string>

@@ -123,6 +123,9 @@ internal class GeckoViewPrivacyHostRuntime(
         val onInlineVideoState: (GeckoInlineVideoState) -> Unit,
         val onInlineVideoOpenRequest: (GeckoInlineVideoOpenRequest) -> Unit,
         val onInlineVideoGestureHaptic: (GeckoInlineVideoGestureHaptic) -> Unit,
+        val externalVideoPlayerLabel: String,
+        val externalVideoMoreLabel: String,
+        val onExternalVideoPlayer: (GeckoInlineVideoIdentity, String) -> Unit,
     )
 
     private val bindings = linkedMapOf<String, Binding>()
@@ -229,6 +232,9 @@ internal class GeckoViewPrivacyHostRuntime(
         onInlineVideoGestureHaptic: (GeckoInlineVideoGestureHaptic) -> Unit,
         onBound: () -> Unit,
         onFailure: (String) -> Unit,
+        externalVideoPlayerLabel: String = "",
+        externalVideoMoreLabel: String = "",
+        onExternalVideoPlayer: (GeckoInlineVideoIdentity, String) -> Unit = { _, _ -> },
     ): GeckoPrivacyBinding {
         val token = UUID.randomUUID().toString()
         val binding = Binding(
@@ -247,6 +253,9 @@ internal class GeckoViewPrivacyHostRuntime(
             onInlineVideoState = onInlineVideoState,
             onInlineVideoOpenRequest = onInlineVideoOpenRequest,
             onInlineVideoGestureHaptic = onInlineVideoGestureHaptic,
+            externalVideoPlayerLabel = externalVideoPlayerLabel,
+            externalVideoMoreLabel = externalVideoMoreLabel,
+            onExternalVideoPlayer = onExternalVideoPlayer,
             bound = onBound,
             failed = onFailure,
         )
@@ -628,6 +637,10 @@ internal class GeckoViewPrivacyHostRuntime(
         port?.postMessage(
             policy.toMessage(binding.token, binding.handshake.publishedRevision)
                 .put("formDraftSavingEnabled", binding.formDraftListener != null)
+                .put("externalVideoPlayerLabel", binding.externalVideoPlayerLabel.takeUnless {
+                    binding.session.settings.usePrivateMode
+                }.orEmpty())
+                .put("externalVideoMoreLabel", binding.externalVideoMoreLabel)
                 .put("bindingMode", if (binding.nativeWindow) "native-tab" else "bootstrap")
                 .put("bindingChallenge", if (binding.nativeWindow) binding.challenge else JSONObject.NULL)
                 .put("domDiagnosticsEnabled", BuildConfig.ENABLE_PERFORMANCE_DIAGNOSTICS && !binding.session.settings.usePrivateMode)
@@ -701,6 +714,7 @@ internal class GeckoViewPrivacyHostRuntime(
             "inline-video-state" -> acceptInlineVideoState(value)
             "inline-video-open-request" -> acceptInlineVideoOpenRequest(value)
             "inline-video-gesture-haptic" -> acceptInlineVideoGestureHaptic(value)
+            "inline-video-external-player" -> acceptExternalVideoPlayer(value)
             "inline-video-presentation-result" -> acceptInlineVideoPresentationResult(value)
             "picture-in-picture-playback-result" ->
                 acceptPictureInPicturePlaybackResult(value)
@@ -1080,6 +1094,28 @@ internal class GeckoViewPrivacyHostRuntime(
             currentNavigationGeneration = binding.policy.navigationGeneration,
         ) ?: return
         binding.onInlineVideoGestureHaptic(haptic)
+    }
+
+    private fun acceptExternalVideoPlayer(value: JSONObject) {
+        val binding = bindings[value.optString("token")] ?: return
+        if (
+            binding.session.settings.usePrivateMode ||
+            binding.externalVideoPlayerLabel.isEmpty() ||
+            !binding.policy.inlineMediaPlayerEnabled ||
+            !binding.handshake.isCurrentPolicyAcknowledged ||
+            !binding.inlineVideoPresented ||
+            value.optLong("revision", -1) != binding.handshake.publishedRevision ||
+            value.optInt("navigationGeneration", -1) != binding.policy.navigationGeneration
+        ) return
+        val documentNonce = value.optString("documentNonce")
+        val elementNonce = value.optString("elementNonce")
+        if (!ExternalVideoPlayerRules.isPresentationNonce(documentNonce) ||
+            !ExternalVideoPlayerRules.isPresentationNonce(elementNonce)
+        ) return
+        binding.onExternalVideoPlayer(
+            GeckoInlineVideoIdentity(documentNonce, elementNonce),
+            value.optString("source"),
+        )
     }
 
     private fun publishDesiredPictureInPicturePlayback(binding: Binding) {

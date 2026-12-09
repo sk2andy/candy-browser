@@ -2136,6 +2136,7 @@ function inlineControlsHarness({ fullscreen = false, paused = true } = {}) {
     contains(element) { return element === this || this.children.some((child) => child.contains(element)); }
     getBoundingClientRect() { return { left: 0, top: 100, right: 400, bottom: 325, width: 400, height: 225 }; }
     setPointerCapture() {}
+    focus() {}
     closest() { return null; }
     querySelector(selector) {
       const className = selector.slice(1);
@@ -2199,6 +2200,10 @@ function inlineControlsHarness({ fullscreen = false, paused = true } = {}) {
   const frame = {};
   const context = vm.createContext({
     document, performance: { now: () => now }, self: frame, top: frame,
+    URL, location: { origin: "https://watch.example.com" },
+    browser: { runtime: { sendMessage: (message) => { requests.push(message); return Promise.resolve(); } } },
+    candyInlineVideoDocumentNonce: "a".repeat(32),
+    candyInlineVideoElementNonce: () => "b".repeat(32),
     boundedSafeAreaInteger: (_value, _minimum, _maximum, fallback) => fallback,
     innerWidth: 400, innerHeight: 800,
     getComputedStyle: () => ({ transform: "none" }),
@@ -2252,6 +2257,7 @@ function inlineControlsHarness({ fullscreen = false, paused = true } = {}) {
     "setCandyInlineFullscreenGestureOffset", "clearCandyInlineFullscreenGestureOffset",
     "removeCandyInlineVideoControlsOverlay", "resetCandyInlineVideoControlsVisibility",
     "positionCandyInlineVideoControls", "createCandyInlineVideoControlsOverlay",
+    "candyExternalVideoSource", "createCandyExternalVideoMenu",
     "updateCandyInlineVideoControlsOverlay", "updateCandyInlineMediaPlayerPolicy",
     "updateCandyInlineMediaPlayerEnabled", "clearCandyInlineVideoControls",
     "clearCandyFullscreenVideoLayout", "updateCandyFullscreenVideoLayout",
@@ -3361,4 +3367,81 @@ test("other sites and unrecognized YouTube video boxes preserve the existing lau
     h.update();
     assert.equal(h.state.inlineActionHost.getBoundingClientRect().top, 0);
   }
+});
+
+test("external player overflow rechecks a loaded anonymous direct video on a trusted action", () => {
+  const h = inlineControlsHarness();
+  const url = "https://media.example.com/videos/clip.mp4";
+  const label = "Open in another player";
+  h.policy("automatic", { externalVideoPlayerLabel: label });
+  const button = h.element("external-menu-toggle");
+  const action = h.element("external-menu-action");
+  assert.equal(button.hidden, true);
+
+  Object.assign(h.video, { crossOrigin: "anonymous", currentSrc: url, readyState: 2 });
+  h.video.dispatchEvent(new Event("loadeddata"));
+  assert.equal(button.hidden, false);
+  assert.equal(action.hidden, true);
+  assert.equal(action.textContent, label);
+  h.dispatch(button, "click", { isTrusted: false });
+  assert.equal(action.hidden, true);
+  h.dispatch(button, "click");
+  assert.equal(button.getAttribute("aria-expanded"), "true");
+  assert.equal(action.hidden, false);
+  h.dispatch(action, "click", { isTrusted: false });
+  assert.equal(h.requests.length, 0);
+  h.dispatch(action, "click");
+  assert.equal(action.hidden, true);
+  assert.deepEqual({ ...h.requests[0] }, {
+    type: "inline-video-external-player", source: url, revision: 4, navigationGeneration: 2,
+    documentNonce: "a".repeat(32), elementNonce: "b".repeat(32),
+  });
+
+  h.dispatch(button, "click");
+  h.video.currentSrc = "https://media.example.com/videos/changed.mp4";
+  h.dispatch(action, "click");
+  assert.equal(h.requests.length, 1, "changed source was not approved");
+  for (const [source, crossOrigin, mediaKeys] of [
+    ["blob:https://media.example.com/id", "anonymous"],
+    ["https://watch.example.com/video.mp4", "anonymous"],
+    ["https://media.local/video.mp4", "anonymous"],
+    ["https://media.example.com/new.mp4?token=short", "anonymous"],
+    ["https://media.example.com/manifest.m3u8", "anonymous"],
+    [url, "use-credentials"],
+    [url, null],
+    [url, "anonymous", {}],
+  ]) {
+    Object.assign(h.video, { currentSrc: source, crossOrigin, mediaKeys });
+    h.video.dispatchEvent(new Event("loadeddata"));
+    assert.equal(button.hidden, true, source);
+  }
+
+  Object.assign(h.video, { currentSrc: url, crossOrigin: "anonymous", mediaKeys: null });
+  h.policy("automatic", { externalVideoPlayerLabel: "" });
+  assert.equal(button.hidden, true, "private/native-disabled policy keeps the action hidden");
+});
+
+test("external video handoff requires current presented top-frame identity and native opt-in", () => {
+  const { context, posted } = candidateHarness();
+  const policy = context.policiesByToken.get("token");
+  policy.externalVideoPlayerLabel = "Open in another player";
+  const sender = { tab: { id: 7 }, frameId: 0 };
+  const presented = { ...candidate, presented: true };
+  const request = { ...candidate, source: "https://media.example.com/videos/clip.mp4" };
+  assert.equal(context.forwardExternalVideoPlayerRequest(request, sender), false);
+  context.updateInlineVideoState(presented, sender);
+  for (const bad of [
+    { ...request, revision: 2 },
+    { ...request, navigationGeneration: 3 },
+    { ...request, elementNonce: "c".repeat(32) },
+    { ...request, documentNonce: "c".repeat(32) },
+    { ...request, source: "a".repeat(1025) },
+  ]) assert.equal(context.forwardExternalVideoPlayerRequest(bad, sender), false);
+  assert.equal(context.forwardExternalVideoPlayerRequest(request, { ...sender, frameId: 1 }), false);
+  assert.equal(context.forwardExternalVideoPlayerRequest(request, sender), true);
+  assert.equal(posted.at(-1).type, "inline-video-external-player");
+  assert.equal(posted.at(-1).token, "token");
+  assert.equal(posted.at(-1).source, request.source);
+  policy.externalVideoPlayerLabel = "";
+  assert.equal(context.forwardExternalVideoPlayerRequest(request, sender), false);
 });

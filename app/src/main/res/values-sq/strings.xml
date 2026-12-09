@@ -574,6 +574,7 @@
     <string name="settings_inline_media_player_mode_always_fullscreen">Gjithmonë përdorni Candy Player për ekran të plotë</string>
     <string name="settings_inline_media_player_mode_automatic">Filloni Candy Player kur zbulohet një video</string>
     <string name="action_open_candy_player">Hap Candy Player</string>
+    <string name="action_open_external_video_player">Hape në një luajtës tjetër</string>
     <string name="action_candy_player_play">Luaj</string>
     <string name="action_candy_player_pause">Pezullo</string>
     <string name="action_candy_player_seek_backward">Ktheje luajtjen prapa me %1$s sekonda</string>

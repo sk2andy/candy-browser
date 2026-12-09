@@ -564,6 +564,7 @@
     <string name="settings_inline_media_player_mode_always_fullscreen">总是使用 Candy Player 为全屏</string>
     <string name="settings_inline_media_player_mode_automatic">在检测到视频时启动 Candy Player</string>
     <string name="action_open_candy_player">在 Candy Player 打开</string>
+    <string name="action_open_external_video_player">在其他播放器中打开</string>
     <string name="action_candy_player_play">播放</string>
     <string name="action_candy_player_pause">暂停</string>
     <string name="action_candy_player_seek_backward">寻找向后 %1$s 秒</string>

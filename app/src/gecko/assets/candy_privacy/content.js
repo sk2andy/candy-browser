@@ -494,6 +494,94 @@ function positionCandyInlineVideoControls(video, host) {
   setCandyInlineActionStyle(host, "height", `${Math.round(height)}px`);
 }
 
+function candyExternalVideoSource(video, pageOrigin) {
+  // A loaded cross-origin anonymous video does not depend on the page's cookies.
+  if (!video.isConnected || video.readyState < 2 || video.crossOrigin !== "anonymous" ||
+      video.mediaKeys || video.srcObject) return null;
+  try {
+    const source = new URL(video.currentSrc);
+    if (!/^https:\/\/[a-z][a-z0-9.-]{2,253}\/[a-z0-9._/-]+\.(mp4|m4v|webm|ogv)$/i.test(source.href) ||
+        source.href.length > 1024 || source.origin === pageOrigin ||
+        !source.hostname.includes(".") ||
+        /\.(localhost|local|internal|test|invalid|lan|home|corp)$/.test(source.hostname)) return null;
+    return source.href;
+  } catch (_) {
+    return null;
+  }
+}
+
+function createCandyExternalVideoMenu(video, ownsPresentation) {
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = "external-menu-toggle";
+  button.textContent = "⋯";
+  button.setAttribute("aria-controls", "candy-external-video-menu");
+  const action = document.createElement("button");
+  action.id = "candy-external-video-menu";
+  action.type = "button";
+  action.className = "external-menu-action";
+  let menuSource = null;
+  const close = (restoreFocus = false) => {
+    menuSource = null;
+    action.hidden = true;
+    button.setAttribute("aria-expanded", "false");
+    if (restoreFocus && !button.hidden) button.focus();
+  };
+  const eligibleSource = () => {
+    const state = candyPictureInPicturePlayback;
+    return state.externalVideoPlayerLabel && state.inlineControlsVisible ?
+      candyExternalVideoSource(video, location.origin) : null;
+  };
+  const update = () => {
+    const state = candyPictureInPicturePlayback;
+    const source = eligibleSource();
+    button.hidden = !source;
+    button.setAttribute("aria-label", state.externalVideoMoreLabel || "More options");
+    action.textContent = state.externalVideoPlayerLabel || "";
+    if (!source || menuSource !== source) close();
+  };
+  button.addEventListener("click", (event) => {
+    if (!event.isTrusted || !ownsPresentation()) return;
+    if (menuSource) {
+      close(true);
+      return;
+    }
+    const source = eligibleSource();
+    if (!source) return;
+    menuSource = source;
+    action.hidden = false;
+    button.setAttribute("aria-expanded", "true");
+    action.focus();
+  });
+  action.addEventListener("click", (event) => {
+    if (!event.isTrusted || !ownsPresentation()) return;
+    const source = eligibleSource();
+    if (!source || source !== menuSource) {
+      close(true);
+      return;
+    }
+    close(true);
+    browser.runtime.sendMessage({
+      type: "inline-video-external-player",
+      source,
+      revision: candyPictureInPicturePlayback.inlineMediaPolicyRevision,
+      navigationGeneration: candyPictureInPicturePlayback.inlineMediaNavigationGeneration,
+      documentNonce: candyInlineVideoDocumentNonce,
+      elementNonce: candyInlineVideoElementNonce(video),
+    }).catch(() => {});
+  });
+  for (const control of [button, action]) {
+    control.addEventListener("keydown", (event) => {
+      if (!menuSource || event.key !== "Escape" || !event.isTrusted) return;
+      event.stopPropagation();
+      event.preventDefault();
+      close(true);
+    });
+  }
+  close();
+  return { button, action, update };
+}
+
 function createCandyInlineVideoControlsOverlay(video) {
   removeCandyInlineVideoControlsOverlay();
   if (!document.documentElement || candyPictureInPicturePlayback.expected) return;
@@ -674,6 +762,22 @@ button:focus-visible { outline: 3px solid white; outline-offset: 3px; }
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
+.external-menu-toggle[hidden], .external-menu-action[hidden] { display: none; }
+.external-menu-toggle { font-size: 23px; }
+.external-menu-action {
+  position: absolute;
+  top: 0;
+  right: 16px;
+  z-index: 4;
+  width: max-content;
+  max-width: calc(100% - 32px);
+  height: 40px;
+  padding: 0 12px;
+  border-radius: 12px;
+  background: #292532;
+  font: 600 13px/1.2 system-ui, sans-serif;
+  text-align: center;
+}
 .fullscreen { font-size: 21px; }
 .close { font-size: 24px; font-weight: 500; }
 .hero-play {
@@ -815,6 +919,7 @@ button:focus-visible { outline: 3px solid white; outline-offset: 3px; }
     candyPictureInPicturePlayback.inlinePresentationExpected &&
     candyPictureInPicturePlayback.presentedVideo === video &&
     candyPictureInPicturePlayback.inlineControlsHost === host;
+  const externalMenu = createCandyExternalVideoMenu(video, ownsPresentation);
   const cancelPendingTap = () => {
     if (singleTapTimer !== null) clearTimeout(singleTapTimer);
     singleTapTimer = null;
@@ -875,6 +980,7 @@ button:focus-visible { outline: 3px solid white; outline-offset: 3px; }
     updateControlsVisibility();
   };
   const updateControlsVisibility = () => {
+    externalMenu.update();
     const hidden = !candyPictureInPicturePlayback.inlineControlsVisible;
     controls.hidden = hidden;
     controls.inert = hidden;
@@ -1131,6 +1237,8 @@ button:focus-visible { outline: 3px solid white; outline-offset: 3px; }
   controls.addEventListener("pointerdown", cancelPendingTap);
   heroPlay.addEventListener("pointerdown", cancelPendingTap);
   const mediaEvents = ["durationchange", "ended", "loadedmetadata", "pause", "play", "timeupdate"];
+  const externalSourceEvents = ["emptied", "loadeddata", "encrypted"];
+  externalSourceEvents.forEach((eventName) => video.addEventListener(eventName, externalMenu.update));
   mediaEvents.forEach((eventName) => video.addEventListener(eventName, update));
   document.addEventListener("fullscreenchange", update);
   candyPictureInPicturePlayback.inlineControlsCleanup = () => {
@@ -1140,13 +1248,15 @@ button:focus-visible { outline: 3px solid white; outline-offset: 3px; }
     finishFullscreenGesture();
     mediaEvents.forEach((eventName) => video.removeEventListener(eventName, update));
     document.removeEventListener("fullscreenchange", update);
+    externalSourceEvents.forEach((eventName) => video.removeEventListener(eventName, externalMenu.update));
   };
   candyPictureInPicturePlayback.inlineControlsPolicyUpdate = updateControlsPolicy;
   timeline.append(timelineSvg, seek);
   transport.append(playPause, time);
+  utility.append(externalMenu.button);
   utility.append(fullscreen, close);
   actions.append(transport, utility);
-  controls.append(timeline, actions);
+  controls.append(timeline, actions, externalMenu.action);
   stage.append(fullscreenGesture, heroPlay, seekFeedback, controls);
   shadow.append(style, stage);
   candyInlineVideoControlsParent(video)?.appendChild(host);
@@ -2222,6 +2332,8 @@ function normalizedCandyInlineVideoSeekSeconds(value) {
 }
 
 function updateCandyInlineMediaPlayerPolicy(policy) {
+  candyPictureInPicturePlayback.externalVideoPlayerLabel = policy?.externalVideoPlayerLabel || "";
+  candyPictureInPicturePlayback.externalVideoMoreLabel = policy?.externalVideoMoreLabel || "";
   updateCandyInlineMediaPlayerEnabled(
     policy?.inlineMediaPlayerEnabled,
     policy?.inlineMediaPlayerMode,
