@@ -1609,6 +1609,8 @@
     <string name="settings_home_pages_help">Beide Ziele sind unabhängig. Ein leeres Feld behält Candys interne Startseite bei. Neue private Tabs verwenden immer die interne Startseite.</string>
     <string name="settings_home_button_url">URL für den Home-Button</string>
     <string name="settings_new_tab_url">URL für neue Tabs</string>
+    <string name="settings_home_current_tab_title">Interne Startseite im aktuellen Tab öffnen</string>
+    <string name="settings_home_current_tab_summary">Ist keine Home-URL gesetzt, ersetzt die Startseite die aktuelle Seite, statt einen anderen Tab zu öffnen.</string>
     <string name="settings_home_pages_copy">Home-URL für neue Tabs übernehmen</string>
     <string name="settings_home_pages_reset">Für beide die interne Startseite verwenden</string>
     <string name="settings_home_pages_internal">Interne Startseite</string>

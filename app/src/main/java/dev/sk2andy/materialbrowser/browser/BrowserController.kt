@@ -6138,10 +6138,10 @@ class BrowserController(
 
     /** Explicit Home action only; startup and recovery keep their internal-page behavior. */
     fun openHomePage(): Boolean {
-        val url = homePageSettings.homeUrl.takeIf(String::isNotEmpty)
-            ?: return openNormalHome()
+        val settings = homePageSettings
+        if (settings.homeUrl.isEmpty() && !settings.openHomeInCurrentTab) return openNormalHome()
         leaveSiteCapsule()
-        submitAddress(url)
+        submitAddress(settings.homeUrl)
         return true
     }
 

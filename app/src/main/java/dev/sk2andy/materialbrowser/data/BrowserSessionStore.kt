@@ -1208,6 +1208,7 @@ class BrowserSessionStore internal constructor(
         HomePageSettings(
             homeUrl = preferences.getString("home_page_url", "").orEmpty(),
             newTabUrl = preferences.getString("new_tab_page_url", "").orEmpty(),
+            openHomeInCurrentTab = preferences.getBoolean("open_home_in_current_tab", false),
         ),
     )
 
@@ -1216,6 +1217,7 @@ class BrowserSessionStore internal constructor(
         preferences.edit()
             .putString("home_page_url", sanitized.homeUrl)
             .putString("new_tab_page_url", sanitized.newTabUrl)
+            .putBoolean("open_home_in_current_tab", sanitized.openHomeInCurrentTab)
             .apply()
     }
 

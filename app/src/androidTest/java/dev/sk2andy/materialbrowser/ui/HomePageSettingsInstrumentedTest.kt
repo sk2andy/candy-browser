@@ -7,6 +7,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsOn
+import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
@@ -39,6 +41,8 @@ class HomePageSettingsInstrumentedTest {
             .performTextReplacement("https://home.example/dashboard")
         composeRule.onNodeWithTag(HomePageSettingsTestTags.NewTabUrl)
             .performTextReplacement("https://tabs.example/start")
+        composeRule.onNodeWithTag(HomePageSettingsTestTags.OpenHomeInCurrentTab)
+            .performScrollTo().assertIsOff().performClick()
         composeRule.onNodeWithTag(HomePageSettingsTestTags.Save).performClick()
         composeRule.runOnIdle {
             assertEquals("https://home.example/dashboard", settings.homeUrl)
@@ -47,10 +51,14 @@ class HomePageSettingsInstrumentedTest {
         composeRule.onNodeWithTag(HomePageSettingsTestTags.Open).performClick()
         composeRule.onNodeWithTag(HomePageSettingsTestTags.HomeUrl)
             .performTextReplacement("https://discard.example/")
+        composeRule.onNodeWithTag(HomePageSettingsTestTags.OpenHomeInCurrentTab)
+            .performScrollTo().assertIsOn().performClick()
         composeRule.onNodeWithTag(HomePageSettingsTestTags.Cancel).performClick()
         composeRule.onNodeWithTag(HomePageSettingsTestTags.Open).performClick()
         composeRule.onNodeWithTag(HomePageSettingsTestTags.HomeUrl)
             .assertTextContains("https://home.example/dashboard")
+        composeRule.onNodeWithTag(HomePageSettingsTestTags.OpenHomeInCurrentTab)
+            .performScrollTo().assertIsOn()
         composeRule.waitForIdle()
         val instrumentation = InstrumentationRegistry.getInstrumentation()
         val file = File(instrumentation.targetContext.getExternalFilesDir(null), "issue350-settings.png")

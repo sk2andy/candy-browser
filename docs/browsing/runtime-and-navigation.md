@@ -905,3 +905,11 @@ WebView request state.
 ### App-link confirmation identity
 
 For regular tabs, pending app confirmation is bound to the source session, profile, document and navigation request, not its transient displayed URL. Recovering the original page after a deliberately blocked target fails must not invalidate the pending confirmation. A genuine new navigation or tab/profile change still invalidates it. Preview confirmations retain their preview generation and URL checks.
+
+## Home button
+
+In Browser settings → Home and new tabs, use **Open internal start page in current tab**
+to return to Candy’s internal start page in the active tab. This resets that tab’s engine
+back/forward history but preserves its identity and private status. With the option off,
+Home reuses or opens a normal start tab as before. A custom Home URL already opens in the
+current tab. New-tab and startup behavior are unchanged.

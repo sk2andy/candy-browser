@@ -6,6 +6,7 @@ import java.net.URI
 data class HomePageSettings(
     val homeUrl: String = "",
     val newTabUrl: String = "",
+    val openHomeInCurrentTab: Boolean = false,
 )
 
 object HomePageRules {
@@ -21,7 +22,7 @@ object HomePageRules {
         return safeUrl
     }
 
-    fun sanitize(settings: HomePageSettings): HomePageSettings = HomePageSettings(
+    fun sanitize(settings: HomePageSettings): HomePageSettings = settings.copy(
         homeUrl = normalizeUrl(settings.homeUrl).orEmpty(),
         newTabUrl = normalizeUrl(settings.newTabUrl).orEmpty(),
     )

@@ -30,6 +30,7 @@ import dev.sk2andy.materialbrowser.browser.HomePageSettings
 internal object HomePageSettingsTestTags {
     const val Open = "home_page_settings_open"
     const val HomeUrl = "home_page_settings_home_url"
+    const val OpenHomeInCurrentTab = "home_page_settings_open_in_current_tab"
     const val NewTabUrl = "home_page_settings_new_tab_url"
     const val CopyHome = "home_page_settings_copy_home"
     const val Reset = "home_page_settings_reset"
@@ -70,6 +71,9 @@ private fun HomePageSettingsDialog(
 ) {
     var homeUrl by rememberSaveable(settings.homeUrl) { mutableStateOf(settings.homeUrl) }
     var newTabUrl by rememberSaveable(settings.newTabUrl) { mutableStateOf(settings.newTabUrl) }
+    var openHomeInCurrentTab by rememberSaveable(settings.openHomeInCurrentTab) {
+        mutableStateOf(settings.openHomeInCurrentTab)
+    }
     val normalizedHome = HomePageRules.normalizeUrl(homeUrl)
     val normalizedNewTab = HomePageRules.normalizeUrl(newTabUrl)
     AlertDialog(
@@ -90,6 +94,13 @@ private fun HomePageSettingsDialog(
                     label = stringResource(R.string.settings_home_button_url),
                     invalid = normalizedHome == null,
                     tag = HomePageSettingsTestTags.HomeUrl,
+                )
+                SettingsSwitch(
+                    title = stringResource(R.string.settings_home_current_tab_title),
+                    subtitle = stringResource(R.string.settings_home_current_tab_summary),
+                    checked = openHomeInCurrentTab,
+                    onCheckedChange = { openHomeInCurrentTab = it },
+                    modifier = Modifier.testTag(HomePageSettingsTestTags.OpenHomeInCurrentTab),
                 )
                 HomeUrlField(
                     value = newTabUrl,
@@ -116,7 +127,13 @@ private fun HomePageSettingsDialog(
                 enabled = normalizedHome != null && normalizedNewTab != null,
                 onClick = {
                     if (normalizedHome != null && normalizedNewTab != null) {
-                        onSave(HomePageSettings(homeUrl = normalizedHome, newTabUrl = normalizedNewTab))
+                        onSave(
+                            HomePageSettings(
+                                homeUrl = normalizedHome,
+                                newTabUrl = normalizedNewTab,
+                                openHomeInCurrentTab = openHomeInCurrentTab,
+                            ),
+                        )
                     }
                 },
                 modifier = Modifier.testTag(HomePageSettingsTestTags.Save),

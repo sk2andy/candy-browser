@@ -72,6 +72,28 @@ class HomePageBrowserScreenInstrumentedTest {
             composeRule.onNodeWithTag(AddressBarTestTags.Editor).assertDoesNotExist()
             screenshot("issue350-internal-default.png")
 
+            val initialHomeId = browser.selectedTabId
+            composeRule.runOnIdle { browser.createTab("${server.baseUrl}/new") }
+            awaitPage(browser, server, "/new", "Candy custom new tab")
+            val pageTabId = browser.selectedTabId
+            composeRule.onNodeWithTag(AddressBarActionTestTags.action(AddressBarAction.Home)).performClick()
+            composeRule.runOnIdle {
+                assertEquals(initialHomeId, browser.selectedTabId)
+                assertEquals(BLANK_URL, browser.selectedTab.url)
+                browser.selectTab(pageTabId)
+                val settings = HomePageSettings(openHomeInCurrentTab = true)
+                browser.updateHomePageSettings(settings)
+                assertEquals(settings, BrowserSessionStore(composeRule.activity).loadHomePageSettings())
+            }
+            val tabCount = browser.activeTabs.size
+            composeRule.onNodeWithTag(AddressBarActionTestTags.action(AddressBarAction.Home)).performClick()
+            composeRule.runOnIdle {
+                assertEquals(pageTabId, browser.selectedTabId)
+                assertEquals(tabCount, browser.activeTabs.size)
+                assertEquals(BLANK_URL, browser.selectedTab.url)
+            }
+            composeRule.onNodeWithTag(AddressBarTestTags.Editor).assertDoesNotExist()
+
             composeRule.runOnIdle {
                 browser.updateHomePageSettings(
                     HomePageSettings("${server.baseUrl}/home", "${server.baseUrl}/new"),
