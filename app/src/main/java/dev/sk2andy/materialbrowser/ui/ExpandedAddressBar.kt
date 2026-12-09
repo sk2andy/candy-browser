@@ -419,6 +419,21 @@ internal fun ExpandedBottomBarContent(
     Column {
         Row(
             modifier = Modifier
+                .draggable(
+                    state = tabDragState,
+                    orientation = Orientation.Horizontal,
+                    enabled = !editing && tabSwipeEnabled,
+                    onDragStopped = { velocity -> onTabDragStopped(velocity) },
+                )
+                .addressBarVerticalGesture(
+                    enabled = !editing && overviewGestureEnabled,
+                    initialProgress = overviewGestureProgress,
+                    onProgress = onOverviewGestureProgress,
+                    onStarted = onOverviewGestureStarted,
+                    onCancelled = onOverviewGestureCancelled,
+                    onSwipeUp = onTabs,
+                    pass = PointerEventPass.Main,
+                )
                 .onGloballyPositioned { addressBarBounds = it.boundsInWindow() }
                 .then(
                     if (segmentedAddressBar) {
@@ -466,20 +481,6 @@ internal fun ExpandedBottomBarContent(
                         } else {
                             Modifier.testTag(AddressBarTestTags.PrimaryField)
                         },
-                    )
-                    .addressBarVerticalGesture(
-                        enabled = !editing && overviewGestureEnabled,
-                        initialProgress = overviewGestureProgress,
-                        onProgress = onOverviewGestureProgress,
-                        onStarted = onOverviewGestureStarted,
-                        onCancelled = onOverviewGestureCancelled,
-                        onSwipeUp = onTabs,
-                    )
-                    .draggable(
-                        state = tabDragState,
-                        orientation = Orientation.Horizontal,
-                        enabled = !editing && tabSwipeEnabled,
-                        onDragStopped = { velocity -> onTabDragStopped(velocity) },
                     ),
                 shape = RoundedCornerShape(fieldCornerRadius),
                 color = fieldSurfaceColor,

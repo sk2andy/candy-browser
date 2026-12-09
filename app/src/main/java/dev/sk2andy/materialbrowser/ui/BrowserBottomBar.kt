@@ -1083,6 +1083,7 @@ internal fun Modifier.addressBarVerticalGesture(
     onStarted: () -> Unit = {},
     onCancelled: () -> Unit = {},
     onSwipeUp: () -> Unit,
+    pass: PointerEventPass = PointerEventPass.Initial,
 ): Modifier {
     val currentInitialProgress by rememberUpdatedState(initialProgress)
     val currentOnProgress by rememberUpdatedState(onProgress)
@@ -1092,12 +1093,12 @@ internal fun Modifier.addressBarVerticalGesture(
     val gestureView = LocalView.current
     val touchSlop = LocalViewConfiguration.current.touchSlop
     if (!enabled) return this
-    return pointerInput(enabled, touchSlop) {
+    return pointerInput(pass, touchSlop) {
         val threshold = AddressBarGestureRules.OPEN_TABS_THRESHOLD_DP.dp.toPx()
         awaitEachGesture {
             val down = awaitFirstDown(
                 requireUnconsumed = false,
-                pass = PointerEventPass.Initial,
+                pass = pass,
             )
             var accumulatedX = 0f
             var accumulatedY = 0f
@@ -1109,8 +1110,10 @@ internal fun Modifier.addressBarVerticalGesture(
             var committed = false
             try {
                 while (true) {
-                    val event = awaitPointerEvent(pass = PointerEventPass.Initial)
+                    val event = awaitPointerEvent(pass = pass)
                     val change = event.changes.firstOrNull { it.id == down.id } ?: break
+                    // A child that already owns this movement (for example a held shortcut) wins.
+                    if (change.isConsumed) break
                     val delta = change.position - change.previousPosition
                     val wasActive = gestureActive
                     if (!gestureActive) {
