@@ -158,7 +158,7 @@ class GeckoAutomaticInlinePlayerE2eInstrumentedTest {
                     requireNotNull(confirm).click()
                 }
                 selectCaption("German fixture")
-                await("German cue active at the same playback time") {
+                await("German cue active at the same playback time", { server.samples.takeLast(3).toString() }) {
                     val sample = server.samples.last()
                     sample.optString("captionModes") == "disabled|showing" &&
                         sample.optString("captionCues") == "|German replacement" &&

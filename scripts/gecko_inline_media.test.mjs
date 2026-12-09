@@ -2366,6 +2366,39 @@ test("Candy subtitles select and restore browser tracks without touching other t
   assert.equal(metadata.mode, "hidden");
 });
 
+test("GeckoView native caption choice requires a trusted interaction with the owned selector", () => {
+  const english = { kind: "subtitles", label: "English", mode: "showing" };
+  const german = { kind: "captions", label: "German", mode: "disabled" };
+  const h = inlineControlsHarness({ textTracks: new FixtureTextTrackList(english, german) });
+  const control = h.element("captions").children[1];
+
+  control.value = "1";
+  h.dispatch(control, "pointerdown", { isTrusted: false });
+  h.dispatch(control, "change", { isTrusted: false });
+  assert.equal(english.mode, "showing");
+  assert.equal(german.mode, "disabled");
+
+  h.dispatch(control, "pointerdown");
+  h.dispatch(control, "blur");
+  h.dispatch(control, "change", { isTrusted: false });
+  assert.equal(english.mode, "showing", "Blur disarms the canceled selection");
+
+  h.dispatch(control, "pointerdown");
+  h.dispatch(control, "change", { isTrusted: false });
+  assert.equal(english.mode, "disabled");
+  assert.equal(german.mode, "showing");
+
+  control.value = "-1";
+  h.dispatch(control, "change", { isTrusted: false });
+  assert.equal(german.mode, "showing", "The trusted interaction authorizes only one result");
+
+  h.dispatch(control, "keydown");
+  h.policy("disabled");
+  h.dispatch(control, "change", { isTrusted: false });
+  assert.equal(english.mode, "showing", "A result from a released selector cannot change tracks");
+  assert.equal(german.mode, "disabled");
+});
+
 test("Candy subtitles react to late and removed tracks and respect later page changes", () => {
   const chapters = { kind: "chapters", mode: "hidden" };
   const tracks = new FixtureTextTrackList(chapters);

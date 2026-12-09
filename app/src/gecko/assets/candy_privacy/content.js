@@ -629,9 +629,22 @@ function createCandyInlineVideoCaptionSelector(video, ownsPresentation) {
     track.mode = mode;
     appliedModes.set(track, { original, applied: track.mode });
   };
+  let nativeChoiceArmed = false;
+  const armNativeChoice = (event) => {
+    if (event.isTrusted && ownsPresentation()) nativeChoiceArmed = true;
+  };
+  const disarmNativeChoice = () => { nativeChoiceArmed = false; };
+  // GeckoView dispatches a non-trusted change event after its native select dialog returns.
+  // Only accept that handoff after a real interaction with this closed-shadow control.
+  select.addEventListener("pointerdown", armNativeChoice);
+  select.addEventListener("keydown", armNativeChoice);
+  select.addEventListener("click", armNativeChoice);
+  select.addEventListener("blur", disarmNativeChoice);
   select.addEventListener("change", (event) => {
     event.stopPropagation();
-    if (!event.isTrusted || !ownsPresentation()) return;
+    const fromUser = event.isTrusted || nativeChoiceArmed;
+    disarmNativeChoice();
+    if (!fromUser || !ownsPresentation()) return;
     const index = Number(select.value);
     const selection = tracks[index];
     const currentTracks = new Set(Array.from(trackList));
@@ -662,6 +675,7 @@ function createCandyInlineVideoCaptionSelector(video, ownsPresentation) {
   return {
     container,
     release() {
+      disarmNativeChoice();
       trackList.removeEventListener("addtrack", trackListChanged);
       trackList.removeEventListener("removetrack", trackListChanged);
       trackList.removeEventListener("change", updateSelection);
