@@ -136,6 +136,7 @@ internal fun SettingsScreen(
     isOpenHomeOnStartupEnabled: Boolean = false,
     homePageSettings: HomePageSettings = HomePageSettings(),
     onHomePageSettingsChanged: (HomePageSettings) -> Unit = {},
+    onEditNewTabWallpaper: (() -> Unit)? = null,
     isScrollBarEnabled: Boolean,
     isVideoAutoplayBlocked: Boolean,
     isVideoAutoplayBlockingSupported: Boolean,
@@ -305,6 +306,7 @@ internal fun SettingsScreen(
             isHttpPasswordAutofillSupported = isHttpPasswordAutofillSupported,
             isGeckoLoggingSupported = isGeckoLoggingSupported,
             hasFirefoxExtensions = onOpenFirefoxExtensions != null,
+            canEditNewTabWallpaper = onEditNewTabWallpaper != null,
         ),
     )
     val settingsParent: (SettingsDestination) -> SettingsDestination = { page ->
@@ -667,6 +669,7 @@ internal fun SettingsScreen(
                     isOpenHomeOnStartupEnabled = isOpenHomeOnStartupEnabled,
                     homePageSettings = homePageSettings,
                     onHomePageSettingsChanged = onHomePageSettingsChanged,
+                    onEditNewTabWallpaper = onEditNewTabWallpaper,
                     isScrollBarEnabled = isScrollBarEnabled,
                     isDefaultBrowser = isDefaultBrowser,
                     onBrowserEngineKindChanged = onBrowserEngineKindChanged,

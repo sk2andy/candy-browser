@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -45,6 +46,7 @@ internal object BrowserSettingsTestTags {
     const val FavoriteLaunchAnimation = "browser_settings_favorite_launch_animation"
     const val FavoriteAnimationSpeed = "browser_settings_favorite_animation_speed"
     const val OpenHomeOnStartup = "browser_settings_open_home_on_startup"
+    const val NewTabWallpaper = "browser_settings_new_tab_wallpaper"
     const val ScrollBar = "browser_settings_scroll_bar"
     const val TranslationProvider = "browser_settings_translation_provider"
     const val ExternalLinkPreview = "browser_settings_external_link_preview"
@@ -76,6 +78,7 @@ internal fun BrowserSettingsPage(
     isOpenHomeOnStartupEnabled: Boolean = false,
     homePageSettings: HomePageSettings = HomePageSettings(),
     onHomePageSettingsChanged: (HomePageSettings) -> Unit = {},
+    onEditNewTabWallpaper: (() -> Unit)? = null,
     isScrollBarEnabled: Boolean,
     isDefaultBrowser: Boolean,
     onBrowserEngineKindChanged: (AndroidBrowserEngineKind) -> Unit = {},
@@ -199,6 +202,16 @@ internal fun BrowserSettingsPage(
                 )
                 SettingsPreferenceDivider()
                 HomePageSettingsSection(homePageSettings, onHomePageSettingsChanged)
+                if (onEditNewTabWallpaper != null) {
+                    SettingsPreferenceDivider()
+                    SettingsLink(
+                        icon = Icons.Default.Home,
+                        title = stringResource(R.string.action_customize_new_tab_wallpaper),
+                        subtitle = stringResource(R.string.profile_wallpaper_choose_image),
+                        onClick = onEditNewTabWallpaper,
+                        modifier = Modifier.testTag(BrowserSettingsTestTags.NewTabWallpaper),
+                    )
+                }
             }
             Spacer(Modifier.height(18.dp))
         }

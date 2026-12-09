@@ -30,6 +30,7 @@ internal data class SettingsSearchAvailability(
     val isHttpPasswordAutofillSupported: Boolean = false,
     val isGeckoLoggingSupported: Boolean = false,
     val hasFirefoxExtensions: Boolean = false,
+    val canEditNewTabWallpaper: Boolean = false,
     val isGeckoEngine: Boolean = false,
 )
 
@@ -335,6 +336,13 @@ internal fun settingsSearchDefinitions(
             titleRes = R.string.settings_open_home_on_startup_title,
             descriptionRes = R.string.settings_open_home_on_startup_subtitle,
         )
+        if (availability.canEditNewTabWallpaper) {
+            setting(
+                id = "action_customize_new_tab_wallpaper",
+                titleRes = R.string.action_customize_new_tab_wallpaper,
+                descriptionRes = R.string.profile_wallpaper_choose_image,
+            )
+        }
         setting(
             id = "settings_favorite_launch_animation_title",
             titleRes = R.string.settings_favorite_launch_animation_title,
@@ -1013,7 +1021,8 @@ internal fun settingsSearchDefinitions(
         "settings_surface_style", "settings_frosted_transparency", "settings_frosted_address_bar_transparency", "settings_frosted_blur" -> SettingsDestination.AppearanceSurfaces
         "settings_address_bar_color", "settings_address_load_style", "settings_address_bar_style" -> SettingsDestination.AppearanceAddressBar
         "settings_force_dark_websites", "settings_web_content_font_size" -> SettingsDestination.AppearanceWebsites
-        "settings_startup_animation_title", "settings_startup_address_focus_title", "settings_open_home_on_startup_title" -> SettingsDestination.BrowserStartup
+        "settings_startup_animation_title", "settings_startup_address_focus_title",
+        "settings_open_home_on_startup_title", "action_customize_new_tab_wallpaper" -> SettingsDestination.BrowserStartup
         "settings_favorite_launch_animation_title", "settings_favorite_animation_speed_title", "settings_favorite_bookmark_import_title" -> SettingsDestination.BrowserFavorites
         "settings_full_immersive_mode_title", "settings_scroll_bar_title", "device_search_title" -> SettingsDestination.BrowserWebsites
         "settings_translation_provider" -> SettingsDestination.Translations

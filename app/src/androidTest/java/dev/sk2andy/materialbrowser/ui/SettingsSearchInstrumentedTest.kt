@@ -35,13 +35,17 @@ import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.UiDevice
 import dev.sk2andy.materialbrowser.BuildConfig
 import dev.sk2andy.materialbrowser.MainActivity
+import dev.sk2andy.materialbrowser.ProfileWallpaperEditorActivity
 import dev.sk2andy.materialbrowser.R
+import dev.sk2andy.materialbrowser.browser.ProfileWallpaperEditorContract
+import dev.sk2andy.materialbrowser.browser.ProfileWallpaperTarget
 import dev.sk2andy.materialbrowser.data.BrowserSessionStore
 import dev.sk2andy.materialbrowser.data.GestureOnboardingStore
 import dev.sk2andy.materialbrowser.data.ReleaseNotesStore
 import java.io.File
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assume.assumeTrue
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -314,6 +318,62 @@ class SettingsSearchInstrumentedTest {
         composeRule.waitForIdle()
         openSettings()
         assertQuery("")
+    }
+
+    @Test
+    fun newTabWallpaperOpensDefaultProfileEditorWhenProfilesAreDisabled() {
+        lateinit var defaultProfileId: String
+        composeRule.activityRule.scenario.onActivity { activity ->
+            val controller = activity.browserControllerForTesting()
+            controller.updateProfilesEnabled(false)
+            assertFalse(controller.profilesEnabled)
+            defaultProfileId = controller.localBrowserProfiles.first().id
+        }
+
+        verifyNewTabWallpaperEditor(defaultProfileId)
+    }
+
+    @Test
+    fun newTabWallpaperOpensEditorForActiveLocalProfile() {
+        lateinit var activeProfileId: String
+        composeRule.activityRule.scenario.onActivity { activity ->
+            val controller = activity.browserControllerForTesting()
+            controller.updateProfilesEnabled(true)
+            activeProfileId = checkNotNull(controller.createProfile("💼"))
+        }
+
+        verifyNewTabWallpaperEditor(activeProfileId)
+    }
+
+    private fun verifyNewTabWallpaperEditor(expectedProfileId: String) {
+        openSettings()
+        search(context.getString(R.string.action_customize_new_tab_wallpaper))
+        composeRule.onNodeWithTag(SettingsSearchTestTags.result("action_customize_new_tab_wallpaper"))
+            .performSemanticsAction(SemanticsActions.OnClick) { it() }
+        advanceRoute()
+        val entry = composeRule.onNodeWithTag(BrowserSettingsTestTags.NewTabWallpaper)
+        entry.performScrollTo().assertIsDisplayed()
+
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        val monitor = instrumentation.addMonitor(
+            ProfileWallpaperEditorActivity::class.java.name,
+            null,
+            false,
+        )
+        try {
+            composeRule.mainClock.autoAdvance = true
+            entry.performClick()
+            val editor = checkNotNull(instrumentation.waitForMonitorWithTimeout(monitor, 10_000L))
+            try {
+                val request = checkNotNull(ProfileWallpaperEditorContract.requestFrom(editor.intent))
+                assertEquals(expectedProfileId, request.profileId)
+                assertEquals(ProfileWallpaperTarget.NewTab, request.target)
+            } finally {
+                instrumentation.runOnMainSync { editor.finish() }
+            }
+        } finally {
+            instrumentation.removeMonitor(monitor)
+        }
     }
 
     private fun openSettings() {

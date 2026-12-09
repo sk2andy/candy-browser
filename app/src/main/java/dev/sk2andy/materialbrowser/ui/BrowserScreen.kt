@@ -2291,6 +2291,13 @@ internal fun BrowserScreen(
             predictiveBackEdgeSign = settingsBackEdgeSign,
             selectedTab = selectedTab,
             visibleProfileIds = visibleProfileIds,
+            onEditNewTabWallpaper = activeLocalProfile?.id?.let { profileId ->
+                {
+                    if (controller.activeProfileId == profileId && !controller.isActiveProfileLocked) {
+                        openProfileWallpaperEditor(profileId, ProfileWallpaperTarget.NewTab)
+                    }
+                }
+            },
             onDestinationChanged = { settingsDestination = it },
             onDiscoverFeeds = { openFeedCollection(FeedsEntry(openCatalog = true)) },
             onOpenPrivacyXRay = {

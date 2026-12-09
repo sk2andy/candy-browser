@@ -32,6 +32,16 @@ class SettingsSearchCatalogTest {
     }
 
     @Test
+    fun `new tab wallpaper search opens Startup only when the editor is available`() {
+        val id = "action_customize_new_tab_wallpaper"
+        assertFalse(id in ids(SettingsSearchAvailability()))
+        val entry = settingsSearchDefinitions(SettingsSearchAvailability(canEditNewTabWallpaper = true))
+            .single { it.id == id }
+
+        assertEquals(SettingsDestination.BrowserStartup, entry.destination)
+    }
+
+    @Test
     fun `link peek swipe action appears only when link peek enabled`() {
         assertTrue("settings_link_peek_swipe_action" in ids(SettingsSearchAvailability()))
         assertFalse(
