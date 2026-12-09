@@ -2269,19 +2269,17 @@ button::before {
   width: 40px;
   height: 40px;
   border-radius: 13px;
-  background:
-    radial-gradient(circle at 34% 24%, rgba(255,255,255,.24), transparent 30%),
-    linear-gradient(145deg, #ff397f 0 54%, #7148e7 55% 100%);
-  box-shadow: 0 5px 12px rgba(25, 5, 52, 0.42);
+  /* The signature seam crosses the 40px face from bottom-left to 12.5px on the right. */
+  background: linear-gradient(145.5deg, #f73580 59.26%, #804bf2 59.26%);
+  box-shadow: 0 5px 10px 2px rgba(11, 7, 20, .67);
 }
 button::after {
   width: 0;
   height: 0;
-  margin-left: 4px;
-  border-top: 8px solid transparent;
-  border-bottom: 8px solid transparent;
-  border-left: 14px solid white;
-  filter: drop-shadow(0 2px 2px rgba(42, 12, 72, 0.24));
+  margin-left: 3px;
+  border-top: 7px solid transparent;
+  border-bottom: 7px solid transparent;
+  border-left: 12px solid white;
 }
 button:active { transform: scale(0.84) rotate(-4deg); filter: saturate(1.2); }
 button:focus-visible { outline: 3px solid white; outline-offset: 3px; }
