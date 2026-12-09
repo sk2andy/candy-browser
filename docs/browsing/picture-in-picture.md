@@ -150,8 +150,9 @@ The trusted content host renders the open action for the current recognized top-
 even while playback is paused; page fullscreen is not required. For a recognized YouTube player,
 the floating action sits 16 CSS pixels below the video, leaving native player settings and captions
 reachable. It is removed during website fullscreen or when there is no room below the video. Other
-players retain the action over the upper-right video corner. The action lives in a closed
-shadow root for style isolation, uses the localized Android action label and accepts only a trusted
+players retain the action over the upper-right video corner. Its 40 CSS pixel face is centered in
+an unchanged 52 CSS pixel touch target. The action lives in a closed shadow root for style isolation,
+uses the localized Android action label and accepts only a trusted
 user click while its geometry still matches the visible video. That click starts a paused video,
 refreshes the exact clicked candidate and then requests the inline presentation. Video/ancestor
 size, class and style changes reconcile placement. The background host validates that click against

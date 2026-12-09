@@ -421,7 +421,10 @@ class GeckoPictureInPictureInstrumentedTest {
                     val (left, top, width, height, viewportWidth) = geometry
                     val webScale = host.width / viewportWidth
                     host.getLocationOnScreen(location)
-                    inlineActionTapPoint[0] = location[0] + (left + width / 2f) * webScale
+                    assertEquals(56f, width, 0.5f)
+                    assertEquals(56f, height, 0.5f)
+                    // The launcher still accepts a tap outside its smaller painted face.
+                    inlineActionTapPoint[0] = location[0] + (left + 5f) * webScale
                     inlineActionTapPoint[1] = location[1] + (top + height / 2f) * webScale
                     val videoHeight = host.width * 9f / 16f
                     inlineVideoSwipe[0] = location[0] + host.width / 2f

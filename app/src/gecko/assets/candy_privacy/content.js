@@ -1926,25 +1926,32 @@ button {
   border: 0;
   border-radius: 17px;
   outline: none;
-  background:
-    radial-gradient(circle at 34% 24%, rgba(255,255,255,.24), transparent 30%),
-    linear-gradient(145deg, #ff397f 0 54%, #7148e7 55% 100%);
-  color: white;
-  box-shadow: 0 7px 16px rgba(25, 5, 52, 0.42);
   cursor: pointer;
   appearance: none;
   -webkit-appearance: none;
   -webkit-tap-highlight-color: transparent;
   transition: transform 180ms cubic-bezier(.2, 1.4, .4, 1), filter 180ms ease;
 }
-button::after {
+button::before, button::after {
   content: "";
+  grid-area: 1 / 1;
+}
+button::before {
+  width: 40px;
+  height: 40px;
+  border-radius: 13px;
+  background:
+    radial-gradient(circle at 34% 24%, rgba(255,255,255,.24), transparent 30%),
+    linear-gradient(145deg, #ff397f 0 54%, #7148e7 55% 100%);
+  box-shadow: 0 5px 12px rgba(25, 5, 52, 0.42);
+}
+button::after {
   width: 0;
   height: 0;
-  margin-left: 5px;
-  border-top: 11px solid transparent;
-  border-bottom: 11px solid transparent;
-  border-left: 18px solid white;
+  margin-left: 4px;
+  border-top: 8px solid transparent;
+  border-bottom: 8px solid transparent;
+  border-left: 14px solid white;
   filter: drop-shadow(0 2px 2px rgba(42, 12, 72, 0.24));
 }
 button:active { transform: scale(0.84) rotate(-4deg); filter: saturate(1.2); }
