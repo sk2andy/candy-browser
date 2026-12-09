@@ -30,6 +30,7 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.click
@@ -52,13 +53,17 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.UiDevice
 import dev.sk2andy.materialbrowser.R
+import dev.sk2andy.materialbrowser.browser.BLANK_URL
 import dev.sk2andy.materialbrowser.data.AddressBarActionLayout
+import dev.sk2andy.materialbrowser.reader.ReaderStudioSessionRules
 import dev.sk2andy.materialbrowser.shared.browser.BrowserMenuBottomSheetContentLayout
 import dev.sk2andy.materialbrowser.shared.browser.BrowserMenuBottomSheetToolbarRules
 import dev.sk2andy.materialbrowser.shared.browser.BrowserMenuConfigurationSection
 import dev.sk2andy.materialbrowser.shared.browser.BrowserMenuEntry
 import dev.sk2andy.materialbrowser.shared.browser.BrowserMenuLayout
 import dev.sk2andy.materialbrowser.shared.browser.BrowserMenuLocation
+import dev.sk2andy.materialbrowser.shared.browser.BrowserMenuLayoutRules
+import dev.sk2andy.materialbrowser.shared.ui.BrowserCustomAction
 import dev.sk2andy.materialbrowser.ui.theme.MaterialBrowserTheme
 import java.util.concurrent.atomic.AtomicInteger
 import org.junit.Assert.assertEquals
@@ -356,6 +361,81 @@ class BrowserMenuBottomSheetInstrumentedTest {
             ).assertIsDisplayed().fetchSemanticsNode().boundsInRoot
             assertEquals("$shortcutTag column center", shortcut.center.x, footer.center.x, 1f)
         }
+    }
+
+    @Test
+    fun readerInFooterDoesNotLeaveGapBetweenQuickActions() {
+        val readerOpens = AtomicInteger()
+        val readerSource = mutableStateOf(BLANK_URL)
+        showMenu(
+            toolbarEntries = listOf(
+                BrowserMenuEntry.Favorite,
+                BrowserMenuEntry.Reader,
+                BrowserMenuEntry.Reload,
+                BrowserMenuEntry.Back,
+                BrowserMenuEntry.Forward,
+            ),
+            canOpenReader = { ReaderStudioSessionRules.isSupportedSource(readerSource.value) },
+            onOpenReader = { readerOpens.incrementAndGet() },
+        )
+        openMenu()
+
+        val readerLabel = composeRule.activity.getString(R.string.reader_open_action)
+        val footerReader = composeRule.onNode(
+            hasContentDescription(readerLabel) and
+                hasAnyAncestor(hasTestTag(BrowserMenuBottomSheetTestTags.Footer)),
+        )
+        composeRule.onAllNodesWithText(readerLabel).assertCountEquals(0)
+        footerReader.assertIsDisplayed().assertIsNotEnabled()
+        assertEquals(0, readerOpens.get())
+        composeRule.runOnIdle { readerSource.value = "https://example.test/article" }
+        footerReader.performClick()
+        composeRule.onNodeWithTag(BrowserMainMenuTestTags.Menu).assertDoesNotExist()
+        assertEquals(1, readerOpens.get())
+
+        openMenu()
+        fun shortcutCenter(tag: String): Float =
+            composeRule.onNodeWithTag(tag).assertIsDisplayed().fetchSemanticsNode().boundsInRoot.center.x
+        val downloads = shortcutCenter(BrowserMainMenuTestTags.Downloads)
+        val favorites = shortcutCenter(BrowserMainMenuTestTags.Favorites)
+        val settings = shortcutCenter(BrowserMainMenuTestTags.Settings)
+        assertEquals("remaining shortcuts fill the row evenly", (settings - downloads) / 3f, favorites - downloads, 1f)
+    }
+
+    @Test
+    fun compactedShortcutsKeepCustomBindingsAtTheirOriginalIndexes() {
+        val workflowRuns = AtomicInteger()
+        val layout = BrowserMenuLayoutRules.update(
+            BrowserMenuLayout.Default.copy(bottomSheetToolbarEntries = listOf(BrowserMenuEntry.Reader)),
+            BrowserMenuEntry.OpenDownloads,
+            BrowserMenuLocation.Nowhere,
+        )
+        showMenu(
+            menuLayout = layout,
+            workflowActions = CustomWorkflowSurfaceActions(
+                menuShortcutSlots = mapOf(
+                    1 to BrowserCustomAction("my-action", "My action", Icons.Default.MoreVert),
+                    3 to null,
+                ),
+            ),
+            onWorkflow = { id ->
+                assertEquals("my-action", id)
+                workflowRuns.incrementAndGet()
+            },
+        )
+        openMenu()
+
+        val custom = composeRule.onNodeWithTag("custom_workflow_shortcut:1").assertIsDisplayed()
+        val favorites = composeRule.onNodeWithTag(BrowserMainMenuTestTags.Favorites).assertIsDisplayed()
+        val settings = composeRule.onNodeWithTag(BrowserMainMenuTestTags.Settings).assertIsDisplayed()
+        composeRule.onNodeWithTag(BrowserMainMenuTestTags.Downloads).assertDoesNotExist()
+        composeRule.onNodeWithTag("custom_workflow_shortcut:3").assertDoesNotExist()
+        val customX = custom.fetchSemanticsNode().boundsInRoot.center.x
+        val favoritesX = favorites.fetchSemanticsNode().boundsInRoot.center.x
+        val settingsX = settings.fetchSemanticsNode().boundsInRoot.center.x
+        assertEquals("the missing workflow retains its explicit slot", (favoritesX - customX) * 2f, settingsX - favoritesX, 2f)
+        custom.performClick()
+        assertEquals(1, workflowRuns.get())
     }
 
     @Test
@@ -936,6 +1016,10 @@ class BrowserMenuBottomSheetInstrumentedTest {
         onDesktopChanged: () -> Unit = {},
         onDuplicate: () -> Unit = {},
         onDownloads: () -> Unit = {},
+        canOpenReader: () -> Boolean = { true },
+        onOpenReader: () -> Unit = {},
+        workflowActions: CustomWorkflowSurfaceActions = CustomWorkflowSurfaceActions.Empty,
+        onWorkflow: (String) -> Unit = {},
         onOpenFeeds: (() -> Unit)? = null,
         onOpenLibrary: (() -> Unit)? = null,
         unreadFeedCount: () -> Int = { 0 },
@@ -988,7 +1072,7 @@ class BrowserMenuBottomSheetInstrumentedTest {
                             isFavorite = false,
                             isPinned = false,
                             canUsePageActions = true,
-                            canOpenReader = true,
+                            canOpenReader = canOpenReader(),
                             canTranslatePage = true,
                             canToggleDomainMute = true,
                             isDomainMuted = false,
@@ -1019,7 +1103,7 @@ class BrowserMenuBottomSheetInstrumentedTest {
                             onCloseTab = onCloseTab,
                             onOpenExternal = {},
                             onPrint = {},
-                            onOpenReader = {},
+                            onOpenReader = onOpenReader,
                             onOpenFeeds = onOpenFeeds,
                             onOpenLibrary = onOpenLibrary,
                             unreadFeedCount = unreadFeedCount(),
@@ -1043,6 +1127,8 @@ class BrowserMenuBottomSheetInstrumentedTest {
                             onDockAddressBar = {},
                             onDownloads = onDownloads,
                             onHistory = {},
+                            workflowActions = workflowActions,
+                            onWorkflow = onWorkflow,
                             menuLayout = menuLayout ?: BrowserMenuLayout(
                                 bottomSheetContentLayout = contentLayout,
                                 bottomSheetToolbarEntries = toolbarEntries,

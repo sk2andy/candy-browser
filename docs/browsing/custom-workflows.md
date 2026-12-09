@@ -2,7 +2,7 @@
 
 | Contract | Behavior / owner |
 | --- | --- |
-| Entry | Android Settings → Gestures & controls → Custom workflows; browser menu management row |
+| Entry | Android Settings → Gestures & controls → Address bar buttons → Custom workflows; browser menu management row |
 | Editor | Name, icon, ordered steps, templates, duplication, explicit save/discard and placement assignments |
 | Steps | Save article offline, add favorite, pin tab, copy URL, open Reader, close input; one to five unique steps |
 | Ordering | Reader and close are terminal. Pin and close cannot coexist. Failure stops remaining steps; completed effects remain. |

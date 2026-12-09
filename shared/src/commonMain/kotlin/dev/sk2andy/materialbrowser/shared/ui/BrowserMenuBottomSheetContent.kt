@@ -159,7 +159,7 @@ fun BrowserMenuBottomSheetContent(
                                 )
                             }
                         } else if (item == null) {
-                            Spacer(Modifier.weight(1f))
+                            return@forEachIndexed
                         } else if (compactHeight) {
                             BrowserMenuToolbarAction(
                                 label = resources.label(item),
