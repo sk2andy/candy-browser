@@ -6,6 +6,7 @@ import android.view.InputDevice
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
+import android.view.ViewConfiguration
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -131,6 +132,16 @@ class GeckoPullToRefreshInstrumentedTest {
     }
 
     @Test
+    fun moveInsideGeckoSlopDoesNotBlockTheRestOfThePull() {
+        withFixture("document-early-move", observeTouches = true, nested = false) { fixture ->
+            fixture.drag(downPauseMillis = 0, startInsideGeckoSlop = true)
+            fixture.saveEvidence("refresh-after-early-move")
+            assertEquals(1, fixture.refreshes.get())
+            assertTrue("The non-blocking page listener received touch", fixture.report().getInt("starts") > 0)
+        }
+    }
+
+    @Test
     fun documentTopStillRefreshes() {
         withFixture("document-top", nested = false) { fixture ->
             fixture.drag()
@@ -166,9 +177,12 @@ class GeckoPullToRefreshInstrumentedTest {
         nested: Boolean = true,
         tall: Boolean = true,
         lockDocumentScroll: Boolean = false,
+        observeTouches: Boolean = false,
         block: (Fixture) -> Unit,
     ) {
-        val html = fixtureHtml(initialScroll, overscroll, pageOwnsTouch, pageOwnsMove, nested, tall, lockDocumentScroll)
+        val html = fixtureHtml(
+            initialScroll, overscroll, pageOwnsTouch, pageOwnsMove, nested, tall, lockDocumentScroll, observeTouches,
+        )
         EdgeToEdgeSiteFixtureServer { html }.use { server ->
             ActivityScenario.launch(GeckoScrollTestActivity::class.java).use { scenario ->
                 val title = AtomicReference<String?>()
@@ -263,6 +277,7 @@ class GeckoPullToRefreshInstrumentedTest {
             terminalAction: Int = MotionEvent.ACTION_UP,
             horizontal: Boolean = false,
             downPauseMillis: Long = 100,
+            startInsideGeckoSlop: Boolean = false,
         ) {
             val location = IntArray(2)
             instrumentation.runOnMainSync { host.getLocationOnScreen(location) }
@@ -272,6 +287,11 @@ class GeckoPullToRefreshInstrumentedTest {
             inject(MotionEvent.ACTION_DOWN, downTime, x, y)
             // Let Gecko's asynchronous hit-test settle before the first slop-crossing MOVE.
             SystemClock.sleep(downPauseMillis)
+            if (startInsideGeckoSlop) {
+                val pastAndroidSlop = ViewConfiguration.get(host.context).scaledTouchSlop + 1f
+                inject(MotionEvent.ACTION_MOVE, downTime, x, y + pastAndroidSlop)
+                SystemClock.sleep(35)
+            }
             repeat(16) { index ->
                 val fraction = (index + 1f) / 16
                 inject(
@@ -346,6 +366,7 @@ class GeckoPullToRefreshInstrumentedTest {
         nested: Boolean,
         tall: Boolean,
         lockDocumentScroll: Boolean,
+        observeTouches: Boolean,
     ): String = """
         <!doctype html><meta name="viewport" content="width=device-width,initial-scale=1">
         <style>
@@ -364,6 +385,7 @@ class GeckoPullToRefreshInstrumentedTest {
         <script>
           const scroller = ${if (nested) "document.getElementById('scroll')" else "document.scrollingElement"};
           let starts=0, moves=0;
+          ${if (observeTouches) "scroller.addEventListener('touchstart', () => starts++, {passive:false}); scroller.addEventListener('touchmove', () => moves++, {passive:false});" else ""}
           ${if (pageOwnsTouch) "scroller.addEventListener('touchstart', e => { starts++; e.preventDefault(); }, {passive:false});" else ""}
           ${if (pageOwnsMove) "scroller.addEventListener('touchmove', e => { moves++; e.preventDefault(); }, {passive:false});" else ""}
           scroller.scrollTop=$initialScroll;

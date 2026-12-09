@@ -4308,7 +4308,7 @@ private class CandyGeckoEngineView(context: Context) : CandyGeckoViewSafeAreaBri
             if (deltaY > pullTouchSlop && deltaY > abs(deltaX)) {
                 pullToRefreshTouchState.requestMove()?.let { requestGeneration ->
                     // The first drag may be consumed by a touchmove listener even when DOWN
-                    // was at the top. Query once, forwarding this MOVE exactly once as well.
+                    // was at the top. Forward each probed MOVE exactly once.
                     dispatchPullTouchDetail(event, requestGeneration, isDown = false)
                     return true
                 }
@@ -4348,8 +4348,13 @@ private class CandyGeckoEngineView(context: Context) : CandyGeckoViewSafeAreaBri
                 }
                 val release = if (isDown) {
                     pullToRefreshTouchState.recordDown(requestGeneration, allowed)
+                    false
                 } else {
-                    pullToRefreshTouchState.recordMove(requestGeneration, allowed)
+                    pullToRefreshTouchState.recordMove(
+                        requestGeneration,
+                        allowed,
+                        ignored = detail.handledResult() == PanZoomController.INPUT_RESULT_IGNORED,
+                    )
                 }
                 parent?.requestDisallowInterceptTouchEvent(!release)
             }

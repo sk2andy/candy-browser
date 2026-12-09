@@ -34,18 +34,23 @@ internal object GeckoPullToRefreshRules {
 
 /** Invalidates asynchronous hit-test answers on terminal, interrupted or replacement streams. */
 internal class GeckoPullToRefreshTouchState {
+    private enum class MoveProbe {
+        WaitingForDown,
+        Ready,
+        Initial,
+        RetryReady,
+        Retry,
+        Complete,
+    }
+
     private var generation = 0L
     private var active = false
-    private var downAllowsPull: Boolean? = null
-    private var moveAllowsPull = false
-    private var moveRequested = false
+    private var moveProbe = MoveProbe.WaitingForDown
 
     fun start(): Long {
         generation++
         active = true
-        downAllowsPull = null
-        moveAllowsPull = false
-        moveRequested = false
+        moveProbe = MoveProbe.WaitingForDown
         return generation
     }
 
@@ -56,20 +61,29 @@ internal class GeckoPullToRefreshTouchState {
     fun canApply(requestGeneration: Long): Boolean = active && requestGeneration == generation
 
     fun requestMove(): Long? {
-        if (!active || moveRequested || downAllowsPull == false) return null
-        moveRequested = true
+        if (!active) return null
+        moveProbe = when (moveProbe) {
+            MoveProbe.Ready -> MoveProbe.Initial
+            MoveProbe.RetryReady -> MoveProbe.Retry
+            else -> return null
+        }
         return generation
     }
 
-    fun recordDown(requestGeneration: Long, allowed: Boolean): Boolean {
-        if (!canApply(requestGeneration)) return false
-        downAllowsPull = allowed
-        return allowed && moveAllowsPull
+    fun recordDown(requestGeneration: Long, allowed: Boolean) {
+        if (!canApply(requestGeneration) || moveProbe != MoveProbe.WaitingForDown) return
+        // Gecko keeps only one pending detail callback per touch block. Let DOWN
+        // finish before asking for MOVE details; early events still reach Gecko normally.
+        moveProbe = if (allowed) MoveProbe.Ready else MoveProbe.Complete
     }
 
-    fun recordMove(requestGeneration: Long, allowed: Boolean): Boolean {
+    fun recordMove(requestGeneration: Long, allowed: Boolean, ignored: Boolean = false): Boolean {
         if (!canApply(requestGeneration)) return false
-        moveAllowsPull = allowed
-        return downAllowsPull == true && allowed
+        val initial = moveProbe == MoveProbe.Initial
+        if (!initial && moveProbe != MoveProbe.Retry) return false
+        // Gecko may drop a MOVE still within its own touch slop. Only a
+        // subsequent real MOVE can permit the pull, and only one retry is allowed.
+        moveProbe = if (ignored && initial) MoveProbe.RetryReady else MoveProbe.Complete
+        return allowed && !ignored
     }
 }

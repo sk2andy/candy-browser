@@ -26,33 +26,36 @@ class GeckoPullToRefreshRulesTest {
         val state = GeckoPullToRefreshTouchState()
         val first = state.start()
         state.recordDown(first, true)
+        assertEquals(first, state.requestMove())
         state.finish()
+
         val second = state.start()
-        assertFalse(state.recordDown(second, true))
+        state.recordDown(first, true)
+        assertNull(state.requestMove())
+        state.recordDown(second, true)
+        assertEquals(second, state.requestMove())
         assertFalse(state.recordMove(first, true))
         assertTrue(state.recordMove(second, true))
     }
-    @Test
-    fun `down alone cannot surrender a stream before first move`() {
-        val state = GeckoPullToRefreshTouchState()
-        val request = state.start()
-        assertFalse(state.recordDown(request, true))
-        assertTrue(state.recordMove(request, true))
-    }
 
     @Test
-    fun `move before down answer still needs both permissions`() {
+    fun `move probe waits for down and neither result can release alone`() {
         val state = GeckoPullToRefreshTouchState()
         val request = state.start()
+        assertNull(state.requestMove())
         assertFalse(state.recordMove(request, true))
-        assertTrue(state.recordDown(request, true))
+
+        state.recordDown(request, true)
+        assertFalse(state.recordMove(request, true))
+        assertEquals(request, state.requestMove())
+        assertTrue(state.recordMove(request, true))
     }
 
     @Test
     fun `scrolled down target cannot be reclaimed after reaching top`() {
         val state = GeckoPullToRefreshTouchState()
         val request = state.start()
-        assertFalse(state.recordDown(request, false))
+        state.recordDown(request, false)
         assertFalse(state.recordMove(request, true))
         assertNull(state.requestMove())
     }
@@ -61,18 +64,46 @@ class GeckoPullToRefreshRulesTest {
     fun `move consumed by page keeps parent interception blocked`() {
         val state = GeckoPullToRefreshTouchState()
         val request = state.start()
-        assertFalse(state.recordDown(request, true))
+        state.recordDown(request, true)
+        assertEquals(request, state.requestMove())
         assertFalse(state.recordMove(request, false))
+        assertNull(state.requestMove())
     }
 
     @Test
-    fun `only one move detail is requested per active stream`() {
+    fun `only one move detail can be in flight`() {
         val state = GeckoPullToRefreshTouchState()
         val request = state.start()
+        state.recordDown(request, true)
         assertEquals(request, state.requestMove())
         assertNull(state.requestMove())
         state.finish()
         assertFalse(state.recordMove(request, true))
+    }
+
+    @Test
+    fun `ignored move allows one later move to decide the pull`() {
+        val state = GeckoPullToRefreshTouchState()
+        val request = state.start()
+        state.recordDown(request, true)
+        assertEquals(request, state.requestMove())
+        assertFalse(state.recordMove(request, allowed = false, ignored = true))
+        assertEquals(request, state.requestMove())
+        assertNull(state.requestMove())
+        assertTrue(state.recordMove(request, true))
+        assertNull(state.requestMove())
+    }
+
+    @Test
+    fun `second ignored move never gets another probe`() {
+        val state = GeckoPullToRefreshTouchState()
+        val request = state.start()
+        state.recordDown(request, true)
+        assertEquals(request, state.requestMove())
+        assertFalse(state.recordMove(request, allowed = false, ignored = true))
+        assertEquals(request, state.requestMove())
+        assertFalse(state.recordMove(request, allowed = false, ignored = true))
+        assertNull(state.requestMove())
     }
 
     @Test

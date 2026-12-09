@@ -314,13 +314,15 @@
   stays clear of display cutouts. Normal navigation does not show the pull indicator, and the existing
   menu reload remains the accessible non-gesture action.
   For Gecko, document top alone is insufficient: a GitHub-style issue dialog can still have content
-  above its own scroll position. Dispatch each touch-down once through GeckoView 157's
+  above its own scroll position. Dispatch each touch-down once through GeckoView's
   `onTouchEventForDetailResult`, blocking parent interception until both its asynchronous hit-test
-  and the first downward drag permit the pull. Query at most one Move as well as Down, since a
-  touchmove listener may claim a gesture after Down. Keep the gesture with Gecko when the touched
-  scroll chain can scroll upward, the website consumes the drag, or CSS disallows vertical overscroll.
-  Lock the initial scroll-chain decision for the stream;
-  reaching the container top requires a fresh touch-down before a pull can refresh. Ignore delayed
+  and a downward Move permit the pull. Keep delivering normal events while the Down hit-test is
+  pending, since Gecko only retains one delayed detail callback per touch block. Query a downward
+  Move after Down permits the pull, since a touchmove listener may claim the drag. Gecko can ignore
+  an early Move inside its own touch slop; in that case ask once more on a later Move.
+  Keep the gesture with Gecko when the touched scroll chain can scroll upward, the website consumes
+  the drag, or CSS disallows vertical overscroll. Lock the initial scroll-chain decision for the
+  stream; reaching the container top requires a fresh touch-down before a pull can refresh. Ignore delayed
   answers after Up, Cancel, a second pointer, a replacement stream/session or view detachment.
   Subsequent events use normal Gecko delivery; do not allocate a detail result on every Move.
   Gecko also honors `overflow:hidden` on the root document: reaching an inner dialog's top does
