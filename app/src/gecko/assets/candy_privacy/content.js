@@ -515,8 +515,21 @@ function createCandyExternalVideoMenu(video, ownsPresentation) {
   const button = document.createElement("button");
   button.type = "button";
   button.className = "external-menu-toggle";
-  button.textContent = "⋯";
   button.setAttribute("aria-controls", "candy-external-video-menu");
+  const svgNamespace = "http://www.w3.org/2000/svg";
+  const icon = document.createElementNS(svgNamespace, "svg");
+  icon.setAttribute("viewBox", "0 0 24 24");
+  icon.setAttribute("aria-hidden", "true");
+  icon.setAttribute("focusable", "false");
+  icon.setAttribute("fill", "currentColor");
+  for (const x of [5, 12, 19]) {
+    const dot = document.createElementNS(svgNamespace, "circle");
+    dot.setAttribute("cx", String(x));
+    dot.setAttribute("cy", "12");
+    dot.setAttribute("r", "2");
+    icon.append(dot);
+  }
+  button.append(icon);
   const action = document.createElement("button");
   action.id = "candy-external-video-menu";
   action.type = "button";
@@ -719,14 +732,16 @@ function createCandyInlineVideoControlsOverlay(video) {
   height: 100%;
   overflow: hidden;
   container-type: size;
-  --player-on-surface: #fff1ed;
-  --player-accent: #ffd3b4;
-  --player-on-accent: #462b20;
-  --menu-surface: #fcf1ec;
-  --menu-row: #f2e2da;
-  --menu-row-state: #e8d2c8;
-  --menu-on-surface: #28201e;
-  --menu-on-surface-variant: #644333;
+  /* CandyColorSchemes role pairs; transport remains light-on-dark over video. */
+  --player-on-surface: #e8deff;
+  --player-accent: #cfbdff;
+  --overflow-expanded-face: #ffd9e2;
+  --overflow-expanded-ink: #3f0018;
+  --menu-surface: #fff8fb;
+  --menu-row: #e8deff;
+  --menu-on-surface: #21005d;
+  --menu-on-surface-variant: #6548c5;
+  --menu-row-state: color-mix(in srgb, var(--menu-row), var(--menu-on-surface) 8%);
   color: var(--player-on-surface);
   font: 500 12px/1.1 system-ui, sans-serif;
   pointer-events: none;
@@ -751,7 +766,7 @@ function createCandyInlineVideoControlsOverlay(video) {
   width: 100%;
   height: ${CANDY_INLINE_VIDEO_CONTROLS_HEIGHT_PX}px;
   padding: 0 16px 14px;
-  background: linear-gradient(transparent, rgba(20, 15, 20, .76));
+  background: linear-gradient(transparent, rgba(37, 30, 35, .76));
   pointer-events: none;
   z-index: 2;
 }
@@ -776,7 +791,7 @@ function createCandyInlineVideoControlsOverlay(video) {
 .timeline svg { overflow: visible; }
 .track {
   fill: none;
-  stroke: rgba(255, 241, 237, .62);
+  stroke: rgba(232, 222, 255, .62);
   stroke-linecap: round;
   stroke-width: 3;
   vector-effect: non-scaling-stroke;
@@ -813,9 +828,9 @@ function createCandyInlineVideoControlsOverlay(video) {
   max-width: 100%;
   height: 44px;
   padding: 0 4px;
-  border: 1px solid rgba(255, 241, 237, .18);
+  border: 1px solid rgba(232, 222, 255, .18);
   border-radius: 22px;
-  background: rgba(32, 27, 31, .96);
+  background: rgba(37, 30, 35, .96);
   box-shadow: 0 4px 14px rgba(0, 0, 0, .28);
   pointer-events: none;
 }
@@ -829,7 +844,7 @@ function createCandyInlineVideoControlsOverlay(video) {
 }
 .pill.utility {
   padding-inline-start: 4px;
-  border-inline-start: 1px solid rgba(255, 241, 237, .22);
+  border-inline-start: 1px solid rgba(232, 222, 255, .22);
 }
 .utility { margin-left: auto; }
 .captions {
@@ -908,20 +923,27 @@ button:focus-visible { outline: 3px solid white; outline-offset: 3px; }
 }
 .actions button:active {
   border-radius: 14px;
-  background-color: rgba(255, 241, 237, .12);
+  background-color: rgba(232, 222, 255, .12);
   transform: none;
 }
 .actions button:focus-visible { outline: 2px solid var(--player-accent); outline-offset: -2px; }
 .external-menu-toggle[hidden], .external-menu-action[hidden] { display: none; }
 .external-menu-toggle {
+  align-self: center;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
   border: 4px solid transparent;
-  background: #373136 padding-box;
-  font-size: clamp(14px, 10cqw, 23px);
+  background: #3b3338 padding-box;
   transition: none;
 }
+.external-menu-toggle svg {
+  display: block;
+  width: min(24px, 100%);
+  height: 24px;
+  pointer-events: none;
+}
 .external-menu-toggle[aria-expanded="true"] {
-  color: var(--player-on-accent);
-  background-color: var(--player-accent);
+  color: var(--overflow-expanded-ink);
+  background-color: var(--overflow-expanded-face);
 }
 button.external-menu-action {
   position: absolute;
@@ -972,11 +994,12 @@ button.external-menu-action:focus-visible {
 }
 @media (prefers-color-scheme: dark) {
   .stage {
-    --menu-surface: #393238;
-    --menu-row: #4c3e45;
-    --menu-row-state: #574851;
-    --menu-on-surface: #fff1ed;
-    --menu-on-surface-variant: #ffd3b4;
+    --overflow-expanded-face: #ffb1c8;
+    --overflow-expanded-ink: #65002a;
+    --menu-surface: #30282d;
+    --menu-row: #4c3795;
+    --menu-on-surface: #e8deff;
+    --menu-on-surface-variant: #ffb1c8;
   }
 }
 @container (width < 340px) {

@@ -3500,6 +3500,12 @@ test("external player overflow rechecks a loaded anonymous direct video on a tru
   const button = h.element("external-menu-toggle");
   const action = h.element("external-menu-action");
   assert.equal(button.hidden, true);
+  assert.equal(button.getAttribute("aria-label"), "More options");
+  const [icon] = button.children;
+  assert.equal(icon.getAttribute("viewBox"), "0 0 24 24");
+  assert.equal(icon.getAttribute("aria-hidden"), "true");
+  assert.deepEqual(icon.children.map((dot) => [dot.getAttribute("cx"), dot.getAttribute("cy")]),
+    [["5", "12"], ["12", "12"], ["19", "12"]]);
 
   Object.assign(h.video, { crossOrigin: "anonymous", currentSrc: url, readyState: 2 });
   h.video.dispatchEvent(new Event("loadeddata"));
