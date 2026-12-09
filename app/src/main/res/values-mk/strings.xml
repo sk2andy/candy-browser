@@ -436,6 +436,11 @@
     <string name="settings_download_manager_ask">Прашај секој пат.</string>
     <string name="settings_download_manager_external_unavailable">Избраната апликација не е достапна</string>
     <string name="settings_download_no_external_managers">Не е инсталиран компатибилен надворешен менаџер за преземање.</string>
+    <string name="settings_download_storage_title">Меморија за преземања</string>
+    <string name="settings_download_storage_internal">Внатрешна меморија</string>
+    <string name="settings_download_storage_unavailable">Отстранливата меморија не е достапна</string>
+    <string name="settings_download_storage_summary">Изберете каде Candy да ги зачувува датотеките преземени со вградениот управник. Вметнете SD-картичка или поврзете отстранлив уред за да го изберете.</string>
+    <string name="error_download_storage_unavailable">Избраната меморија за преземања не е достапна. Поврзете ја повторно или изберете друга меморија во поставките.</string>
     <string name="settings_download_folder_title">Папка за преземања</string>
     <string name="settings_download_folder_default">Преспадања</string>
     <string name="settings_download_folder_path">Downloads/%1$s</string>

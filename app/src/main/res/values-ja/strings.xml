@@ -431,6 +431,11 @@
     <string name="settings_download_manager_ask">毎回聞いてる</string>
     <string name="settings_download_manager_external_unavailable">選択したアプリは利用できません.</string>
     <string name="settings_download_no_external_managers">互換性のある外部ダウンロードマネージャーはインストールされていません.</string>
+    <string name="settings_download_storage_title">ダウンロードの保存先</string>
+    <string name="settings_download_storage_internal">内部ストレージ</string>
+    <string name="settings_download_storage_unavailable">リムーバブルストレージを利用できません</string>
+    <string name="settings_download_storage_summary">Candy の内蔵ダウンローダーで取得したファイルの保存先を選択します。SD カードを挿入するか、リムーバブルストレージを接続すると選択できます。</string>
+    <string name="error_download_storage_unavailable">選択したダウンロードの保存先を利用できません。ストレージを接続し直すか、設定で保存先を変更してください。</string>
     <string name="settings_download_folder_title">ダウンロードフォルダ</string>
     <string name="settings_download_folder_default">ダウンロード</string>
     <string name="settings_download_folder_path">ダウンロード/%1$s</string>

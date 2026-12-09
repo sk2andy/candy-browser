@@ -443,6 +443,11 @@
     <string name="settings_download_manager_ask">Vždy se zeptat</string>
     <string name="settings_download_manager_external_unavailable">Vybraná aplikace není dostupná</string>
     <string name="settings_download_no_external_managers">Není nainstalován kompatibilní externí správce stahování.</string>
+    <string name="settings_download_storage_title">Úložiště pro stahování</string>
+    <string name="settings_download_storage_internal">Interní úložiště</string>
+    <string name="settings_download_storage_unavailable">Vyměnitelné úložiště není dostupné</string>
+    <string name="settings_download_storage_summary">Zvolte, kam má Candy ukládat soubory stažené vestavěným správcem. Vložte SD kartu nebo připojte vyměnitelné úložiště, abyste je mohli vybrat.</string>
+    <string name="error_download_storage_unavailable">Vybrané úložiště pro stahování není dostupné. Připojte je znovu nebo v nastavení vyberte jiné úložiště.</string>
     <string name="settings_download_folder_title">Složka pro stahování</string>
     <string name="settings_download_folder_default">Stažené soubory</string>
     <string name="settings_download_folder_path">Downloads/%1$s</string>

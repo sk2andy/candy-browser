@@ -416,6 +416,11 @@
     <string name="settings_download_manager_ask">Perguntar sempre</string>
     <string name="settings_download_manager_external_unavailable">A aplicação selecionada não está disponível</string>
     <string name="settings_download_no_external_managers">Não está instalado nenhum gestor de transferências externo compatível.</string>
+    <string name="settings_download_storage_title">Armazenamento de transferências</string>
+    <string name="settings_download_storage_internal">Armazenamento interno</string>
+    <string name="settings_download_storage_unavailable">Armazenamento amovível indisponível</string>
+    <string name="settings_download_storage_summary">Escolha onde o Candy guarda os ficheiros transferidos pelo gestor integrado. Insira um cartão SD ou ligue um dispositivo de armazenamento amovível para o selecionar.</string>
+    <string name="error_download_storage_unavailable">O armazenamento selecionado para as transferências está indisponível. Volte a ligar o dispositivo ou altere o local nas definições.</string>
     <string name="settings_download_folder_title">Pasta de transferências</string>
     <string name="settings_download_folder_default">Transferências</string>
     <string name="settings_download_folder_path">Transferências/%1$s</string>

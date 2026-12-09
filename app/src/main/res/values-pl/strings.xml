@@ -443,6 +443,11 @@
     <string name="settings_download_manager_ask">Pytaj za każdym razem</string>
     <string name="settings_download_manager_external_unavailable">Wybrana aplikacja niedostępna</string>
     <string name="settings_download_no_external_managers">Nie zainstalowano zgodnego zewnętrznego menedżera pobierania.</string>
+    <string name="settings_download_storage_title">Pamięć na pobrane pliki</string>
+    <string name="settings_download_storage_internal">Pamięć wewnętrzna</string>
+    <string name="settings_download_storage_unavailable">Pamięć wymienna jest niedostępna</string>
+    <string name="settings_download_storage_summary">Wybierz miejsce zapisywania plików pobieranych przez wbudowaną funkcję pobierania w Candy. Włóż kartę SD lub podłącz nośnik wymienny, aby móc go wybrać.</string>
+    <string name="error_download_storage_unavailable">Wybrana pamięć na pobrane pliki jest niedostępna. Podłącz ją ponownie lub wybierz inne miejsce w ustawieniach.</string>
     <string name="settings_download_folder_title">Folder pobierania</string>
     <string name="settings_download_folder_default">Pobrane</string>
     <string name="settings_download_folder_path">Downloads/%1$s</string>

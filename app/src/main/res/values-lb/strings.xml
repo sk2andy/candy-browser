@@ -436,6 +436,11 @@
     <string name="settings_download_manager_ask">Frot all Kéier</string>
     <string name="settings_download_manager_external_unavailable">Déi gewielten App ass net disponibel</string>
     <string name="settings_download_no_external_managers">Kee kompatibelen externen Downloadmanager ass installéiert.</string>
+    <string name="settings_download_storage_title">Späicherplaz fir Downloads</string>
+    <string name="settings_download_storage_internal">Interne Späicher</string>
+    <string name="settings_download_storage_unavailable">Wiesselspäicher net disponibel</string>
+    <string name="settings_download_storage_summary">Wiel, wou Candy Fichiere mat sengem integréierten Downloader späichert. Setz eng SD-Kaart an oder schléiss e Wiesselspäicher un, fir en auswielen ze kënnen.</string>
+    <string name="error_download_storage_unavailable">Déi gewielte Späicherplaz fir Downloads ass net disponibel. Schléiss de Späicher erëm un oder wiel an den Astellungen eng aner Späicherplaz.</string>
     <string name="settings_download_folder_title">Download Ordner</string>
     <string name="settings_download_folder_default">Downloads</string>
     <string name="settings_download_folder_path">Downloads/%1$s</string>

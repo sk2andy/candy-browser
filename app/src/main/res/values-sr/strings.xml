@@ -440,6 +440,11 @@
     <string name="settings_download_manager_ask">Питај сваки пут</string>
     <string name="settings_download_manager_external_unavailable">Изабрана апликација недоступна</string>
     <string name="settings_download_no_external_managers">Ниједан компатибилан спољни менаџер за преузимање није инсталиран.</string>
+    <string name="settings_download_storage_title">Складиште за преузимања</string>
+    <string name="settings_download_storage_internal">Интерно складиште</string>
+    <string name="settings_download_storage_unavailable">Заменљиво складиште није доступно</string>
+    <string name="settings_download_storage_summary">Изаберите где Candy чува датотеке преузете уграђеним управљачем. Уметните SD картицу или повежите заменљиви уређај за складиштење да бисте га изабрали.</string>
+    <string name="error_download_storage_unavailable">Изабрано складиште за преузимања није доступно. Повежите га поново или изаберите друго складиште у подешавањима.</string>
     <string name="settings_download_folder_title">Фасцикла преузимања</string>
     <string name="settings_download_folder_default">Преузмати</string>
     <string name="settings_download_folder_path">Downloads/%1$s</string>

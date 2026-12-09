@@ -436,6 +436,11 @@
     <string name="settings_download_manager_ask">Питай всеки път.</string>
     <string name="settings_download_manager_external_unavailable">Избрано приложение не е налично</string>
     <string name="settings_download_no_external_managers">Не е инсталиран съвместим външен мениджър за изтегляне.</string>
+    <string name="settings_download_storage_title">Хранилище за изтегляния</string>
+    <string name="settings_download_storage_internal">Вътрешно хранилище</string>
+    <string name="settings_download_storage_unavailable">Сменяемото хранилище не е налично</string>
+    <string name="settings_download_storage_summary">Изберете къде Candy да записва файловете, изтеглени с вградения мениджър. Поставете SD карта или свържете сменяемо устройство, за да го изберете.</string>
+    <string name="error_download_storage_unavailable">Избраното хранилище за изтегляния не е налично. Свържете го отново или изберете друго хранилище в настройките.</string>
     <string name="settings_download_folder_title">Папка за изтегляния</string>
     <string name="settings_download_folder_default">Изтегляне</string>
     <string name="settings_download_folder_path">Downloads/%1$s</string>

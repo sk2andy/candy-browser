@@ -436,6 +436,11 @@
     <string name="settings_download_manager_ask">Pyetni çdo herë.</string>
     <string name="settings_download_manager_external_unavailable">Aplikacioni i zgjedhur nuk është i disponueshëm</string>
     <string name="settings_download_no_external_managers">Nuk është instaluar asnjë menaxher i pajtueshëm i shkarkimit të jashtëm.</string>
+    <string name="settings_download_storage_title">Hapësira e ruajtjes për shkarkimet</string>
+    <string name="settings_download_storage_internal">Hapësira e brendshme e ruajtjes</string>
+    <string name="settings_download_storage_unavailable">Hapësira e heqshme e ruajtjes nuk është e disponueshme</string>
+    <string name="settings_download_storage_summary">Zgjidhni ku i ruan Candy skedarët e shkarkuar me menaxherin e integruar. Futni një kartë SD ose lidhni një pajisje ruajtëse të heqshme për ta zgjedhur.</string>
+    <string name="error_download_storage_unavailable">Hapësira e zgjedhur e ruajtjes për shkarkimet nuk është e disponueshme. Lidheni sërish ose zgjidhni një hapësirë tjetër te cilësimet.</string>
     <string name="settings_download_folder_title">Dosja e shkarkimeve</string>
     <string name="settings_download_folder_default">Shkarkimet</string>
     <string name="settings_download_folder_path">Downloads/%1$s</string>

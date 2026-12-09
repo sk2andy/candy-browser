@@ -416,6 +416,11 @@
     <string name="settings_download_manager_ask">Toujours demander</string>
     <string name="settings_download_manager_external_unavailable">L’application sélectionnée est indisponible</string>
     <string name="settings_download_no_external_managers">Aucun gestionnaire de téléchargements externe compatible n’est installé.</string>
+    <string name="settings_download_storage_title">Stockage des téléchargements</string>
+    <string name="settings_download_storage_internal">Stockage interne</string>
+    <string name="settings_download_storage_unavailable">Stockage amovible indisponible</string>
+    <string name="settings_download_storage_summary">Choisissez où Candy enregistre les fichiers téléchargés par son gestionnaire intégré. Insérez une carte SD ou connectez un support amovible pour pouvoir le sélectionner.</string>
+    <string name="error_download_storage_unavailable">Le stockage sélectionné pour les téléchargements est indisponible. Reconnectez-le ou sélectionnez un autre emplacement dans les paramètres.</string>
     <string name="settings_download_folder_title">Dossier de téléchargement</string>
     <string name="settings_download_folder_default">Téléchargements</string>
     <string name="settings_download_folder_path">Téléchargements/%1$s</string>

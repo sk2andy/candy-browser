@@ -440,6 +440,11 @@
     <string name="settings_download_manager_ask">Întreabă de fiecare dată.</string>
     <string name="settings_download_manager_external_unavailable">Aplicația selectată nu este disponibilă</string>
     <string name="settings_download_no_external_managers">Nu este instalat niciun manager de descărcare extern compatibil.</string>
+    <string name="settings_download_storage_title">Spațiu de stocare pentru descărcări</string>
+    <string name="settings_download_storage_internal">Stocare internă</string>
+    <string name="settings_download_storage_unavailable">Spațiul de stocare amovibil nu este disponibil</string>
+    <string name="settings_download_storage_summary">Alege unde salvează Candy fișierele descărcate prin managerul integrat. Introdu un card SD sau conectează un dispozitiv de stocare amovibil pentru a-l selecta.</string>
+    <string name="error_download_storage_unavailable">Spațiul de stocare selectat pentru descărcări nu este disponibil. Reconectează-l sau alege alt spațiu de stocare din setări.</string>
     <string name="settings_download_folder_title">Dosarul descărcărilor</string>
     <string name="settings_download_folder_default">Descărcări</string>
     <string name="settings_download_folder_path">Downloads/%1$s</string>

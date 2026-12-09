@@ -436,6 +436,11 @@
     <string name="settings_download_manager_ask">Ρώτα κάθε φορά.</string>
     <string name="settings_download_manager_external_unavailable">Η επιλεγμένη εφαρμογή δεν είναι διαθέσιμη</string>
     <string name="settings_download_no_external_managers">Δεν εγκαθίσταται συμβατός εξωτερικός διαχειριστής λήψης.</string>
+    <string name="settings_download_storage_title">Χώρος αποθήκευσης λήψεων</string>
+    <string name="settings_download_storage_internal">Εσωτερικός χώρος αποθήκευσης</string>
+    <string name="settings_download_storage_unavailable">Ο αφαιρούμενος χώρος αποθήκευσης δεν είναι διαθέσιμος</string>
+    <string name="settings_download_storage_summary">Επιλέξτε πού θα αποθηκεύει το Candy τα αρχεία που κατεβάζει με την ενσωματωμένη λειτουργία λήψης. Τοποθετήστε μια κάρτα SD ή συνδέστε μια αφαιρούμενη συσκευή αποθήκευσης για να την επιλέξετε.</string>
+    <string name="error_download_storage_unavailable">Ο επιλεγμένος χώρος αποθήκευσης λήψεων δεν είναι διαθέσιμος. Συνδέστε τον ξανά ή επιλέξτε άλλον χώρο αποθήκευσης στις ρυθμίσεις.</string>
     <string name="settings_download_folder_title">Κατεβάστε το φάκελο</string>
     <string name="settings_download_folder_default">Λήψεις</string>
     <string name="settings_download_folder_path">Λήψεις/%1$s</string>

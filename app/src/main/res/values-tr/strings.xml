@@ -436,6 +436,11 @@
     <string name="settings_download_manager_ask">Her seferinde sor.</string>
     <string name="settings_download_manager_external_unavailable">Seçilen uygulama kullanılamıyor</string>
     <string name="settings_download_no_external_managers">Uyumlu bir dış indirme yöneticisi yüklenmedi.</string>
+    <string name="settings_download_storage_title">İndirilen dosyaların depolama konumu</string>
+    <string name="settings_download_storage_internal">Dahili depolama</string>
+    <string name="settings_download_storage_unavailable">Çıkarılabilir depolama kullanılamıyor</string>
+    <string name="settings_download_storage_summary">Candy’nin yerleşik indiricisiyle indirilen dosyaların nereye kaydedileceğini seçin. Bir SD kart takın veya çıkarılabilir bir depolama aygıtı bağlayarak onu seçin.</string>
+    <string name="error_download_storage_unavailable">İndirilen dosyalar için seçilen depolama konumu kullanılamıyor. Aygıtı yeniden bağlayın veya Ayarlar’da başka bir konum seçin.</string>
     <string name="settings_download_folder_title">İndir Dosya</string>
     <string name="settings_download_folder_default">İndirmeler</string>
     <string name="settings_download_folder_path">İndirmeler/%1$s</string>

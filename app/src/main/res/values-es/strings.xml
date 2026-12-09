@@ -416,6 +416,11 @@
     <string name="settings_download_manager_ask">Preguntar siempre</string>
     <string name="settings_download_manager_external_unavailable">La aplicación seleccionada no está disponible</string>
     <string name="settings_download_no_external_managers">No hay ningún gestor de descargas externo compatible instalado.</string>
+    <string name="settings_download_storage_title">Almacenamiento de descargas</string>
+    <string name="settings_download_storage_internal">Almacenamiento interno</string>
+    <string name="settings_download_storage_unavailable">Almacenamiento extraíble no disponible</string>
+    <string name="settings_download_storage_summary">Elige dónde guarda Candy las descargas de su gestor integrado. Inserta una tarjeta SD o conecta un dispositivo de almacenamiento extraíble para poder seleccionarlo.</string>
+    <string name="error_download_storage_unavailable">El almacenamiento de descargas seleccionado no está disponible. Vuelve a conectarlo o elige otro en Ajustes.</string>
     <string name="settings_download_folder_title">Carpeta de descargas</string>
     <string name="settings_download_folder_default">Descargas</string>
     <string name="settings_download_folder_path">Descargas/%1$s</string>

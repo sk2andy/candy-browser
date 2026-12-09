@@ -431,6 +431,11 @@
     <string name="settings_download_manager_ask">每次問一次</string>
     <string name="settings_download_manager_external_unavailable">選擇的應用程式不可用</string>
     <string name="settings_download_no_external_managers">沒有相容的外部下載管理器安裝.</string>
+    <string name="settings_download_storage_title">下載儲存位置</string>
+    <string name="settings_download_storage_internal">內部儲存空間</string>
+    <string name="settings_download_storage_unavailable">卸除式儲存裝置無法使用</string>
+    <string name="settings_download_storage_summary">選擇 Candy 儲存內建下載項目的位置。插入 SD 卡或連接卸除式儲存裝置後即可選取。</string>
+    <string name="error_download_storage_unavailable">選取的下載儲存位置無法使用。請重新連接儲存裝置，或在設定中變更下載儲存位置。</string>
     <string name="settings_download_folder_title">下載檔案</string>
     <string name="settings_download_folder_default">下載</string>
     <string name="settings_download_folder_path">下載/%1$s</string>

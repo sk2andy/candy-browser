@@ -446,6 +446,11 @@
     <string name="settings_download_manager_ask">Спрашивать каждый раз</string>
     <string name="settings_download_manager_external_unavailable">Выбранное приложение недоступно</string>
     <string name="settings_download_no_external_managers">Совместимый внешний менеджер загрузок не установлен.</string>
+    <string name="settings_download_storage_title">Хранилище для загрузок</string>
+    <string name="settings_download_storage_internal">Внутреннее хранилище</string>
+    <string name="settings_download_storage_unavailable">Съёмный накопитель недоступен</string>
+    <string name="settings_download_storage_summary">Выберите, куда Candy сохраняет файлы, загруженные встроенным менеджером. Вставьте SD-карту или подключите съёмный накопитель, чтобы выбрать его.</string>
+    <string name="error_download_storage_unavailable">Выбранное хранилище для загрузок недоступно. Подключите его снова или выберите другое хранилище в настройках.</string>
     <string name="settings_download_folder_title">Папка загрузок</string>
     <string name="settings_download_folder_default">Загрузки</string>
     <string name="settings_download_folder_path">Downloads/%1$s</string>

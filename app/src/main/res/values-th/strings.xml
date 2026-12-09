@@ -431,6 +431,11 @@
     <string name="settings_download_manager_ask">ถามทุกครั้ง</string>
     <string name="settings_download_manager_external_unavailable">แอพที่เลือกไม่พร้อม</string>
     <string name="settings_download_no_external_managers">ไม่มีผู้จัดการดาวน์โหลดภายนอกที่เข้ากันได้ติดตั้ง</string>
+    <string name="settings_download_storage_title">พื้นที่จัดเก็บไฟล์ดาวน์โหลด</string>
+    <string name="settings_download_storage_internal">พื้นที่จัดเก็บภายใน</string>
+    <string name="settings_download_storage_unavailable">ไม่สามารถใช้พื้นที่จัดเก็บแบบถอดได้</string>
+    <string name="settings_download_storage_summary">เลือกตำแหน่งที่ Candy ใช้บันทึกไฟล์จากตัวดาวน์โหลดในตัว ใส่การ์ด SD หรือเชื่อมต่ออุปกรณ์จัดเก็บแบบถอดได้เพื่อเลือกตำแหน่งนั้น</string>
+    <string name="error_download_storage_unavailable">ไม่สามารถใช้ตำแหน่งจัดเก็บไฟล์ดาวน์โหลดที่เลือกไว้ได้ เชื่อมต่ออุปกรณ์อีกครั้งหรือเปลี่ยนตำแหน่งจัดเก็บในการตั้งค่า</string>
     <string name="settings_download_folder_title">แผ่นดาวน์โหลด</string>
     <string name="settings_download_folder_default">การดาวน์โหลด</string>
     <string name="settings_download_folder_path">การดาวน์โหลด/%1$s</string>

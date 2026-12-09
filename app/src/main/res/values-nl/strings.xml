@@ -436,6 +436,11 @@
     <string name="settings_download_manager_ask">Elke keer vragen</string>
     <string name="settings_download_manager_external_unavailable">De gekozen app is niet beschikbaar</string>
     <string name="settings_download_no_external_managers">Er is geen compatibele externe downloadbeheerder geïnstalleerd.</string>
+    <string name="settings_download_storage_title">Opslag voor downloads</string>
+    <string name="settings_download_storage_internal">Interne opslag</string>
+    <string name="settings_download_storage_unavailable">Verwisselbare opslag niet beschikbaar</string>
+    <string name="settings_download_storage_summary">Kies waar Candy bestanden opslaat die met de ingebouwde downloader zijn gedownload. Plaats een SD-kaart of sluit een verwisselbaar opslagapparaat aan om het te kunnen selecteren.</string>
+    <string name="error_download_storage_unavailable">De gekozen opslag voor downloads is niet beschikbaar. Sluit het opslagapparaat opnieuw aan of kies een andere opslaglocatie in Instellingen.</string>
     <string name="settings_download_folder_title">Map downloaden</string>
     <string name="settings_download_folder_default">Downloads</string>
     <string name="settings_download_folder_path">Inladen/%1$s</string>

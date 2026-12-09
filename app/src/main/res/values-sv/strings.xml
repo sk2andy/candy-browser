@@ -436,6 +436,11 @@
     <string name="settings_download_manager_ask">Fråga varje gång</string>
     <string name="settings_download_manager_external_unavailable">Vald app är inte tillgänglig</string>
     <string name="settings_download_no_external_managers">Ingen kompatibel extern nedladdningshanterare är installerad.</string>
+    <string name="settings_download_storage_title">Lagring för nedladdningar</string>
+    <string name="settings_download_storage_internal">Intern lagring</string>
+    <string name="settings_download_storage_unavailable">Flyttbar lagring är inte tillgänglig</string>
+    <string name="settings_download_storage_summary">Välj var Candy sparar filer som hämtats med den inbyggda nedladdaren. Sätt i ett SD-kort eller anslut en flyttbar lagringsenhet för att kunna välja den.</string>
+    <string name="error_download_storage_unavailable">Den valda lagringen för nedladdningar är inte tillgänglig. Anslut enheten igen eller välj en annan lagringsplats i inställningarna.</string>
     <string name="settings_download_folder_title">Ladda ner katalog</string>
     <string name="settings_download_folder_default">Nedladdningar</string>
     <string name="settings_download_folder_path">Nedladdningar/%1$s</string>

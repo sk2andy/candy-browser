@@ -436,6 +436,11 @@
     <string name="settings_download_manager_ask">Spørg hver gang</string>
     <string name="settings_download_manager_external_unavailable">Den valgte app er ikke tilgængelig</string>
     <string name="settings_download_no_external_managers">Ingen kompatibel ekstern download manager er installeret.</string>
+    <string name="settings_download_storage_title">Lagerplads til downloads</string>
+    <string name="settings_download_storage_internal">Intern lagerplads</string>
+    <string name="settings_download_storage_unavailable">Flytbart lager er ikke tilgængeligt</string>
+    <string name="settings_download_storage_summary">Vælg, hvor Candy gemmer filer, der er hentet med den indbyggede downloadfunktion. Indsæt et SD-kort, eller tilslut et flytbart lager for at vælge det.</string>
+    <string name="error_download_storage_unavailable">Det valgte lager til downloads er ikke tilgængeligt. Tilslut det igen, eller vælg et andet lager i indstillingerne.</string>
     <string name="settings_download_folder_title">Hent mappe</string>
     <string name="settings_download_folder_default">Downloads</string>
     <string name="settings_download_folder_path">Downloads/%1$s</string>

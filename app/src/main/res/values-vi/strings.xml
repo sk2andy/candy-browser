@@ -431,6 +431,11 @@
     <string name="settings_download_manager_ask">Hỏi mỗi lần.</string>
     <string name="settings_download_manager_external_unavailable">Ứng dụng được chọn không có sẵn</string>
     <string name="settings_download_no_external_managers">Không có trình quản lý tải xuống bên ngoài tương thích được cài đặt.</string>
+    <string name="settings_download_storage_title">Nơi lưu tệp tải xuống</string>
+    <string name="settings_download_storage_internal">Bộ nhớ trong</string>
+    <string name="settings_download_storage_unavailable">Bộ nhớ di động không khả dụng</string>
+    <string name="settings_download_storage_summary">Chọn nơi Candy lưu các tệp được tải bằng trình tải xuống tích hợp. Lắp thẻ SD hoặc kết nối thiết bị lưu trữ di động để chọn thiết bị đó.</string>
+    <string name="error_download_storage_unavailable">Nơi lưu tệp tải xuống đã chọn không khả dụng. Hãy kết nối lại thiết bị hoặc chọn nơi lưu khác trong Cài đặt.</string>
     <string name="settings_download_folder_title">Thư mục tải xuống</string>
     <string name="settings_download_folder_default">Tải xuống</string>
     <string name="settings_download_folder_path">Tải xuống/%1$s</string>

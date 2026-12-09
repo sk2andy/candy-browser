@@ -444,6 +444,11 @@
     <string name="settings_download_manager_ask">Vsakič vprašaj.</string>
     <string name="settings_download_manager_external_unavailable">Izbrana aplikacija ni na voljo</string>
     <string name="settings_download_no_external_managers">Ni nameščen združljiv zunanji upravljavec prenosa.</string>
+    <string name="settings_download_storage_title">Shramba za prenose</string>
+    <string name="settings_download_storage_internal">Notranja shramba</string>
+    <string name="settings_download_storage_unavailable">Izmenljiva shramba ni na voljo</string>
+    <string name="settings_download_storage_summary">Izberite, kam Candy shranjuje datoteke, prenesene z vgrajenim upraviteljem. Vstavite kartico SD ali priključite izmenljivo shrambo, da jo lahko izberete.</string>
+    <string name="error_download_storage_unavailable">Izbrana shramba za prenose ni na voljo. Znova jo priključite ali v nastavitvah izberite drugo shrambo.</string>
     <string name="settings_download_folder_title">Mapa za prenose</string>
     <string name="settings_download_folder_default">Prenosi</string>
     <string name="settings_download_folder_path">Downloads/%1$s</string>
