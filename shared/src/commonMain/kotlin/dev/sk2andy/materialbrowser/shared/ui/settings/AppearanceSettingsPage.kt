@@ -321,6 +321,9 @@ fun AppearanceSettingsPage(
                 }
             }
             if (section == AppearanceSettingsSection.All || section == AppearanceSettingsSection.Surfaces) {
+                val frostedControlsEnabled = enabled &&
+                    settings.appearanceMode != BrowserAppearanceMode.Amoled &&
+                    settings.surfaceStyle == BrowserSurfaceStyle.Frosted
                 SettingsPreferenceGroup(containerColor = containerColor) {
                     AppearanceRadioChoices(
                         title = strings.shapeStyle,
@@ -356,7 +359,7 @@ fun AppearanceSettingsPage(
                         valueRange = AppearanceSettings.MIN_FROSTED_TRANSPARENCY_PERCENT.toFloat()..
                             AppearanceSettings.MAX_FROSTED_TRANSPARENCY_PERCENT.toFloat(),
                         steps = 7,
-                        enabled = enabled && settings.surfaceStyle == BrowserSurfaceStyle.Frosted,
+                        enabled = frostedControlsEnabled,
                         containerColor = containerColor,
                         onValueChange = { value ->
                             onSettingsChanged(settings.copy(frostedTransparencyPercent = value.roundToInt()))
@@ -371,7 +374,7 @@ fun AppearanceSettingsPage(
                         valueRange = AppearanceSettings.MIN_FROSTED_TRANSPARENCY_PERCENT.toFloat()..
                             AppearanceSettings.MAX_FROSTED_TRANSPARENCY_PERCENT.toFloat(),
                         steps = 7,
-                        enabled = enabled && settings.surfaceStyle == BrowserSurfaceStyle.Frosted,
+                        enabled = frostedControlsEnabled,
                         containerColor = containerColor,
                         onValueChange = { value ->
                             onSettingsChanged(
@@ -388,7 +391,7 @@ fun AppearanceSettingsPage(
                         valueRange = AppearanceSettings.MIN_FROSTED_BLUR_PERCENT.toFloat()..
                             AppearanceSettings.MAX_FROSTED_BLUR_PERCENT.toFloat(),
                         steps = 9,
-                        enabled = enabled && settings.surfaceStyle == BrowserSurfaceStyle.Frosted,
+                        enabled = frostedControlsEnabled,
                         containerColor = containerColor,
                         onValueChange = { value ->
                             onSettingsChanged(settings.copy(frostedBlurPercent = value.roundToInt()))
@@ -401,7 +404,7 @@ fun AppearanceSettingsPage(
                         modifier = Modifier.padding(horizontal = 18.dp, vertical = 8.dp),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant.copy(
-                            alpha = if (settings.surfaceStyle == BrowserSurfaceStyle.Frosted) 1f else 0.6f,
+                            alpha = if (frostedControlsEnabled) 1f else 0.6f,
                         ),
                     )
                 }

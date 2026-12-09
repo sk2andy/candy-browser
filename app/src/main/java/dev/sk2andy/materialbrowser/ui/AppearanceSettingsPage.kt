@@ -103,11 +103,12 @@ internal fun AppearanceSettingsPage(
             ),
             frostedBlur = stringResource(R.string.settings_frosted_blur),
             frostedBlurSummary = stringResource(
-                when (browserEngineKind) {
-                    AndroidBrowserEngineKind.GeckoView ->
+                when {
+                    settings.appearanceMode == BrowserAppearanceMode.Amoled ->
+                        R.string.settings_frosted_blur_summary_amoled
+                    browserEngineKind == AndroidBrowserEngineKind.GeckoView ->
                         R.string.settings_frosted_blur_summary_gecko
-                    AndroidBrowserEngineKind.SystemWebView ->
-                        R.string.settings_frosted_blur_summary_system_webview
+                    else -> R.string.settings_frosted_blur_summary_system_webview
                 },
             ),
             shapeStyle = stringResource(R.string.settings_shape_style),

@@ -422,6 +422,7 @@
     <string name="settings_frosted_transparency">Transparency</string>
     <string name="settings_frosted_address_bar_transparency">Address bar transparency</string>
     <string name="settings_frosted_blur">Blur strength</string>
+    <string name="settings_frosted_blur_summary_amoled" tools:ignore="MissingTranslation">AMOLED keeps browser controls opaque. Switch to another theme to use Frosted transparency and blur.</string>
     <string name="settings_frosted_blur_summary_gecko">With GeckoView, website blur behind the address bar is available from Android 17. On Android 13, 14, 15, and 16, Frosted remains available without website blur.</string>
     <string name="settings_frosted_blur_summary_system_webview">With Android System WebView, website blur behind the address bar is available from Android 13.</string>
     <string name="settings_shape_style">Shape</string>

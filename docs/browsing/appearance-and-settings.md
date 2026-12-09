@@ -131,7 +131,7 @@ not get copied.
 | Clear | Opaque neutral containers with standard elevation |
 | Frosted | Light translucent glass chrome; live website blur depends on engine and Android version |
 
-Frosted keeps three persisted controls together in its surface group. They remain visible and disabled under Clear:
+Frosted keeps three persisted controls together in its surface group. They remain visible but disabled under Clear or AMOLED. AMOLED shows why the effects are unavailable; leaving it restores the saved Frosted adjustments:
 
 | Control | Range | Default |
 | --- | --- | --- |

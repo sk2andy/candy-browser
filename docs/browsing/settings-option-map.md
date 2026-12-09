@@ -102,7 +102,7 @@ The earlier approved colored selection revision is saved locally as
 | Selection / feature | Destination | Back parent | Retained controls |
 | --- | --- | --- | --- |
 | Colors | `AppearanceColors` | Appearance | System/light/dark/AMOLED and all palettes; Core exposes only existing System/light/dark capability |
-| Surfaces and shapes | `AppearanceSurfaces` | Appearance | All three shapes; Clear/Frosted; transparency, address transparency and blur stay in one group, visible disabled under Clear |
+| Surfaces and shapes | `AppearanceSurfaces` | Appearance | All three shapes; Clear/Frosted; transparency, address transparency and blur stay in one group, visible but disabled under Clear or AMOLED |
 | Address bar | `AppearanceAddressBar` | Appearance | Every color preset, custom RGB editor/reset, Rainbow/Tonal load style, Classic/Segmented layout |
 | Stack folder | `TabStackFolder` | Tabs | Hero/Grid/List with live layout preview |
 | Closed-tab undo | `ClosedTabUndo` | Tab lifecycle | Existing master switch, illustrated close/undo result |

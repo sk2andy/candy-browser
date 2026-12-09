@@ -383,6 +383,7 @@
     <string name="settings_frosted_transparency">Transparenz</string>
     <string name="settings_frosted_address_bar_transparency">Adressleisten-Transparenz</string>
     <string name="settings_frosted_blur">Weichzeichnungsgrad</string>
+    <string name="settings_frosted_blur_summary_amoled">AMOLED hält die Browser-Bedienelemente deckend. Wechsle das Theme, um Frosted-Transparenz und Weichzeichnung zu nutzen.</string>
     <string name="settings_frosted_blur_summary_gecko">Mit GeckoView ist Blur der Website hinter der Adressleiste erst ab Android 17 verfügbar. Unter Android 13, 14, 15 und 16 bleibt Frosted ohne Website-Blur verfügbar.</string>
     <string name="settings_frosted_blur_summary_system_webview">Mit Android System WebView ist Blur der Website hinter der Adressleiste ab Android 13 verfügbar.</string>
     <string name="settings_shape_style">Form</string>

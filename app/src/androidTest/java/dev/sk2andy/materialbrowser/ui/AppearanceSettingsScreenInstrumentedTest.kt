@@ -114,6 +114,50 @@ class AppearanceSettingsScreenInstrumentedTest {
     }
 
     @Test
+    fun amoledExplainsDisabledFrostedControlsAndKeepsTheirValues() {
+        val darkFrostedSettings = AppearanceSettings(
+            appearanceMode = BrowserAppearanceMode.Dark,
+            surfaceStyle = BrowserSurfaceStyle.Frosted,
+            frostedTransparencyPercent = 70,
+            frostedAddressBarTransparencyPercent = 50,
+            frostedBlurPercent = 90,
+        )
+        var settings by mutableStateOf(darkFrostedSettings.copy(appearanceMode = BrowserAppearanceMode.Amoled))
+        composeRule.setContent {
+            MaterialBrowserTheme(settings = settings) {
+                AppearanceSettingsPage(
+                    settings = settings,
+                    section = AppearanceSettingsSection.Surfaces,
+                    onSettingsChanged = { settings = it },
+                    onBack = {},
+                )
+            }
+        }
+
+        val frostedControls = listOf(
+            AppearanceSettingsTestTags.FrostedTransparency to "70 %",
+            AppearanceSettingsTestTags.FrostedAddressBarTransparency to "50 %",
+            AppearanceSettingsTestTags.FrostedBlur to "90 %",
+        )
+        for ((control, _) in frostedControls) {
+            composeRule.onNodeWithTag(control).assertIsNotEnabled()
+        }
+        composeRule.onNodeWithText(context.getString(R.string.settings_frosted_blur_summary_amoled))
+            .performScrollTo().assertIsDisplayed()
+
+        composeRule.runOnIdle {
+            settings = settings.copy(appearanceMode = BrowserAppearanceMode.Dark)
+            assertEquals(darkFrostedSettings, settings)
+        }
+        for ((control, value) in frostedControls) {
+            composeRule.onNodeWithTag(control).assertIsEnabled()
+                .assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, value))
+        }
+        composeRule.onNodeWithText(context.getString(R.string.settings_frosted_blur_summary_gecko))
+            .assertExists()
+    }
+
+    @Test
     fun geckoPreviewOmitsWebsiteBlurWhenUnavailable() {
         if (android.os.Build.VERSION.SDK_INT >= 37) return
         composeRule.setContent {
