@@ -38,6 +38,7 @@ import java.util.concurrent.TimeUnit
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertNotSame
 import org.junit.Assert.assertSame
@@ -852,6 +853,103 @@ class BrowserControllerBackgroundMemoryInstrumentedTest {
     }
 
     @Test
+    fun openingNewTabPersistsTheRegularPageBeforeRendererDeactivates() {
+        verifyDepartingPreview(isIncognito = false)
+    }
+
+    @Test
+    fun firstPresentedRegularPageSeedsOnePreviewWhileStillSelected() {
+        verifyDepartingPreview(isIncognito = false, presentedFirst = true)
+    }
+
+    @Test
+    fun openingNewTabNeverCapturesOrPersistsThePrivatePage() {
+        verifyDepartingPreview(isIncognito = true, presentedFirst = true)
+    }
+
+    private fun verifyDepartingPreview(isIncognito: Boolean, presentedFirst: Boolean = false) {
+        lateinit var departure: MemorySession
+        lateinit var renderedView: View
+        val repository = TabPreviewRepository.get(composeRule.activity)
+        val store = TabPreviewStore(composeRule.activity)
+
+        composeRule.runOnIdle {
+            val browserController = requireNotNull(controller)
+            departure = if (isIncognito) {
+                createSelectedSession(isIncognito = true)
+            } else {
+                installSelectedSession()
+            }
+            departure.previewBitmap = ::colorfulBitmap
+            val host = FrameLayout(composeRule.activity)
+            composeRule.activity.addContentView(
+                host,
+                FrameLayout.LayoutParams(
+                    FrameLayout.LayoutParams.MATCH_PARENT,
+                    FrameLayout.LayoutParams.MATCH_PARENT,
+                ),
+            )
+            browserController.onStart()
+            browserController.onResume()
+            renderedView = requireNotNull(browserController.attachSelectedBrowserEngineView(host))
+        }
+        composeRule.waitUntil(5_000L) { renderedView.isAttachedToWindow && renderedView.width > 0 }
+
+        try {
+            if (presentedFirst) {
+                composeRule.runOnIdle {
+                    val browserController = requireNotNull(controller)
+                    departure.presentDocument(browserController.selectedTab.url)
+                }
+                composeRule.runOnIdle {
+                    val browserController = requireNotNull(controller)
+                    assertEquals(departure.tabId, browserController.selectedTabId)
+                    if (isIncognito) {
+                        assertNull(browserController.previews[departure.tabId])
+                    } else {
+                        val preview = requireNotNull(browserController.previews[departure.tabId])
+                        departure.isContentPresented = false
+                        var overviewReady = false
+                        browserController.prepareTabOverview { overviewReady = true }
+                        assertTrue(overviewReady)
+                        assertSame(preview, browserController.previews[departure.tabId])
+                        assertEquals(listOf(true), departure.previewCaptureActiveStates)
+                    }
+                }
+            }
+            composeRule.runOnIdle {
+                val browserController = requireNotNull(controller)
+                departure.commands.clear()
+                val blankTabId = browserController.createTab()
+                assertEquals(blankTabId, browserController.selectedTabId)
+                assertTrue(departure.commands.isEmpty())
+                assertNull(browserController.previews[blankTabId])
+                assertTrue(repository.flush())
+                assertNull(store.load(blankTabId))
+
+                if (isIncognito) {
+                    assertTrue(departure.previewCaptureActiveStates.isEmpty())
+                    assertNull(browserController.previews[departure.tabId])
+                    assertNull(store.load(departure.tabId))
+                } else {
+                    assertEquals(listOf(true), departure.previewCaptureActiveStates)
+                    assertNotNull(browserController.previews[departure.tabId])
+                    val restored = requireNotNull(store.load(departure.tabId))
+                    try {
+                        assertEquals(Color.BLUE, restored.getPixel(0, 0))
+                        assertEquals(Color.YELLOW, restored.getPixel(7, 7))
+                    } finally {
+                        restored.recycle()
+                    }
+                }
+            }
+        } finally {
+            repository.delete(departure.tabId)
+            assertTrue(repository.flush())
+        }
+    }
+
+    @Test
     fun viewportAspectRatioChangeClearsMemoryAndPersistedPreviews() {
         lateinit var session: MemorySession
         val repository = TabPreviewRepository.get(composeRule.activity)
@@ -1275,6 +1373,8 @@ class BrowserControllerBackgroundMemoryInstrumentedTest {
         var releaseViewCount = 0
             private set
         var onReleaseView: (() -> Unit)? = null
+        var previewBitmap: (() -> Bitmap)? = null
+        val previewCaptureActiveStates = mutableListOf<Boolean>()
         var formCheckCount = 0
             private set
         var inputCheckCount = 0
@@ -1282,6 +1382,7 @@ class BrowserControllerBackgroundMemoryInstrumentedTest {
         var trimUiMemoryCount = 0
             private set
         private var formCallback: ((Boolean?) -> Unit)? = null
+        private var documentPresentedListener: ((String?) -> Unit)? = null
         private val inputCallbacks = mutableListOf<(Boolean?) -> Unit>()
         private var active = false
 
@@ -1336,13 +1437,29 @@ class BrowserControllerBackgroundMemoryInstrumentedTest {
             releaseViewCount++
             onReleaseView?.invoke()
         }
+        override var isContentPresented = true
+
         override fun awaitContentPresented(listener: () -> Unit) = Unit
+
+        override fun setDocumentPresentedListener(listener: ((String?) -> Unit)?) {
+            documentPresentedListener = listener
+        }
+
+        fun presentDocument(url: String) {
+            requireNotNull(documentPresentedListener).invoke(url)
+        }
+
         override fun capturePreview(
             targetWidthPx: Int,
             visibleViewHeightPx: Int,
             maximumTargetHeightPx: Int,
             onComplete: (Bitmap?) -> Unit,
-        ): BrowserEnginePreviewCapture? = null
+        ): BrowserEnginePreviewCapture? {
+            val factory = previewBitmap ?: return null
+            previewCaptureActiveStates += active
+            onComplete(factory())
+            return BrowserEnginePreviewCapture {}
+        }
 
         override fun findInPage(query: String, forward: Boolean, onComplete: (GeckoFindResult?) -> Unit) =
             onComplete(null)

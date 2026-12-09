@@ -25,7 +25,13 @@ Android captures the selected tab again before opening the overview, so existing
 stored previews are replaced when that tab becomes active. An unloaded tab initially falls back to
 its compact cached image while its larger stored snapshot loads. The larger capture keeps the existing
 selected-renderer and navigation-generation checks and still skips private and ephemeral tabs;
-regular-tab previews alone enter the bounded repository.
+regular-tab previews alone enter the bounded repository. After a foreground local regular tab's
+first presented document, Android requests a preview only if the tab has none. A tab switch also
+tries to fill a missing preview from the departing painted document before deactivating its
+renderer. Both requests are asynchronous and use the same capture checks and bounded storage.
+They do not load background pages or delay the tab switch, and the overview can reuse the saved
+snapshot after a restart. An overview opened before Gecko presents its document reuses the saved
+preview rather than replacing it with a startup frame.
 
 The visual timeout starts a bounded reveal after two resumed seconds over a valid visible surface,
 using the same 250 ms restoration or 110 ms warm fade. Its timer and bitmap ownership suspend while

@@ -15112,6 +15112,7 @@ class BrowserController(
                     host != pageUrls[tabId]?.let(PrivacyRequestSanitizer::webHost)
                 ) return@post
                 releaseOutgoingNativeTopSafeArea(tabId)
+                if (url == pageUrls[tabId]) captureMissingVisiblePreview(tabId, departing = false)
             }
         }
     }
@@ -17570,6 +17571,7 @@ class BrowserController(
             tabId != selectedTabId ||
             !isActivityResumed ||
             binding == null ||
+            !binding.session.isContentPresented ||
             view == null ||
             !view.isAttachedToWindow ||
             !view.isShown ||
@@ -19411,6 +19413,7 @@ class BrowserController(
         }
         val previousTabId = selectedTabId
         if (previousTabId != tabId) {
+            captureMissingVisiblePreview(previousTabId, departing = true)
             markResidentSessionAccess(previousTabId)
             markResidentSessionAccess(tabId)
         }
@@ -19443,6 +19446,21 @@ class BrowserController(
                 notifyMediaStateChanged()
             }
         }
+    }
+
+    private fun captureMissingVisiblePreview(tabId: String, departing: Boolean) {
+        val tab = tabs.firstOrNull { it.id == tabId } ?: return
+        if (
+            tabId != selectedTabId ||
+            tabId in previews ||
+            externalLinkPreviewState != null ||
+            tab.profileId != activeProfileId ||
+            tab.profileId in lockedProfileIds ||
+            isSyncedProfile(tab.profileId) ||
+            (departing && tab.isLoading)
+        ) return
+        // Seed a missing preview while the compositor owns the visible surface.
+        captureVisiblePreview(tabId, acceptAfterDeparture = departing)
     }
 
     private fun destroyLinkPeekPreviewSessions() {
