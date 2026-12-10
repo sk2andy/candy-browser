@@ -11,6 +11,7 @@ import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeLeft
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SdkSuppress
@@ -200,7 +201,7 @@ class TabOverviewSwipeInstrumentedTest {
 
             card.performTouchInput {
                 down(center)
-                moveBy(Offset(0f, 110f * density))
+                moveBy(Offset(0f, 75f * density))
                 up()
             }
             overview.assertDoesNotExist()
@@ -209,6 +210,52 @@ class TabOverviewSwipeInstrumentedTest {
                 assertEquals(3, controller.activeTabs.size)
                 assertEquals(selectedId, controller.selectedTabId)
                 assertTrue(controller.selectedTab.isPinned)
+            }
+        }
+    }
+
+    @Test
+    fun pullDownExpandsCardBeforeReleaseAndOpensFocusedNeighbor() {
+        withThreeTabs { scenario ->
+            val density = context.resources.displayMetrics.density
+            val overview = composeRule.onNodeWithTag(TabOverviewChromeTestTags.Root)
+            composeRule.onNodeWithTag(AddressBarTestTags.PrimaryField, useUnmergedTree = true)
+                .performTouchInput {
+                    down(center)
+                    moveBy(Offset(0f, -128f * density))
+                    up()
+                }
+            overview.assertExists()
+            composeRule.waitForIdle()
+            val selectedCard = composeRule.onNodeWithTag(
+                SnoozeTestTags.overviewTab("00000000-0000-4000-8000-000000000002"),
+            )
+            val initialWidth = visibleFixtureWidth()
+            selectedCard.performTouchInput {
+                down(center)
+                moveBy(Offset(0f, 25f * density))
+            }
+            val firstWidth = awaitFixtureWidth((initialWidth + 4)..Int.MAX_VALUE)
+            composeRule.onRoot().performTouchInput { moveBy(Offset(0f, 30f * density)) }
+            awaitFixtureWidth((firstWidth + 4)..Int.MAX_VALUE)
+            composeRule.onRoot().performTouchInput { up() }
+            composeRule.waitForIdle()
+            overview.assertExists()
+
+            composeRule.onNodeWithTag(TabOverviewChromeTestTags.HeroPager)
+                .performTouchInput { swipeLeft() }
+            composeRule.waitForIdle()
+            val neighborId = "00000000-0000-4000-8000-000000000003"
+            composeRule.onNodeWithTag(SnoozeTestTags.overviewTab(neighborId))
+                .performTouchInput {
+                    down(center)
+                    moveBy(Offset(0f, 110f * density))
+                    up()
+                }
+            composeRule.waitForIdle()
+            overview.assertDoesNotExist()
+            scenario.onActivity { activity ->
+                assertEquals(neighborId, activity.browserControllerForTesting().selectedTabId)
             }
         }
     }

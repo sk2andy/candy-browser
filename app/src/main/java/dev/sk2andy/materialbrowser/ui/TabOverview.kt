@@ -210,7 +210,6 @@ internal fun TabOverview(
     onSnoozeTab: (String) -> Unit,
     onHeroPagerSnapshotObserved: ((HeroPagerSnapshotObservation) -> Unit)? = null,
 ) {
-    val currentOnClose by rememberUpdatedState(onClose)
     val context = LocalContext.current
     val guestBubbleStore = remember(context) { GuestBubbleSessionStore(context) }
     val guestBubbleEnabled by rememberGuestBubbleEnabled(guestBubbleStore)
@@ -439,6 +438,7 @@ internal fun TabOverview(
         }
     }
     val exitHeroProgress = remember { Animatable(0f) }
+    var exitDragProgress by remember { mutableStateOf<Float?>(null) }
     val pinnedTabsVisible by remember(controller.tabOverviewMode, controller.activeProfileId) {
         derivedStateOf {
             val activeTabs = controller.activeTabs
@@ -1068,6 +1068,7 @@ internal fun TabOverview(
                 heroStarted = false
                 heroCompleted = false
                 heroVisible = true
+                exitDragProgress = null
                 updateExitHero(null)
                 tabReorderSettleJob?.cancel()
                 activeTabReorder = null
@@ -1318,7 +1319,7 @@ internal fun TabOverview(
                 .graphicsLayer {
                     alpha = if (visible || showSwipeEntry) {
                         TabOverviewHeroRules.contentAlpha(
-                            exitProgress = exitHeroProgress.value,
+                            exitProgress = exitDragProgress ?: exitHeroProgress.value,
                             isExiting = isExiting,
                         )
                     } else {
@@ -1498,6 +1499,63 @@ internal fun TabOverview(
                     onCloseTab = controller::closeTabFromUser,
                     onCloseOverview = onClose,
                     onStartExitHero = ::startExitHero,
+                    canSwipeOpen = { tab ->
+                        controller.tabStackFor(tab.id)?.isCollapsed != true &&
+                            visible && !pagerState.isScrollInProgress &&
+                            stackOverviewMotion == null && !profileSwitching &&
+                            !heroReorderDropAnimating && openStackFolderId == null &&
+                            candyTrailTransition.currentState == null &&
+                            candyTrailTransition.targetState == null &&
+                            (exitHero == null || (exitDragProgress != null && exitHero?.tabId == tab.id))
+                    },
+                    onSwipeOpenProgress = { tab, bounds, distance ->
+                        if (exitHero == null) {
+                            updateExitHero(
+                                TabExitHero(
+                                    tabId = tab.id,
+                                    preview = controller.previews[tab.id]
+                                        ?.takeIf { !tab.isIncognito && !it.isRecycled },
+                                    startBounds = bounds,
+                                    isIncognito = tab.isIncognito,
+                                    previewTopInsetPx = controller.previewTopInsetPx(tab.id),
+                                    mode = TabOverviewMode.Hero,
+                                ),
+                            )
+                        }
+                        if (exitHero?.tabId == tab.id) {
+                            exitDragProgress = TabOverviewHeroRules.swipeOpenProgress(
+                                distance = distance,
+                                distanceToOpen = with(density) { 144.dp.toPx() },
+                            )
+                        }
+                    },
+                    onSwipeOpenStopped = {
+                        val hero = exitHero
+                        val progress = exitDragProgress
+                        if (hero != null && progress != null) {
+                            overviewScope.launch {
+                                try {
+                                    exitHeroProgress.snapTo(progress)
+                                    exitDragProgress = null
+                                    val finish = TabOverviewHeroRules.shouldFinishSwipeOpen(progress)
+                                    exitHeroProgress.animateTo(
+                                        targetValue = if (finish) 1f else 0f,
+                                        animationSpec = tween(
+                                            durationMillis = TabOverviewHeroRules.EXIT_DURATION_MILLIS,
+                                            easing = FastOutSlowInEasing,
+                                        ),
+                                    )
+                                    if (finish) {
+                                        onSelect(hero.tabId)
+                                        onClose()
+                                    }
+                                } finally {
+                                    exitDragProgress = null
+                                    updateExitHero(null)
+                                }
+                            }
+                        }
+                    },
                     onCardBounds = { tab, bounds, isInitialCard ->
                         tabCardBounds[tab.id] = bounds
                         tabReorderBounds[tab.id] = bounds
@@ -1583,22 +1641,7 @@ internal fun TabOverview(
                     cardFrame = { tab, content ->
                         stackCardFrame(tab, coverflowCardLayout.aspectRatio, content)
                     },
-                    cardModifier = { tab ->
-                        Modifier
-                            .testTag(SnoozeTestTags.overviewTab(tab.id))
-                            .tabOverviewPullDownGesture(
-                                enabled = visible && heroCompleted && !heroVisible &&
-                                    !pagerState.isScrollInProgress &&
-                                    dismissingTabId == null && movingTabId == null &&
-                                    exitHero == null && stackOverviewMotion == null &&
-                                    !profileSwitching && activeTabReorder == null &&
-                                    reorderAnimation == null && !heroReorderDropAnimating &&
-                                    tabActionsTabId == null && openStackFolderId == null &&
-                                    candyTrailTransition.currentState == null &&
-                                    candyTrailTransition.targetState == null,
-                                onClose = { currentOnClose() },
-                            )
-                    },
+                    cardModifier = { tab -> Modifier.testTag(SnoozeTestTags.overviewTab(tab.id)) },
                     titleOverlayTopOffset = (-12).dp,
                     modifier = Modifier
                         .weight(1f)
@@ -2078,7 +2121,7 @@ internal fun TabOverview(
                 rootWidthPx = rootWidthPx,
                 rootHeightPx = rootHeightPx,
                 targetCornerRadius = hero.startCornerRadius,
-                targetFraction = { 1f - exitHeroProgress.value },
+                targetFraction = { 1f - (exitDragProgress ?: exitHeroProgress.value) },
                 modifier = Modifier.zIndex(20f),
             ) {
                 val preview = hero.preview
@@ -2096,7 +2139,7 @@ internal fun TabOverview(
                         rootHeightPx = rootHeightPx,
                         previewTopInsetPx = hero.previewTopInsetPx,
                         bottomBarTopPx = bottomBarTopPx,
-                        targetFraction = { 1f - exitHeroProgress.value },
+                        targetFraction = { 1f - (exitDragProgress ?: exitHeroProgress.value) },
                     )
                 } else if (
                     heroTab != null &&
@@ -2114,7 +2157,7 @@ internal fun TabOverview(
                         rootHeightPx = rootHeightPx,
                         previewTopInsetPx = hero.previewTopInsetPx,
                         bottomBarTopPx = bottomBarTopPx,
-                        targetFraction = { 1f - exitHeroProgress.value },
+                        targetFraction = { 1f - (exitDragProgress ?: exitHeroProgress.value) },
                     )
                 } else if (heroTab?.url == BLANK_URL) {
                     FullscreenTabPreviewContent(

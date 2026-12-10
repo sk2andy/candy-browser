@@ -19,6 +19,11 @@ object TabOverviewHeroRules {
 
     fun canStart(hasTargetBounds: Boolean): Boolean = hasTargetBounds
 
+    fun swipeOpenProgress(distance: Float, distanceToOpen: Float): Float =
+        if (distanceToOpen > 0f) (distance / distanceToOpen).coerceIn(0f, 1f) else 0f
+
+    fun shouldFinishSwipeOpen(progress: Float): Boolean = progress >= 0.5f
+
     fun isHeroVisible(hasTargetBounds: Boolean, progress: Float): Boolean =
         hasTargetBounds && progress < COMPLETION_THRESHOLD
 

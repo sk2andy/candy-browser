@@ -65,6 +65,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalViewConfiguration
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -205,6 +206,9 @@ fun TabOverviewHeroPager(
     cardFrame: @Composable (BrowserTab, @Composable () -> Unit) -> Unit = { _, content -> content() },
     onCardClick: (BrowserTab) -> Boolean = { false },
     interactionsEnabled: Boolean = true,
+    onSwipeOpenProgress: ((BrowserTab, Rect, Float) -> Unit)? = null,
+    onSwipeOpenStopped: (() -> Unit)? = null,
+    canSwipeOpen: (BrowserTab) -> Boolean = { true },
 ) {
     val pagerFlingBehavior = PagerDefaults.flingBehavior(
         state = pagerState,
@@ -250,6 +254,8 @@ fun TabOverviewHeroPager(
         val cardGestureScope = rememberCoroutineScope()
         var dismissOffset by remember(tab.id) { mutableFloatStateOf(0f) }
         var rawDismissOffset by remember(tab.id) { mutableFloatStateOf(0f) }
+        var openOffset by remember(tab.id) { mutableFloatStateOf(0f) }
+        var openGestureActive by remember(tab.id) { mutableStateOf(false) }
         val breakFreeProgress = remember(tab.id) { Animatable(0f) }
         var breakFreeJob by remember(tab.id) { mutableStateOf<Job?>(null) }
         var dragActive by remember(tab.id) { mutableStateOf(false) }
@@ -261,11 +267,19 @@ fun TabOverviewHeroPager(
             onDispose { onCardBoundsDisposed(tab, cardBounds) }
         }
         val density = LocalDensity.current
+        val touchSlop = LocalViewConfiguration.current.touchSlop
         val dismissThreshold = with(density) {
             tabCardWidth.toPx() * TabDismissPhysics.CARD_DISMISS_THRESHOLD_FRACTION
         }
         val dragState = rememberDraggableState { delta ->
-            if (delta < 0f || rawDismissOffset < 0f) {
+            if (onSwipeOpenProgress != null && canSwipeOpen(tab) &&
+                (openGestureActive || (delta > 0f && rawDismissOffset == 0f))
+            ) {
+                if (!openGestureActive) openOffset = touchSlop
+                openGestureActive = true
+                openOffset = (openOffset + delta).coerceAtLeast(0f)
+                cardBounds?.let { onSwipeOpenProgress(tab, it, openOffset) }
+            } else if (canDelete(tab) && (delta < 0f || rawDismissOffset < 0f)) {
                 rawDismissOffset = (rawDismissOffset + delta).coerceAtMost(0f)
                 val rawDistance = -rawDismissOffset
                 val hasClearedResistance = TabDismissPhysics.hasClearedResistance(
@@ -372,10 +386,10 @@ fun TabOverviewHeroPager(
                         state = dragState,
                         orientation = Orientation.Vertical,
                         enabled = interactionsEnabled && heroCompleted && !heroVisible &&
-                            canDelete(tab) &&
+                            (canDelete(tab) || (onSwipeOpenProgress != null && canSwipeOpen(tab))) &&
                             dismissingTabId == null &&
                             movingTabId == null &&
-                            exitHeroTabId == null &&
+                            (exitHeroTabId == null || (dragActive && exitHeroTabId == tab.id)) &&
                             reorder.animationTabId == null &&
                             reorder.activeTabId == null &&
                             tabActionsTabId == null,
@@ -384,12 +398,21 @@ fun TabOverviewHeroPager(
                             breakFreeProgress.snapTo(0f)
                             haptics.stopRubberband()
                             rawDismissOffset = 0f
+                            openOffset = 0f
+                            openGestureActive = false
                             dragActive = true
                             resistanceCleared = false
                             rubberbandHapticActive = false
                             dismissHapticPlayed = false
                         },
                         onDragStopped = {
+                            if (openGestureActive) {
+                                onSwipeOpenStopped?.invoke()
+                                openOffset = 0f
+                                openGestureActive = false
+                                dragActive = false
+                                return@draggable
+                            }
                             haptics.stopRubberband()
                             rubberbandHapticActive = false
                             breakFreeJob?.cancel()
