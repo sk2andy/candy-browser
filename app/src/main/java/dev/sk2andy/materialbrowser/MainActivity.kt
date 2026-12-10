@@ -792,7 +792,13 @@ open class MainActivity : AppCompatActivity() {
                         onTabOverviewPortraitLockChanged = ::setTabOverviewPortraitLocked,
                         onOpenFavorites = {
                             favoritesLauncher.launch(
-                                FavoritesActivityContract.launchIntent(this@MainActivity),
+                                FavoritesActivityContract.launchIntent(
+                                    this@MainActivity,
+                                    browserController.activeProfileId.takeIf {
+                                        !browserController.selectedTab.isIncognito &&
+                                            browserController.mozillaSyncState.localProfileId == it
+                                    },
+                                ),
                             )
                         },
                         onOpenDownloads = {

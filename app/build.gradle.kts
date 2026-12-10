@@ -770,6 +770,7 @@ dependencies {
     implementation("org.mozilla.components:service-firefox-accounts:160.0")
     implementation("org.mozilla.components:browser-storage-sync:160.0")
     implementation("org.mozilla.components:support-appservices:160.0")
+    implementation("org.mozilla.appservices:syncmanager:160.0")
     implementation("org.mozilla.components:lib-fetch-httpurlconnection:160.0")
     implementation("org.mozilla.telemetry:glean:70.3.0")
     implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.8.1")

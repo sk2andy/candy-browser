@@ -52,6 +52,20 @@ Only the login session receives the account bridge; the SDK verifies OAuth state
 Mozilla account secrets use the SDK's Keystore-backed secure account storage. The native tabs cache
 is app-private `filesDir/tabs.sqlite`, not Candy's encrypted cache; it and Mozilla preferences/account
 state are excluded from Android backup and device transfer. Logout clears the native tabs cache.
+Android Favorites can open a separate **Firefox** collection from the linked regular profile.
+Bookmarks are off by default. Local opt-in does not toggle the Mozilla account's engine setting.
+The collection uses the native Places tree and keeps its stable identities independently of the
+100-entry, URL-deduplicated Candy Favorites. An explicit one-time copy of Candy Favorites leaves
+the originals intact and stores them under their own Mobile Bookmarks folder. Native roots are not
+editable, and deleting non-empty folders from Candy is not supported. The collection only opens
+HTTP(S) URLs in Candy. Unsupported remote entries are not rewritten on that account.
+
+Bookmark exchange is explicit with **Sync now**, and is requested when entering an opted-in
+collection or after an edit there. It requests only Mozilla's bookmarks engine and leaves existing
+tab sync untouched. Opting out waits for any in-flight call and retains the private local cache,
+but hides it and prevents further access or exchanges until that account and profile opt back in.
+Verify the actual two-way Firefox exchange on a disposable account before shipping.
+
 Periodic sync uses Mozilla's WorkManager integration. An uninitialized local tabs store does not
 upload an empty snapshot after process restart. Candy does not initialize Glean telemetry uploads.
 

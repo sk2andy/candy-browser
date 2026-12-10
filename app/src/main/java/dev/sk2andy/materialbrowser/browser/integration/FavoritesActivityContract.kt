@@ -8,7 +8,12 @@ import dev.sk2andy.materialbrowser.data.FavoriteEntry
 internal object FavoritesActivityContract {
     private const val EXTRA_URL = "favorite_url"
 
-    fun launchIntent(context: Context): Intent = Intent(context, FavoritesActivity::class.java)
+    private const val EXTRA_MOZILLA_PROFILE = "favorites_mozilla_profile"
+
+    fun launchIntent(context: Context, mozillaProfileId: String? = null): Intent =
+        Intent(context, FavoritesActivity::class.java).putExtra(EXTRA_MOZILLA_PROFILE, mozillaProfileId)
+
+    fun mozillaProfileIdFrom(intent: Intent?): String? = intent?.getStringExtra(EXTRA_MOZILLA_PROFILE)
 
     fun resultIntent(entry: FavoriteEntry): Intent = Intent().apply {
         putExtra(EXTRA_URL, entry.url)

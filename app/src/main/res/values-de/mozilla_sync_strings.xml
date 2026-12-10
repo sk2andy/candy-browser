@@ -18,4 +18,24 @@
     <string name="mozilla_sync_send_success">Tab gesendet. Das Gerät empfängt ihn, sobald es verbunden ist.</string>
     <string name="mozilla_sync_send_failed">Tab konnte nicht gesendet werden. Versuche es erneut.</string>
     <string name="mozilla_sync_no_tabs">Noch keine geteilten Tabs von diesem Gerät.</string>
+    <string name="mozilla_bookmark_open">Firefox</string>
+    <string name="mozilla_bookmark_title">Firefox-Lesezeichen</string>
+    <string name="mozilla_bookmark_toggle">Lesezeichen synchronisieren</string>
+    <string name="mozilla_bookmark_summary">Lesezeichen und Ordner werden mit deinem verbundenen Firefox-Konto abgeglichen. Deine Candy-Favoriten bleiben getrennt, bis du sie kopierst.</string>
+    <string name="mozilla_bookmark_sync">Jetzt synchronisieren</string>
+    <string name="mozilla_bookmark_copy">Candy-Favoriten kopieren</string>
+    <string name="mozilla_bookmark_copied_folder">Aus Candy</string>
+    <string name="mozilla_bookmark_synced">Lesezeichen synchronisiert</string>
+    <string name="mozilla_bookmark_declined">Lesezeichen sind in deinem Firefox-Konto deaktiviert</string>
+    <string name="mozilla_bookmark_failed">Lesezeichen konnten nicht aktualisiert werden</string>
+    <string name="mozilla_bookmark_add">Lesezeichen hinzufügen</string>
+    <string name="mozilla_bookmark_add_folder">Ordner hinzufügen</string>
+    <string name="mozilla_bookmark_move">Verschieben</string>
+    <string name="mozilla_bookmark_confirm_delete">Lesezeichen löschen?</string>
+    <string name="mozilla_bookmark_name">Titel</string>
+    <string name="mozilla_bookmark_url">Adresse</string>
+    <string name="mozilla_bookmark_empty">Keine Lesezeichen in diesem Ordner</string>
+    <string name="mozilla_bookmark_options">Lesezeichenaktionen</string>
+    <string name="mozilla_bookmark_edit">Bearbeiten</string>
+    <string name="mozilla_bookmark_copy_unchanged">Es wurde keine neue Kopie angelegt.</string>
 </resources>

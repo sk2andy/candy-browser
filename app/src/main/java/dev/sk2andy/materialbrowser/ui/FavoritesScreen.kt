@@ -105,6 +105,7 @@ internal fun FavoritesScreen(
     onFolderIconChange: (FavoriteFolder, FavoriteFolderIcon?) -> Unit = { _, _ -> },
     onUploadFolderIcon: (FavoriteFolder) -> Unit = {},
     onRefreshFavoriteIcon: (FavoriteEntry) -> Unit = {},
+    onOpenMozillaBookmarks: (() -> Unit)? = null,
 ) {
     val source = library ?: FavoriteLibrary(favorites)
     var query by rememberSaveable { mutableStateOf("") }
@@ -207,6 +208,11 @@ internal fun FavoritesScreen(
             TopAppBar(
                 title = { Text(currentFolder?.title ?: stringResource(R.string.favorites_title)) },
                 actions = {
+                    if (currentFolder == null && onOpenMozillaBookmarks != null) {
+                        TextButton(onClick = onOpenMozillaBookmarks) {
+                            Text(stringResource(R.string.mozilla_bookmark_open))
+                        }
+                    }
                     IconButton(onClick = { creatingFolder = true }, modifier = Modifier.testTag("favorites_create_folder")) {
                         Icon(Icons.Default.Add, contentDescription = stringResource(R.string.favorites_create_folder))
                     }

@@ -65,6 +65,17 @@ class MozillaSyncRepository private constructor(context: Context) {
     private var manager: FxaAccountManager? = null
     private var webChannel: MozillaAccountWebChannel? = null
     private var started = false
+    internal val bookmarks by lazy {
+        MozillaBookmarksRepository(this.context) {
+            val accountManager = manager ?: return@MozillaBookmarksRepository null
+            val binding = state
+            if (binding.status != MozillaSyncStatus.Connected) return@MozillaBookmarksRepository null
+            val profileId = binding.localProfileId ?: return@MozillaBookmarksRepository null
+            val account = accountManager.connectedAccount() ?: return@MozillaBookmarksRepository null
+            val uid = accountManager.accountProfile()?.uid ?: return@MozillaBookmarksRepository null
+            MozillaBookmarksRepository.Binding(account, uid, profileId, binding.deviceName)
+        }
+    }
     private val storageFailures = AtomicLong()
     private var tabsStorage = newTabsStorage()
 
@@ -145,6 +156,7 @@ class MozillaSyncRepository private constructor(context: Context) {
 
     suspend fun logout() {
         attempt(Unit) {
+            bookmarks.clearLocalOptIn()
             manager?.logout()
             withContext(Dispatchers.IO) {
                 TabsStore(File(context.filesDir, "tabs.sqlite").canonicalPath).use { store ->

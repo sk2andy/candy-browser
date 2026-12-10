@@ -10,9 +10,11 @@ import androidx.activity.ComponentActivity
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.lifecycleScope
 import dev.sk2andy.materialbrowser.browser.guest.GuestBubbleGate
@@ -28,6 +30,8 @@ import dev.sk2andy.materialbrowser.data.FavoriteFolderIconStore
 import dev.sk2andy.materialbrowser.data.FavoriteLibrary
 import dev.sk2andy.materialbrowser.data.FavoriteMutation
 import dev.sk2andy.materialbrowser.data.FavoriteUndoRules
+import dev.sk2andy.materialbrowser.data.sync.MozillaSyncRepository
+import dev.sk2andy.materialbrowser.ui.MozillaBookmarksScreen
 import dev.sk2andy.materialbrowser.ui.FavoritesScreen
 import dev.sk2andy.materialbrowser.ui.theme.CandyTheme
 import dev.sk2andy.materialbrowser.ui.theme.setCandyContent
@@ -130,6 +134,28 @@ class FavoritesActivity : ComponentActivity() {
             val appearanceDark = appearanceSettings.usesDarkColors(isSystemInDarkTheme())
             SideEffect { applyAppearanceSystemBars(appearanceDark) }
             CandyTheme(settings = appearanceSettings) {
+                val mozilla = remember { MozillaSyncRepository.getInstance(applicationContext) }
+                val requestedProfile = FavoritesActivityContract.mozillaProfileIdFrom(intent)
+                var mozillaState by remember { mutableStateOf(mozilla.currentState()) }
+                DisposableEffect(mozilla) {
+                    val observation = mozilla.observe { mozillaState = it }
+                    onDispose { observation.close() }
+                }
+                val mozillaAllowed = requestedProfile != null && mozillaState.localProfileId == requestedProfile &&
+                    mozillaState.status == dev.sk2andy.materialbrowser.sync.MozillaSyncStatus.Connected
+                var showMozilla by remember { mutableStateOf(false) }
+                if (mozillaAllowed && showMozilla) {
+                    MozillaBookmarksScreen(
+                        repository = mozilla.bookmarks,
+                        profileId = requireNotNull(requestedProfile),
+                        favoriteLibrary = favoriteLibrary,
+                        onOpen = { node ->
+                            node.url?.let { openFavorite(FavoriteEntry(it, node.title, 0, node.id)) }
+                        },
+                        onBack = { showMozilla = false },
+                    )
+                    return@CandyTheme
+                }
                 FavoritesScreen(
                     favorites = favoriteLibrary.favorites,
                     library = favoriteLibrary,
@@ -155,6 +181,7 @@ class FavoritesActivity : ComponentActivity() {
                         }
                     },
                     onRefreshFavoriteIcon = ::refreshFavoriteIcon,
+                    onOpenMozillaBookmarks = if (mozillaAllowed) ({ showMozilla = true }) else null,
                 )
             }
         }
