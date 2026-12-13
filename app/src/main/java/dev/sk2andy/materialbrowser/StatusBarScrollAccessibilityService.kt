@@ -378,5 +378,5 @@ internal object StatusBarScrollAccessibilityContract {
     const val EXTRA_PREVIEW_FINISHED = "preview_finished"
     const val EXTRA_APP_VISIBLE = "app_visible"
     const val STATUS_BAR_SCROLL_CONTROL_PERMISSION =
-        "dev.sk2andy.materialbrowser.permission.STATUS_BAR_SCROLL_CONTROL"
+        "${BuildConfig.APPLICATION_ID}.permission.STATUS_BAR_SCROLL_CONTROL"
 }

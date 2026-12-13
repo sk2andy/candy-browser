@@ -8,12 +8,6 @@ import org.json.JSONObject
 internal object SystemWebViewSafeAreaScript {
     const val BRIDGE_NAME = "CandySystemSafeArea"
 
-    // Evaluate in the main document only. Read one boolean, not URL, input or page content.
-    val requestsContentResize = """
-        /(?:^|[\s,;])interactive-widget\s*=\s*resizes-content(?=$|[\s,;])/i
-          .test(document.querySelector('meta[name="viewport" i]')?.content || "")
-    """.trimIndent()
-
     fun installScript(context: Context): String = buildString {
         appendLine(
             """

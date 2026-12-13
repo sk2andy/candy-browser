@@ -10,6 +10,9 @@
   const headerTagSet = new Set(headerTags);
   const inset = "max(var(--candy-safe-area-inset-top, 0px), env(safe-area-inset-top, 0px))";
   const pagePadding = "var(--page-y-padding, 0px)";
+  // Resolve the original header height on the app before the drawer overrides it.
+  const appStyle = `padding-top: calc(${pagePadding} + ${inset}) !important; ` +
+    `--candy-reddit-drawer-top: calc(var(--shreddit-header-height) + ${inset});`;
   const layers = new Map();
   const observers = new Map();
   const definitions = new Set();
@@ -31,11 +34,17 @@
   }
 
   function css(prefix) {
-    return headerTags.map((tag) =>
+    const headerCss = headerTags.map((tag) =>
       `${prefix}${tag} { top: ${inset} !important; }\n` +
       `${prefix}${tag}.relative { top: calc(0px - ${pagePadding}) !important; }\n` +
       `${prefix}${tag}[hidden-by-scroll] header { padding-top: ${inset} !important; }`,
     ).join("\n");
+    // The full-height search panel is centered inside a fixed shadow root.
+    // Inset its contents so its bottom edge still follows the keyboard.
+    return `${headerCss}\n` +
+      `${prefix}#reddit-search-dialog-content::part(panel) { padding-top: ${inset} !important; }\n` +
+      `${prefix}reddit-header-small { --shreddit-header-small-top: ${inset} !important; }\n` +
+      `${prefix}#left-nav-drawer { --shreddit-header-height: var(--candy-reddit-drawer-top) !important; }`;
   }
 
   function protect(root, text) {
@@ -98,7 +107,7 @@
       if (!style.isConnected) { style.remove(); layers.delete(root); }
     }
     const documentProtected = protect(document.documentElement,
-      `:root ${appTag} { padding-top: calc(${pagePadding} + ${inset}) !important; }\n` +
+      `:root ${appTag} { ${appStyle} }\n` +
       css(`:root ${appTag} `));
     const desired = new Set();
     const currentApps = new Set(Array.from(document.querySelectorAll(appTag)).slice(0, 2));
@@ -111,7 +120,7 @@
       observe(app.parentElement, desired);
       const scopes = [app];
       if (app.shadowRoot && protect(app.shadowRoot, `${css("")}\n` +
-          `:host { padding-top: calc(${pagePadding} + ${inset}) !important; }`)) {
+          `:host { ${appStyle} }`)) {
         scopes.push(app.shadowRoot);
         observe(app.shadowRoot, desired);
       }

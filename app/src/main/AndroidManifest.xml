@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
-    <uses-permission android:name="dev.sk2andy.materialbrowser.permission.STATUS_BAR_SCROLL_CONTROL" />
+    <uses-permission android:name="${applicationId}.permission.STATUS_BAR_SCROLL_CONTROL" />
     <permission
-        android:name="dev.sk2andy.materialbrowser.permission.STATUS_BAR_SCROLL_CONTROL"
+        android:name="${applicationId}.permission.STATUS_BAR_SCROLL_CONTROL"
         android:protectionLevel="signature" />
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />

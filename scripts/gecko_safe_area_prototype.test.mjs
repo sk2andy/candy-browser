@@ -88,7 +88,6 @@ function fixture({ density = 3, nativeTop = 96, envTop = nativeTop, simulateAnim
       return false;
     }
     get firstElementChild() { return this.children[0] || null; }
-    get lastElementChild() { return this.children.at(-1) || null; }
     get offsetParent() {
       if (this.computed.position === 'fixed') return null;
       for (let parent = this.parentElement; parent; parent = parent.parentElement) {
@@ -4426,143 +4425,158 @@ test('document-start cover policy seeds parser-created menus once at DOM readine
   assert.equal(f.drawer.eventListeners.get('transitionend').size, before);
 });
 
-function revealedShell({ safe = false, height = 800 } = {}) {
-  const f = fixture({ viewportContent: 'viewport-fit=cover,interactive-widget=resizes-content', inspectVisibleContent: true });
-  const shell = f.element('static', 'auto');
-  shell.computed.overflowY = 'hidden';
-  shell.setAttribute('hidden', '');
-  shell.computed.display = 'none';
-  const header = shell.append(f.element('static', 'auto', 'header'));
-  const button = header.append(f.element('static', 'auto', 'button'));
-  const main = shell.append(f.element('static', 'auto', 'main'));
-  main.append(f.element('static', 'auto')).computed.overflowY = 'auto';
-  const footer = shell.append(f.element('static', 'auto', 'form'));
-  const box = (y, h) => ({ top: y, bottom: y + h, height: h, left: 0, right: 800, width: 800 });
-  shell.rect = header.rect = button.rect = footer.rect = box(0, 0);
+test('route changes retain the live body and header offsets without a frame at zero', () => {
+  const f = fixture();
+  const header = f.element('sticky', '0px', 'header');
   f.start();
-  f.advance(4000);
-  f.context.document.hitElement = button;
-  shell.rect = box(0, height);
-  header.rect = box(0, 64);
-  button.rect = box(safe ? 40 : 10, 40);
-  footer.rect = box(height - 90, 90);
-  shell.computed.display = 'flex';
-  shell.removeAttribute('hidden');
-  f.dispatchMutations([{ type: 'attributes', target: shell, attributeName: 'hidden', oldValue: '' }]);
+  f.config.navigationGeneration++;
+  f.config.revision++;
+  f.context.__candyConfigureCssSafeArea();
+  assert.equal(f.computed(f.body).paddingTop, '32px');
+  assert.equal(f.computed(header).top, '32px');
   f.flush();
-  return f;
-}
-
-test('a late visible full-height shell with an unsafe header takes one native inset', () => {
-  const f = revealedShell();
-  assert.deepEqual(f.fallbacks, [[1, 1, null, true]]);
-  assert.deepEqual(revealedShell({ safe: true }).fallbacks, []);
-  assert.deepEqual(revealedShell({ height: 1100 }).fallbacks, []);
+  assert.equal(f.computed(header).top, '32px');
+  f.configure({ cssSafeAreaTopInsetPx: 0 });
+  assert.equal(f.computed(f.body).paddingTop, '0px');
+  assert.equal(f.computed(header).top, '0px');
 });
 
-function lateMenu({ role = 'menu', top = 4, padding = 0, position = 'fixed', popover = false, frames = false } = {}) {
-  const f = fixture({ viewportContent: 'viewport-fit=cover', simulateAnimationFrames: frames });
-  f.body.style.setProperty('padding-top', '100px');
+test('a document-start script before the root protects the parsed body by the first frame', () => {
+  const f = fixture({ simulateAnimationFrames: true, inspectVisibleContent: true });
+  const document = f.context.document;
+  const root = document.documentElement;
+  document.readyState = 'loading';
+  document.documentElement = null;
+  document.body = null;
   f.start();
-  f.frame(8);
-  f.flush();
-  f.advance(4000);
-  f.scrollTo(160);
-  const menu = f.element(position, top + 'px');
-  if (role) menu.setAttribute('role', role);
-  if (popover) menu.setAttribute('popover', 'auto');
-  menu.computed.paddingTop = padding + 'px';
-  const control = menu.append(f.element('static', 'auto', 'div'));
-  control.setAttribute('role', 'menuitem');
-  const box = (top, height) => ({ left: 8, right: 168, width: 160, top, height, bottom: top + height });
-  Object.defineProperty(menu, 'rect', { get() { return box(parseFloat(f.computed(menu).top), 120); } });
-  Object.defineProperty(control, 'rect', { get() { return box(menu.rect.top + padding, 40); } });
-  f.added(menu);
-  return { f, menu, control };
-}
-
-test('late compact menu on an otherwise safe cover page moves only the popup before the debounce', () => {
-  const { f, menu, control } = lateMenu({ frames: true });
-  assert.equal(control.rect.top, 4);
+  document.documentElement = root;
+  document.body = f.body;
   f.frame();
-  assert.equal(control.rect.top, 36);
-  assert.equal(f.computed(f.body).paddingTop, '100px');
-  assert.equal(f.diagnostics().active, false);
-  assert.deepEqual(f.fallbacks, []);
+  assert.equal(f.computed(f.body).paddingTop, '32px');
+  document.readyState = 'interactive';
+  f.event('DOMContentLoaded');
   f.flush();
-  const work = () => ({ ...f.reads, rules: f.ruleWrites(), writes: f.writes() });
-  const before = work();
-  for (let i = 0; i < 100; i++) {
-    f.event('scroll');
-    f.dispatchMutations([{ type: 'attributes', target: menu, attributeName: 'role', oldValue: 'menu' }]);
-    f.frame();
-  }
-  f.flush();
-  assert.deepEqual(work(), before);
-  f.configure({ enabled: false });
-  assert.equal(f.computed(menu).top, '4px');
+  assert.equal(f.computed(f.body).paddingTop, '32px');
 });
 
-test('compact menu protects native popover reopening and releases when hidden, safe or detached', () => {
-  const { f, menu, control } = lateMenu({ role: null, popover: true });
-  menu.computed.display = 'none';
-  f.flush();
-  assert.equal(control.rect.top, 4);
-  menu.computed.display = 'block';
-  f.event('beforetoggle', 'document', menu);
-  f.flush();
-  assert.equal(control.rect.top, 36);
-  menu.computed.display = 'none';
-  f.event('beforetoggle', 'document', menu);
-  f.flush();
-  assert.equal(control.rect.top, 4);
-  menu.computed.display = 'block';
-  f.event('beforetoggle', 'document', menu);
-  f.flush();
-  assert.equal(control.rect.top, 36);
-  f.removed(menu);
-  f.flush();
-  assert.equal(control.rect.top, 4);
-});
-
-test('compact menu respects existing insets, bottom anchors, ordinary flow and non-menu surfaces', () => {
-  for (const options of [{ top: 40 }, { padding: 40 }, { top: 680 }, { position: 'static' }, { role: null }]) {
-    const { f, menu } = lateMenu(options);
-    f.flush();
-    assert.equal(f.computed(menu).top, (options.top ?? 4) + 'px');
-    assert.deepEqual(f.fallbacks, []);
-  }
-});
-
-test('a late focused form protects its own search controls but not an enclosing app shell', () => {
-  for (const position of ['fixed', 'static']) {
-    const f = fixture({ viewportContent: 'viewport-fit=cover', simulateAnimationFrames: true });
-    f.body.style.setProperty('padding-top', '100px');
-    f.start();
-    f.frame(8);
-    f.flush();
-    f.advance(4000);
-    const outer = f.element('fixed', '0px');
-    const form = outer.append(f.element(position, '0px', 'form'));
-    const input = form.append(f.element('static', 'auto', 'input'));
-    const box = { left: 0, right: 800, width: 800, top: 0, height: 48, bottom: 48 };
-    outer.rect = form.rect = input.rect = box;
-    input.form = form;
-    f.context.document.activeElement = input;
-    f.event('focusin', 'document', input);
-    f.frame();
-    assert.equal(f.computed(form).top, position === 'fixed' ? '32px' : '0px');
-    assert.equal(f.computed(outer).top, '0px');
-  }
-});
-
-test('a viewport-height menu stays on the drawer path without moving its background', () => {
-  const f = sideDrawerFixture({ tag: 'div', cover: true, visible: true });
-  f.drawer.setAttribute('role', 'menu');
-  f.control.setAttribute('role', 'menuitem');
+test('parser insertions wait for the single initial DOM pass', () => {
+  const f = fixture({ inspectVisibleContent: true });
+  f.context.document.readyState = 'loading';
   f.start();
+  const article = f.element('static', 'auto', 'article');
+  for (let i = 0; i < 64; i++) article.append(f.context.document.createElement('p'));
+  f.added(article);
+  assert.equal(f.diagnostics().pendingJobCount, 0);
+  const control = topControl(f);
+  f.context.document.readyState = 'interactive';
+  f.event('DOMContentLoaded');
   f.flush();
-  assert.equal(f.computed(f.drawer).paddingTop, '32px');
-  assert.equal(f.computed(f.drawer).top, '0px');
+  assert.equal(f.computed(control).top, '32px');
+});
+
+test('native full-height dialog protects its absolute close button when opened late', () => {
+  const f = fixture();
+  const dialog = f.element('fixed', '0px', 'dialog');
+  Object.assign(dialog.computed, { display: 'none', bottom: '0px', boxSizing: 'border-box' });
+  dialog.rect = { top: 0, bottom: 0, left: 0, right: 0, height: 0, width: 0 };
+  const button = dialog.append(f.context.document.createElement('button'));
+  button.computed = { position: 'absolute', top: '12px' };
+  f.start();
+  f.advance(4000);
+  dialog.computed.display = 'block';
+  dialog.rect = { top: 0, left: 0, width: 800, height: 800, right: 800, bottom: 800 };
+  dialog.setAttribute('open', '');
+  f.mutate(dialog, 'open');
+  f.runReady();
+  assert.equal(f.computed(dialog).top, '32px');
+  assert.equal(f.computed(button).top, '12px');
+  dialog.removeAttribute('open');
+  dialog.computed.display = 'none';
+  dialog.rect.height = 0;
+  f.mutate(dialog, 'open');
+  f.flush();
+  assert.equal(f.computed(dialog).top, '0px');
+});
+
+test('sticky rows in a fixed dialog scroller keep their own offsets', () => {
+  const f = fixture();
+  const dialog = f.element('fixed', '0px');
+  dialog.role = 'dialog';
+  dialog.computed.bottom = '0px';
+  dialog.rect = { top: 0, left: 0, width: 800, height: 800, right: 800, bottom: 800 };
+  const scroller = dialog.append(f.context.document.createElement('div'));
+  scroller.computed.overflowY = 'auto';
+  const head = scroller.append(f.context.document.createElement('header'));
+  head.computed = { position: 'sticky', top: '0px' };
+  const row = scroller.append(f.context.document.createElement('div'));
+  row.id = 'subrow';
+  f.sheet([{ selector: '#subrow', declarations: { position: 'sticky', top: '96px' } }]);
+  f.start();
+  assert.equal(f.computed(dialog).top, '32px');
+  assert.equal(f.computed(head).top, '0px');
+  assert.equal(f.computed(row).top, '96px');
+  assert.deepEqual(f.fallbacks, []);
+});
+
+test('cover switching to author protection retains the root inset until Candy is disabled', () => {
+  const f = fixture({ viewportContent: 'viewport-fit=cover' });
+  const root = f.context.document.documentElement;
+  const header = f.element('fixed', '0px', 'header');
+  header.rect = { top: 0, bottom: 56, left: 0, right: 800, width: 800, height: 56 };
+  f.start();
+  assert.equal(f.diagnostics().active, true);
+  header.computed.top = '32px';
+  header.rect.top = 32;
+  f.configure({ navigationGeneration: 2 });
   assert.equal(f.diagnostics().active, false);
+  assert.equal(root.style.getPropertyValue('--candy-safe-area-inset-top'), '32px');
+  f.configure({ cssSafeAreaTopInsetPx: 120 });
+  assert.equal(root.style.getPropertyValue('--candy-safe-area-inset-top'), '40px');
+  f.configure({ enabled: false });
+  assert.equal(root.style.getPropertyValue('--candy-safe-area-inset-top'), '');
+});
+
+test('native overlap verification skips styles below the status bar', () => {
+  const f = fixture({ inspectVisibleContent: true });
+  for (let i = 0; i < 128; i++) {
+    const row = f.element('static', 'auto', 'p');
+    row.textContent = 'Article';
+    row.rect = { top: 80, bottom: 120, left: 0, right: 800, width: 800, height: 40 };
+  }
+  f.start();
+  assert.ok(f.reads.style < 150, 'Avoid a second computed-style pass over all rows');
+  assert.deepEqual(f.fallbacks, []);
+});
+
+test('one burst of viewport resizes performs one delayed document pass', () => {
+  const f = fixture();
+  for (let i = 0; i < 64; i++) f.element('static', 'auto', 'p');
+  f.start();
+  const before = f.reads.style;
+  for (let i = 0; i < 12; i++) {
+    f.context.innerHeight -= 20;
+    f.event('resize');
+    f.runReady();
+    f.advance(16);
+  }
+  assert.ok(f.reads.style - before < 64, 'Do not rescan the document during keyboard animation');
+  f.flush();
+  assert.ok(f.reads.style - before >= 64 && f.reads.style - before < 100);
+});
+
+test('each route recomputes reused fixed anchors and has room for replacement rows', () => {
+  const f = fixture();
+  f.config.maxInitialElements = 64;
+  const anchor = f.element('fixed', '1px');
+  f.start();
+  for (let route = 2; route <= 5; route++) {
+    anchor.computed.top = `${route * 10}px`;
+    const rows = Array.from({ length: 24 }, () => f.element('sticky', '5px'));
+    f.configure({ navigationGeneration: route });
+    assert.equal(f.computed(anchor).top, `${route * 10 + 32}px`);
+    for (const row of rows) {
+      assert.equal(f.computed(row).top, '37px');
+      f.removed(row);
+    }
+  }
 });

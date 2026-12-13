@@ -94,6 +94,22 @@ test('preseeds document CSS and scopes open app/header roots independently', () 
   assert.equal(f.helper.flowProtected(), true);
 });
 
+test('mobile search and drawer use one inset before opening in light or shadow DOM', () => {
+  const f = fixture();
+  const app = f.app(true);
+  f.helper.configure(true);
+  const inset = 'max(var(--candy-safe-area-inset-top, 0px), env(safe-area-inset-top, 0px))';
+  for (const root of [f.root, app.scope]) {
+    const css = root.querySelector('style').textContent;
+    assert.ok(css.includes('#reddit-search-dialog-content::part(panel) { padding-top: ' + inset + ' !important; }'));
+    assert.ok(css.includes('reddit-header-small { --shreddit-header-small-top: ' + inset + ' !important; }'));
+    assert.ok(css.includes('--candy-reddit-drawer-top: calc(var(--shreddit-header-height) + ' + inset + ')'));
+    assert.ok(css.includes('#left-nav-drawer { --shreddit-header-height: var(--candy-reddit-drawer-top) !important; }'));
+    assert.doesNotMatch(css, /#reddit-search-dialog-content::part\(base\)|100(?:d)?vh/);
+  }
+  assert.equal(f.timers.size, 0);
+});
+
 test('owns only app headers and repeated synchronization retains style identity', () => {
   const f = fixture(); const light = f.app(); const shadow = f.app(true);
   const large = light.host.appendChild(new f.Node('reddit-header-large'));

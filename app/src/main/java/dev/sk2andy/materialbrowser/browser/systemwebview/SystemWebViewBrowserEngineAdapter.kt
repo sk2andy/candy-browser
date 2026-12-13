@@ -1398,7 +1398,6 @@ private class SystemWebViewBrowserEngineSession(
             }
             navigationInProgress = true
             pageLoadGeneration++
-            host.setContentResizeRequested(false)
             customFullscreenRevision++
             customFullscreenScrollPosition = null
             blobDownloadTransfer.cancelAll()
@@ -1419,12 +1418,6 @@ private class SystemWebViewBrowserEngineSession(
                 publishHistoryState(view, visibleCommitUrl = url)
             }
             documentPresentedListener?.invoke(url)
-            val generation = pageLoadGeneration
-            view.evaluateJavascript(SystemWebViewSafeAreaScript.requestsContentResize) { result ->
-                if (!closed && !lastLoadFailed && generation == pageLoadGeneration && url == view.url) {
-                    host.setContentResizeRequested(result == "true")
-                }
-            }
             if (privacySignalScriptHandler == null) {
                 view.evaluateJavascript(
                     PrivacySignalDocumentScript.installScript(privacySignalSettings()),
@@ -2408,9 +2401,6 @@ private class SystemWebViewHost(
     private var policyRevision = 0L
     @Volatile
     private var safeAreaConfiguration = SystemWebViewSafeAreaScript.configuration(privacyPolicy, 0, 0)
-    private var contentResizeRequested = false
-    private var ownsKeyboardInset = false
-    private var visibleKeyboardLayout: Pair<GeckoViewInsetLayout, WindowInsetsCompat>? = null
     private var currentLayout = GeckoViewInsetLayout(
         margins = GeckoViewInsets.Zero,
         rendererSafeAreaOverride = GeckoViewInsets.Zero,
@@ -2441,13 +2431,6 @@ private class SystemWebViewHost(
 
     fun contentScrollRangePx(): Int = computeVerticalScrollRange()
 
-    fun setContentResizeRequested(requested: Boolean) {
-        if (requested == contentResizeRequested) return
-        contentResizeRequested = requested
-        // Navigation may have committed while the page keyboard was still open.
-        visibleKeyboardLayout?.let { (layout, insets) -> updateInsets(layout, insets) }
-    }
-
     // Clamp before Android calls either a provider listener or WebView.onApplyWindowInsets.
     override fun dispatchApplyWindowInsets(insets: WindowInsets): WindowInsets =
         super.dispatchApplyWindowInsets(rendererWindowInsets(insets))
@@ -2464,7 +2447,7 @@ private class SystemWebViewHost(
             GeckoViewInsets.Zero
         }
         return WindowInsetsCompat.toWindowInsetsCompat(insets, this)
-            .withSafeAreaOverride(override, consumeKeyboard = ownsKeyboardInset)
+            .withSafeAreaOverride(override)
             .toWindowInsets()
             ?: insets
     }
@@ -2502,7 +2485,7 @@ private class SystemWebViewHost(
                 previousState = currentLayout.topInsetTransitionState,
                 nextState = layout.topInsetTransitionState,
             )
-        val providerLayout = if (supportsNativeCssSafeArea) {
+        currentLayout = if (supportsNativeCssSafeArea) {
             layout
         } else {
             val cutout = windowInsets.getInsets(WindowInsetsCompat.Type.displayCutout())
@@ -2516,19 +2499,11 @@ private class SystemWebViewHost(
                 ),
             )
         }
-        val ime = WindowInsetsCompat.Type.ime()
-        val keyboardBottomPx = if (windowInsets.isVisible(ime)) windowInsets.getInsets(ime).bottom else 0
-        visibleKeyboardLayout = if (keyboardBottomPx > 0) layout to windowInsets else null
-        val keyboardLayout = if (contentResizeRequested) {
-            SystemWebViewSafeAreaRules.requestedKeyboardLayout(providerLayout, keyboardBottomPx)
-        } else {
-            null
-        }
-        currentLayout = keyboardLayout ?: providerLayout
-        ownsKeyboardInset = keyboardLayout != null
         applyCurrentLayout(animateTopInsetChange)
-        // dispatchApplyWindowInsets clamps both framework and explicit deliveries.
-        ViewCompat.dispatchApplyWindowInsets(this, windowInsets)
+        val rendererInsets = layout.rendererSafeAreaOverride
+            ?.let(windowInsets::withSafeAreaOverride)
+            ?: windowInsets
+        ViewCompat.dispatchApplyWindowInsets(this, rendererInsets)
         refreshSafeAreaConfiguration()
     }
 
@@ -2563,13 +2538,8 @@ private class SystemWebViewHost(
 
 private fun WindowInsetsCompat.withSafeAreaOverride(
     override: GeckoViewInsets,
-    consumeKeyboard: Boolean,
 ): WindowInsetsCompat {
     val builder = WindowInsetsCompat.Builder(this)
-    if (consumeKeyboard) {
-        builder.setInsets(WindowInsetsCompat.Type.ime(), Insets.NONE)
-        builder.setVisible(WindowInsetsCompat.Type.ime(), false)
-    }
     // WebView also reads the platform cutout object; changing its type insets alone leaves env()
     // active on an edge that Candy has already moved into a native margin.
     toWindowInsets()?.displayCutout?.let { cutout ->

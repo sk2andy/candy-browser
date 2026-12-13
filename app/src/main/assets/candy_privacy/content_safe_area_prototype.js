@@ -55,6 +55,7 @@
   let coverNeedsProtection = false;
   let initialContentCheckUntil = performance.now() + 3000;
   let initialContentTimer = 0;
+  let resizeTimer = 0;
   let fallbackCheckPending = false;
   let fallbackCheckDue = 0;
   let retryInitialCorrections = false;
@@ -119,8 +120,8 @@
   const viewportOverlayContents = new WeakMap();
   const topBannerHeaders = new Set();
   const topBannerOwners = new Map();
-  let popupFramePending = false;
   const sideDrawers = new Map();
+  let panelCheckPending = false;
   const dirtySideDrawers = new Set();
   let sideDrawerCheckDue = 0;
   let sideDrawerDiscoverySeeded = false;
@@ -204,7 +205,8 @@
 
   function discoverStyleSheets(node) {
     if (node?.nodeType !== 1) return;
-    watchStyleSheet(node);
+    if (node.localName === "link") watchStyleSheet(node);
+    if (!node.firstElementChild) return;
     for (const link of node.querySelectorAll?.('link[rel~="stylesheet"]') || []) watchStyleSheet(link);
   }
 
@@ -229,11 +231,17 @@
     schedule();
   }
 
-  function visibleNearTop(element, style, safeTop) {
-    if (style.display === "none" || style.visibility === "hidden" || style.visibility === "collapse" ||
-        Number.parseFloat(style.opacity) <= 0.01) return false;
-    const rect = element.getBoundingClientRect();
+  function intersectsTop(rect, safeTop) {
     return rect.width > 1 && rect.height > 1 && rect.top < safeTop - 0.5 && rect.bottom > 1;
+  }
+
+  function visible(style) {
+    return style.display !== "none" && style.visibility !== "hidden" && style.visibility !== "collapse" &&
+      !(Number.parseFloat(style.opacity) <= 0.01);
+  }
+
+  function visibleNearTop(element, style, safeTop) {
+    return visible(style) && intersectsTop(element.getBoundingClientRect(), safeTop);
   }
 
   function isTopControl(element) {
@@ -281,24 +289,22 @@
     return false;
   }
 
-  function waitingForCoverInsets() {
-    return configuration.cover && globalThis.requestAnimationFrame && coverEnvRecheckedInset !== inset &&
-      (!coverEnvProbe || (pixels(getComputedStyle(coverEnvProbe).paddingTop) || 0) < inset - 0.5);
-  }
-
   function requestFallbackForUnsafeContent() {
     if (!configuration?.safeAreaEnabled || nativeFallbackRequested || !document.body ||
         document.readyState === "loading" || safeAreaMeasurementsMustWait() ||
         typeof document.createRange !== "function" || typeof document.elementFromPoint !== "function") return false;
-    if (waitingForCoverInsets()) return false;
+    if (configuration.cover && globalThis.requestAnimationFrame && coverEnvRecheckedInset !== inset &&
+        (!coverEnvProbe || (pixels(getComputedStyle(coverEnvProbe).paddingTop) || 0) < inset - 0.5)) return false;
     const unsafe = (() => {
       const range = document.createRange();
       const scrolled = Math.abs(globalThis.scrollY || 0) > 1;
       for (let element = document.body.firstElementChild, visited = 0;
           element && visited < configuration.maxInitialElements;
           element = nextElement(element, document.body), visited++) {
-        const style = getComputedStyle(element);
-        if (!visibleNearTop(element, style, inset)) continue;
+        const control = isTopControl(element);
+        if (!control && !element.firstChild) continue;
+        const rect = element.getBoundingClientRect();
+        if (!intersectsTop(rect, inset) || !visible(getComputedStyle(element))) continue;
         if (scrolled) {
           let fixed = false;
           for (let parent = element, depth = 0; parent && parent !== document.body && depth < 16;
@@ -307,7 +313,7 @@
           }
           if (!fixed) continue;
         }
-        if (isTopControl(element) && hitsStatusBar(element.getBoundingClientRect(), element)) return element;
+        if (control && hitsStatusBar(rect, element)) return element;
         for (let child = element.firstChild, checked = 0; child && checked < 8;
             child = child.nextSibling, checked++) {
           if (child.nodeType !== 3 || !child.textContent?.slice(0, 128).trim()) continue;
@@ -345,11 +351,16 @@
       rect.left <= 2 && rect.top <= 2 && rect.right >= width - 2 && rect.bottom >= height - 2;
   }
 
+  function isDialog(element) {
+    return element?.localName === "dialog" || element?.getAttribute?.("role") === "dialog" ||
+      element?.getAttribute?.("aria-modal") === "true";
+  }
+
   function isViewportModalSurface(element, style, top, bottom, safeTop = inset) {
     if (!isViewportFixedOverlay(element, style, top, bottom)) return false;
     const firstChild = element.firstElementChild;
     if (firstChild && firstChild.getBoundingClientRect().top >= safeTop - 0.5) return false;
-    if (element.getAttribute("role") === "dialog" || element.getAttribute("aria-modal") === "true") return true;
+    if (isDialog(element)) return true;
     const identity = `${element.id || ""} ${element.className || ""}`;
     if (/(?:backdrop|scrim|dimmer|shade|veil|overlay)/i.test(identity)) return false;
     if (/(?:modal|dialog|interstitial)/i.test(identity)) return true;
@@ -616,49 +627,14 @@
     return true;
   }
 
-  function isFramedApp(element) {
-    // A view change in a single document can reveal a previously hidden shell.
-    // Only inspect its direct edges here; defer all geometry to the existing worker.
-    if (!element || !isTopBannerHeader(element.firstElementChild)) return false;
-    const tail = element.lastElementChild;
-    return tail?.localName === "form" || tail?.localName === "footer";
-  }
-
-  function framedAppNeedsNativeInset(element, rect) {
-    if (!isFramedApp(element) || waitingForCoverInsets() || Math.abs(globalThis.scrollY || 0) > 1 ||
-        document.fullscreenElement || rect.top < -1 || rect.top > inset + 2) return false;
-    // A full-height shell with an internal scroller must fit both its header and
-    // composer in the *same* viewport. Body padding would create root scrolling.
-    let scrollable = false;
-    for (let child = element.firstElementChild, checked = 0;
-        child && checked < 8; child = child.nextElementSibling, checked++) {
-      if (["auto", "scroll"].includes(getComputedStyle(child).overflowY) ||
-          (child.firstElementChild && ["auto", "scroll"].includes(getComputedStyle(child.firstElementChild).overflowY))) {
-        scrollable = true;
-        break;
-      }
-    }
-    if (!scrollable) return false;
-    if (rect.bottom > globalThis.innerHeight + 1 &&
-        rules.get(document.body)?.rule.style.getPropertyValue("padding-top")) return true;
-    const header = element.firstElementChild;
-    for (let control = header.firstElementChild, inspected = 0;
-        control && inspected < 16; control = nextElement(control, header), inspected++) {
-      if (isTopControl(control) && visibleNearTop(control, getComputedStyle(control), inset) &&
-          typeof document.elementFromPoint === "function" && hitsStatusBar(control.getBoundingClientRect(), control)) return true;
-    }
-    return false;
-  }
-
   function requestNativeFallbackForClippedApp(element, style) {
-    if (nativeFallbackRequested || !configuration?.safeAreaEnabled ||
+    if (nativeFallbackRequested || !configuration?.active || configuration.cover ||
         !["static", "relative"].includes(style.position) ||
         !["hidden", "clip"].includes(style.overflowY)) return false;
     const rect = element.getBoundingClientRect();
     const height = globalThis.innerHeight;
-    if (Math.abs(rect.height - height) > 2 || rect.width < globalThis.innerWidth - 2) return false;
-    if (framedAppNeedsNativeInset(element, rect)) return requestNativeTopFallback(element, style);
-    if (!configuration.active || configuration.cover || Math.abs(rect.top - inset) > 2 || rect.bottom <= height + 1) return false;
+    if (Math.abs(rect.top - inset) > 2 || Math.abs(rect.height - height) > 2 ||
+        rect.width < globalThis.innerWidth - 2 || rect.bottom <= height + 1) return false;
     // A viewport-height app cannot absorb body padding when its root clips the footer.
     let clipped = false;
     let parent = element.parentElement;
@@ -929,6 +905,7 @@
 
   function recheckNegativeTopMutations(records) {
     if (configuration.addInsetToNegativeTop || !configuration.active) return;
+    if (!selectorMatcher && !knownTopMatcher && !topCandidates.size && !negativeTopElements.size) return;
     const changed = new Set();
     for (const record of records.slice(0, 64)) {
       if (record.type === "childList") {
@@ -1096,6 +1073,13 @@
       rect.height <= globalThis.innerHeight * 0.5;
   }
 
+  function excludeHeaderSelector(header) {
+    if (configuration.cover || headerTopSelectorOverrides.has(header)) return;
+    const entry = { attribute: headerTopMarker, id: "true", original: header.getAttribute(headerTopMarker) };
+    headerTopSelectorOverrides.set(header, entry);
+    header.setAttribute(entry.attribute, entry.id);
+  }
+
   function refreshHeaderTops() {
     const headers = Array.from(dirtyHeaderTops).slice(0, Math.min(maxHeaderTopCandidates, configuration.maxElementsPerBatch));
     for (const header of headers) dirtyHeaderTops.delete(header);
@@ -1114,11 +1098,7 @@
     for (const [header, style] of samples) {
       if (globalThis.CandyRedditSafeArea?.owns(header)) continue;
       if (style.position === "fixed" && hasTopTransition(style)) queueHeaderFallbackCheck(header, style);
-      if (!configuration.cover && !headerTopSelectorOverrides.has(header)) {
-        const entry = { attribute: headerTopMarker, id: "true", original: header.getAttribute(headerTopMarker) };
-        headerTopSelectorOverrides.set(header, entry);
-        header.setAttribute(entry.attribute, entry.id);
-      }
+      excludeHeaderSelector(header);
       const needsNativeInset = stickyTopFeedbackNeedsNativeInset(header, style);
       classify(header, style, true);
       if (needsNativeInset) {
@@ -1137,7 +1117,8 @@
     const entry = rules.get(element);
     if (!entry) return;
     if (entry.rule.style.getPropertyValue("top")) entry.rule.style.removeProperty("top");
-    if (!entry.rule.style.getPropertyValue("padding-top")) releaseRule(element);
+    if (!entry.rule.style.getPropertyValue("padding-top") &&
+        !entry.rule.style.getPropertyValue("max-height")) releaseRule(element);
   }
 
   function startSelectorScan() {
@@ -1587,39 +1568,9 @@
     viewportOverlayCandidates.push(element);
   }
 
-  function isPopupSurface(element) {
-    return element?.hasAttribute?.("popover") || element?.localName === "menu" ||
-      ["menu", "menubar", "listbox", "search"].includes(element?.getAttribute?.("role")) ||
-      (element?.localName === "form" && document.activeElement?.localName === "input" &&
-        document.activeElement.form === element);
-  }
-
   function isTopBannerHeader(element) {
     return element?.localName === "header" || element?.localName === "nav" ||
-      ["banner", "navigation"].includes(element?.getAttribute?.("role")) || isPopupSurface(element);
-  }
-
-  function schedulePopupFrame() {
-    if (popupFramePending || nativeFallbackRequested || !configuration?.safeAreaEnabled) return;
-    if (!globalThis.requestAnimationFrame) { schedule(); return; }
-    popupFramePending = true;
-    globalThis.requestAnimationFrame(() => {
-      popupFramePending = false;
-      if (nativeFallbackRequested || !configuration?.safeAreaEnabled || safeAreaMeasurementsMustWait()) return;
-      // Do not wait for the general subtree debounce to position an opening menu.
-      // No new scan: drain only pending popup identities from the bounded overlay queue.
-      const start = performance.now();
-      for (const element of viewportOverlayCandidates.slice()) {
-        if (performance.now() - start >= configuration.maxBatchDurationMillis) break;
-        if (!topBannerHeaders.has(element) || !isPopupSurface(element) || !element.isConnected) continue;
-        protectTopBanner(element);
-        // Keep geometry that needs the drawer/modal path in the general queue.
-        if (topBannerOwners.has(element)) {
-          const index = viewportOverlayCandidates.indexOf(element);
-          if (index >= 0) viewportOverlayCandidates.splice(index, 1);
-        }
-      }
-    });
+      ["banner", "navigation"].includes(element?.getAttribute?.("role"));
   }
 
   function rememberTopBannerHeader(element) {
@@ -1633,7 +1584,6 @@
       releaseTopBanner(oldest);
     }
     queueViewportOverlayCandidate(element);
-    if (isPopupSurface(element)) schedulePopupFrame();
   }
 
   function releaseTopBanner(header) {
@@ -1649,9 +1599,7 @@
   }
 
   function protectTopBanner(header) {
-    const popup = isPopupSurface(header);
-    if (!(popup ? configuration?.safeAreaEnabled : configuration?.active) ||
-        !header.isConnected || inset <= 0 || document.fullscreenElement) {
+    if (!configuration?.active || !header.isConnected || inset <= 0 || document.fullscreenElement) {
       releaseTopBanner(header);
       return;
     }
@@ -1659,8 +1607,8 @@
       let control = header.firstElementChild;
       let unsafeControl = false;
       for (let inspected = 0; control && inspected < 32; inspected++, control = nextElement(control, header)) {
-        if (!isTopControl(control) &&
-            !(popup && ["menuitem", "menuitemcheckbox", "menuitemradio", "option"].includes(control.getAttribute("role")))) continue;
+        if (control.localName !== "button" && control.getAttribute("role") !== "button" &&
+            !(control.localName === "a" && control.hasAttribute("href"))) continue;
         const controlStyle = getComputedStyle(control);
         if (controlStyle.pointerEvents !== "none" && visibleNearTop(control, controlStyle, inset)) {
           unsafeControl = true;
@@ -1673,17 +1621,11 @@
       for (let element = header, depth = 0; element && element !== document.body && depth < 8;
           element = element.parentElement, depth++) {
         const style = getComputedStyle(element);
-        if (style.position !== "fixed" && !(popup && style.position === "absolute" &&
-            Math.abs(globalThis.scrollY || 0) <= 1 && element.offsetParent === document.body)) {
-          // A focused inline form is not a request to reposition its entire host.
-          if (popup && header.localName === "form") return null;
-          continue;
-        }
+        if (style.position !== "fixed") continue;
         const top = pixels(style.top);
         const rect = element.getBoundingClientRect();
         if (top === null || top < 0 || top >= inset - 0.5 ||
-            (!popup && rect.width < width * 0.5) || rect.height <= 1 ||
-            (popup ? rect.bottom + inset > height || rect.right <= 1 || rect.left >= width - 1 : rect.height > height * 0.5) ||
+            rect.width < width * 0.5 || rect.height <= 1 || rect.height > height * 0.5 ||
             !visibleNearTop(element, style, inset)) return null;
         return { element, top };
       }
@@ -1721,8 +1663,7 @@
     const pending = [document.body];
     for (let inspected = 0; pending.length && inspected < 64; inspected++) {
       const element = pending.shift();
-      if (isPopupSurface(element)) rememberTopBannerHeader(element);
-      else if (isSideDrawer(element) || isFramedApp(element)) queueViewportOverlayCandidate(element);
+      if (isSideDrawer(element)) queueViewportOverlayCandidate(element);
       for (const child of Array.from(element.children || []).slice(0, 16)) {
         if (pending.length < 64) pending.push(child);
       }
@@ -1731,7 +1672,7 @@
 
   function isSideDrawer(element) {
     return element?.localName === "aside" || element?.localName === "nav" ||
-      ["navigation", "menu"].includes(element?.getAttribute?.("role")) || isExpandedSidebar(element);
+      element?.getAttribute?.("role") === "navigation" || isExpandedSidebar(element);
   }
 
   function isExpandedSidebar(element) {
@@ -1748,20 +1689,21 @@
     dirtySideDrawers.delete(element);
   }
 
-  function protectSideDrawer(element) {
+  function protectSideDrawer(element, hit = null) {
     const previous = sideDrawers.get(element);
+    const inferred = !!hit || previous?.inferred;
     const protection = withAuthorTopStyles(() => {
       if (document.fullscreenElement?.contains(element)) return null;
       const style = getComputedStyle(element);
       const top = pixels(style.top);
       const bottom = pixels(style.bottom);
       const height = globalThis.innerHeight;
-      if (!isSideDrawer(element) || style.position !== "fixed" || top === null ||
+      if ((!inferred && !isSideDrawer(element)) || style.position !== "fixed" || top === null ||
           top < 0 || top >= inset || bottom === null || bottom > 1) return null;
       const rect = element.getBoundingClientRect();
       if (rect.height < height * 0.75 && style.display !== "none") return null;
       if (!previous && sideDrawers.size < 8) {
-        const state = { pendingTransition: true, protected: false, settled: (event) => {
+        const state = { inferred, pendingTransition: true, protected: false, settled: (event) => {
           if (event.target !== element || !state.pendingTransition ||
               !["left", "right", "transform", "translate", "visibility", "opacity"].includes(event.propertyName)) return;
           state.pendingTransition = false;
@@ -1773,14 +1715,14 @@
       }
       if (!sideDrawers.has(element) || style.boxSizing !== "border-box" ||
           !visibleNearTop(element, style, inset) || rect.right <= 1 || rect.left >= globalThis.innerWidth - 1 ||
-          rect.width >= globalThis.innerWidth - 2 ||
+          (!inferred && rect.width >= globalThis.innerWidth - 2) ||
           (rect.left > 2 && rect.right < globalThis.innerWidth - 2)) return null;
       const padding = pixels(style.paddingTop);
       if (padding === null || rect.top + padding >= inset - 0.5) return null;
       // Inspect a bounded menu subtree; hidden skeleton links must not mask live controls.
-      for (let control = element.firstElementChild, inspected = 0;
-          control && inspected < 64; control = nextElement(control, element), inspected++) {
-        if (!["a", "button", "input", "select"].includes(control.localName) &&
+      for (let control = hit || element.shadowRoot?.activeElement || element.firstElementChild, inspected = 0;
+          control && inspected < 64; control = hit ? null : nextElement(control, element), inspected++) {
+        if (!["a", "button", "input", "textarea", "select"].includes(control.localName) &&
             !["button", "link", "menuitem"].includes(control.getAttribute("role"))) continue;
         const controlStyle = getComputedStyle(control);
         if (!visibleNearTop(control, controlStyle, inset)) continue;
@@ -1788,7 +1730,7 @@
         if (controlRect.right <= Math.max(0, rect.left) ||
             controlRect.left >= Math.min(globalThis.innerWidth, rect.right)) continue;
         let parent = control;
-        for (let depth = 0; parent !== element && parent && depth < 8; depth++, parent = parent.parentElement) {
+        for (let depth = 0; parent !== element && parent && depth < 8; depth++, parent = composedParent(parent)) {
           const position = parent === control ? controlStyle.position : getComputedStyle(parent).position;
           if (position === "absolute" || position === "fixed") break;
         }
@@ -1846,8 +1788,7 @@
   }
 
   function hasViewportOverlayHint(element) {
-    return isSideDrawer(element) || isFramedApp(element) || element?.getAttribute?.("role") === "dialog" ||
-      element?.getAttribute?.("aria-modal") === "true" ||
+    return isSideDrawer(element) || isDialog(element) ||
       /(?:modal|dialog|interstitial)/i.test(`${element?.id || ""} ${element?.className || ""}`);
   }
 
@@ -1856,23 +1797,33 @@
     let remaining = 16;
     for (const record of records.slice(-32).reverse()) {
       if (remaining <= 0) break;
-      if (record.type === "attributes" && ["style", "class", "hidden", "role", "aria-modal", "aria-hidden"].includes(record.attributeName)) {
+      if ((record.attributeName === "open" || record.attributeName === "aria-hidden") && isDialog(record.target)) {
+        const dialog = record.target;
+        remaining--;
+        if (dialog.getAttribute("aria-hidden") === "true" ||
+            (dialog.localName === "dialog" && !dialog.hasAttribute("open"))) {
+          knownViewportOverlays.delete(dialog);
+          releaseViewportOverlayRules(dialog);
+        } else if (safeAreaMeasurementsMustWait()) queueViewportOverlayCandidate(dialog, true);
+        else classify(dialog);
+        continue;
+      }
+      if (record.type === "attributes" && ["style", "class", "hidden", "role", "aria-modal"].includes(record.attributeName)) {
         const target = record.target;
         remaining--;
-        if (record.oldValue === target.getAttribute(record.attributeName)) continue;
-        if (isPopupSurface(target)) rememberTopBannerHeader(target);
         for (const header of topBannerHeaders) {
           if (target === header || header.contains(target) ||
               (target !== document.body && target !== document.documentElement && target?.contains?.(header))) {
             queueViewportOverlayCandidate(header);
-            if (isPopupSurface(header)) schedulePopupFrame();
           }
         }
         const known = knownViewportOverlays.has(target) ? target :
           (knownViewportOverlays.has(target.parentElement) ? target.parentElement : null);
         if (known) {
-          if (sideDrawers.has(known)) queueSideDrawerCheck(known);
-          else queueViewportOverlayCandidate(known, true);
+          if (record.oldValue !== target.getAttribute(record.attributeName)) {
+            if (sideDrawers.has(known)) queueSideDrawerCheck(known);
+            else queueViewportOverlayCandidate(known, true);
+          }
         } else if (["role", "aria-modal"].includes(record.attributeName) &&
             hasViewportOverlayHint(target.parentElement)) {
           queueViewportOverlayCandidate(target.parentElement);
@@ -1887,7 +1838,6 @@
             (record.target !== document.body && record.target !== document.documentElement &&
               record.target?.contains?.(header))) {
           queueViewportOverlayCandidate(header);
-          if (isPopupSurface(header)) schedulePopupFrame();
         }
       }
       if (isTopBannerHeader(record.target)) rememberTopBannerHeader(record.target);
@@ -2025,6 +1975,18 @@
     return rect.width >= viewportWidth * 0.5 && rect.height > 1 && rect.height <= viewportHeight * 0.5;
   }
 
+  function sticksInsideDialog(element) {
+    // A row sticks to its own scrollport. Only the outer panel needs the status-bar offset.
+    let scrollable = false;
+    for (let parent = element.parentElement, depth = 0; parent && parent !== document.body && depth < 8;
+        parent = parent.parentElement, depth++) {
+      const style = getComputedStyle(parent);
+      scrollable ||= ["auto", "scroll"].includes(style.overflowY);
+      if (style.position === "fixed") return scrollable && isDialog(parent);
+    }
+    return false;
+  }
+
   function classify(element, style, refreshTop = false) {
     // Gecko presents container fullscreen as a fixed box. It is not a page header:
     // retaining its top inset after it becomes inline clips video in its parent.
@@ -2032,13 +1994,42 @@
       releaseElementTop(element);
       return;
     }
+    if (element.localName === "dialog") {
+      // showModal() centers an oversized box even with a top offset. Fit both edges together.
+      if (element.hasAttribute("open") && withAuthorTopStyles(() =>
+          isViewportModalSurface(element, getComputedStyle(element)))) {
+        applyRule(element, "top", `${inset}px`);
+        applyRule(element, "max-height", "calc(100% - var(--candy-safe-area-inset-top))");
+      } else releaseRule(element);
+      return;
+    }
     const topHeaderChecked = style !== undefined;
     if (topHeaderChecked && style.position !== "fixed") fixedHeaderCandidates.delete(element);
     if (!refreshTop && topHeaderChecked && (style.position === "fixed" || style.position === "sticky")) {
       queueHeaderFallbackCheck(element, style);
     }
-    if (selectorOwns(element)) {
+    const fromSelector = selectorOwns(element);
+    const entry = rules.get(element);
+    if (!fromSelector && !refreshTop && entry && layer?.isConnected && element.getAttribute(entry.attribute) === entry.id &&
+        entry.rule.style.getPropertyValue("top")) return;
+    if (entry && (!layer?.isConnected || element.getAttribute(entry.attribute) !== entry.id)) releaseRule(element);
+    if (!fromSelector || !checkedSelectorTops.has(element)) style ??= getComputedStyle(element);
+    if (style?.position === "sticky" && sticksInsideDialog(element)) {
+      rememberHeaderTopCandidate(element);
+      if (headerTopCandidates.has(element)) excludeHeaderSelector(element);
+      releaseElementTop(element);
+      return;
+    }
+    if (fromSelector) {
       rememberTopCandidate(element);
+      if (isDialog(element)) {
+        const dialogStyle = getComputedStyle(element);
+        const top = pixels(dialogStyle.top);
+        if (dialogStyle.position === "fixed" && top !== null && Math.abs(top - inset) <= 1 &&
+            element.getBoundingClientRect().height >= globalThis.innerHeight - 2) {
+          applyRule(element, "max-height", "calc(100% - var(--candy-safe-area-inset-top))");
+        }
+      }
       if (fallbackCheckPending) {
         const currentStyle = getComputedStyle(element);
         if (hasTopTransition(currentStyle)) queueFallbackCheck(topTransitionMillis(currentStyle));
@@ -2050,11 +2041,6 @@
       releaseElementTop(element);
       return;
     }
-    const entry = rules.get(element);
-    if (!refreshTop && entry && layer?.isConnected && element.getAttribute(entry.attribute) === entry.id &&
-        entry.rule.style.getPropertyValue("top")) return;
-    if (entry && (!layer?.isConnected || element.getAttribute(entry.attribute) !== entry.id)) releaseRule(element);
-    style ??= getComputedStyle(element);
     if (!refreshTop && typeof document.elementFromPoint === "function" && isTopControl(element) &&
         visibleNearTop(element, style, inset) && hitsStatusBar(element.getBoundingClientRect(), element)) {
       protectRootAbsoluteControl(element);
@@ -2090,8 +2076,11 @@
         if (refreshTop) releaseElementTop(element);
         return;
       }
-      applyRule(element, "top", `${top + inset}px`, refreshTop);
-    } else applyRule(element, "top", `${top + inset}px`, refreshTop);
+    }
+    if (style.position === "fixed" && isDialog(element) && isViewportFixedOverlay(element, style, top, bottom)) {
+      applyRule(element, "max-height", "calc(100% - var(--candy-safe-area-inset-top))");
+    }
+    applyRule(element, "top", `${top + inset}px`, refreshTop);
     if (hasTopTransition(style)) queueFallbackCheck(topTransitionMillis(style));
   }
 
@@ -2174,10 +2163,9 @@
   }
 
   function protectBody() {
-    if (!configuration?.active || nativeFallbackRequested || (cleanup.length && !configuration.cover) ||
-        !document.body || !document.documentElement) return;
-    bodyPending = cleanup.length > 0;
-    if (!cleanup.length) apply(document.documentElement, "--candy-safe-area-inset-top", `${inset}px`);
+    if (!configuration?.active || nativeFallbackRequested || !document.body || !document.documentElement) return;
+    bodyPending = false;
+    apply(document.documentElement, "--candy-safe-area-inset-top", `${inset}px`);
     if (safeAreaMeasurementsMustWait()) {
       safeAreaMeasurementsDeferred = true;
       bodyPending = true;
@@ -2288,7 +2276,6 @@
           }
           if (isSideDrawer(element) || sideDrawers.has(element)) protectSideDrawer(element);
           const style = getComputedStyle(element);
-          if (isFramedApp(element) && requestNativeFallbackForClippedApp(element, style)) return;
           const content = viewportDialogContent(element, style);
           if (content || isViewportModalSurface(element, style)) {
             knownViewportOverlays.add(element);
@@ -2440,7 +2427,8 @@
     if (records.some((record) => record.type === "childList" && record.removedNodes?.length)) {
       releaseDetachedElements();
     }
-    if (configuration?.safeAreaEnabled && !nativeFallbackRequested &&
+    // Parser additions are already covered by the initial DOM pass at DOMContentLoaded.
+    if (document.readyState !== "loading" && configuration?.safeAreaEnabled && !nativeFallbackRequested &&
         typeof document.createRange === "function" && typeof document.elementFromPoint === "function" &&
         performance.now() < initialContentCheckUntil &&
         records.slice(0, 32).some((record) => record.type === "childList" &&
@@ -2591,7 +2579,7 @@
           schedule();
         }
       }
-    } else {
+    } else if (document.readyState !== "loading") {
       const semanticMutation = records.slice(0, 64).some((record) => {
         if (record.type === "attributes") {
           if (touchesKnownHeader(record.target)) return false;
@@ -2695,12 +2683,21 @@
     schedule(configuration.mutationDebounceMillis);
   }
 
-  function observe() {
-    if ((!configuration?.active && !configuration?.cover) || observer || !document.documentElement) return;
+  function observe(beforePaint = false) {
+    if ((!configuration?.active && !configuration?.cover) || observer) return;
+    // At document start, let the parser run until the first frame instead of observing every node.
+    if (!beforePaint && !document.documentElement && globalThis.requestAnimationFrame) {
+      globalThis.requestAnimationFrame(() => {
+        if (observer || !configuration?.safeAreaEnabled) return;
+        observe(true);
+        configure(false, true);
+      });
+      return;
+    }
     observer = new MutationObserver(mutations);
-    observer.observe(document.documentElement, { childList: true, subtree: true,
+    observer.observe(document.documentElement || document, { childList: true, subtree: true,
       characterData: true, attributes: true, attributeOldValue: true,
-      attributeFilter: ["class", "style", "hidden", "aria-hidden", "data-expanded", "role", "aria-modal", "href", "rel", "media", "disabled", "content"] });
+      attributeFilter: ["class", "style", "hidden", "aria-hidden", "open", "data-expanded", "role", "aria-modal", "href", "rel", "media", "disabled", "content"] });
   }
 
   function updateScrollListeners() {
@@ -2857,13 +2854,16 @@
     sourceEvents = 0;
     sourceWork = 0;
     for (const key of Object.keys(cssCounts)) cssCounts[key] = 0;
-    cleanup.push(...owned);
-    owned.clear();
+    // Component styles still need the root inset when cover protects ordinary flow.
+    if (!next.safeAreaEnabled || inset !== nextInset) {
+      for (const [element, entries] of owned) restore(element, entries);
+      owned.clear();
+    }
     configuration = next;
     configurationKey = key;
     updateScrollListeners();
     inset = nextInset;
-    if (next.safeAreaEnabled && !cleanup.length && document.documentElement) {
+    if (next.safeAreaEnabled && document.documentElement) {
       apply(document.documentElement, "--candy-safe-area-inset-top", `${inset}px`);
     }
     if (next.active && !firstInitialization) firstInitialization = { readyState: document.readyState, atMillis: performance.now() };
@@ -2889,9 +2889,10 @@
     semanticHeaderCandidates = new Set();
     headerVerificationPending = false;
     scrollGeneration = 0;
-    if ((next.active || redditActive) && (!cleanup.length || next.cover) && document.documentElement) {
-      if (!cleanup.length) apply(document.documentElement, "--candy-safe-area-inset-top", `${inset}px`);
-      if (next.active) protectBody();
+    if (next.active) {
+      // Only obsolete markers remain in cleanup. Install the new geometry in the same task.
+      protectBody();
+      if (routeChanged && !safeAreaMeasurementsMustWait()) seedSemanticHeaders();
     }
     watchBodyProtection();
     startSelectorScan();
@@ -2940,7 +2941,43 @@
     schedule();
   }
 
+  function checkOpenedPanel(event) {
+    if (!event.isTrusted || !configuration?.safeAreaEnabled || nativeFallbackRequested || panelCheckPending ||
+        (!configuration.recheckChangedElements && !configuration.recheckAddedElements) ||
+        !globalThis.requestAnimationFrame || !document.elementFromPoint) return;
+    panelCheckPending = true;
+    globalThis.requestAnimationFrame(() => {
+      panelCheckPending = false;
+      if (!configuration?.safeAreaEnabled || nativeFallbackRequested || document.fullscreenElement ||
+          safeAreaMeasurementsMustWait()) return;
+      // Unmarked panels have no selector to watch. Sample only the exposed edge after activation.
+      let focused = document.activeElement;
+      for (let depth = 0; depth < 8 && focused?.shadowRoot?.activeElement; depth++) {
+        focused = focused.shadowRoot.activeElement;
+      }
+      const controls = new Set([focused]);
+      for (const x of [0.1, 0.5, 0.9]) {
+        const hit = document.elementFromPoint(globalThis.innerWidth * x, inset / 2);
+        controls.add(hit?.closest?.("button, a[href], input, textarea, select, [role=button], [role=menuitem]") || hit);
+      }
+      for (const control of controls) {
+        if (!control || (!isTopControl(control) && control.getAttribute("role") !== "menuitem") ||
+            !visibleNearTop(control, getComputedStyle(control), inset)) continue;
+        let parent = composedParent(control);
+        for (let depth = 0; parent && parent !== document.body && depth < 8; depth++, parent = composedParent(parent)) {
+          if (getComputedStyle(parent).position !== "fixed") continue;
+          if (!isDialog(parent) && !isSideDrawer(parent) && document.body.contains(parent) &&
+              parent.getBoundingClientRect().width >= globalThis.innerWidth / 2) {
+            protectSideDrawer(parent, control);
+          }
+          break;
+        }
+      }
+    });
+  }
+
   function interaction(event) {
+    if (event.type === "click") checkOpenedPanel(event);
     if (!event.isTrusted || !configuration?.active) return;
     interactionUntil = performance.now() + configuration.interactionWindowMillis;
     if ((configuration.recheckAddedElements || configuration.recheckChangedElements) &&
@@ -3008,16 +3045,6 @@
     if (!document.hidden && bodyProtectionResizeObserver) watchBodyProtection();
   });
   document.addEventListener("fullscreenchange", fullscreenChanged);
-  // Focusing a newly revealed search form need not follow a click (e.g. keyboard).
-  document.addEventListener("focusin", (event) => {
-    if (configuration?.safeAreaEnabled && event.target?.localName === "input" && event.target.form) {
-      rememberTopBannerHeader(event.target.form);
-    }
-  }, true);
-  // Native popovers toggle the top layer without mutating their attributes.
-  document.addEventListener("beforetoggle", (event) => {
-    if (configuration?.safeAreaEnabled && isPopupSurface(event.target)) rememberTopBannerHeader(event.target);
-  }, true);
   document.addEventListener("DOMContentLoaded", () => {
     initialContentCheckUntil = performance.now() + 3000;
     globalThis.CandyRedditSafeArea?.sync();
@@ -3037,6 +3064,7 @@
     schedule();
   }, { once: true });
   document.addEventListener("click", interaction, true);
+  document.addEventListener("focusin", checkOpenedPanel, true);
   document.addEventListener("drop", interaction, true);
   document.addEventListener("load", (event) => {
     if (event.target?.localName === "link" &&
@@ -3078,10 +3106,17 @@
     schedule();
   }, { once: true });
   globalThis.addEventListener("resize", () => {
-    if (configuration?.cover) coverLayoutRevision++;
-    if (configuration?.recheckOnResize || configuration?.cover) configure(true);
-    for (const header of topBannerHeaders) queueViewportOverlayCandidate(header);
-    schedule();
+    if (!configuration?.safeAreaEnabled || nativeFallbackRequested) return;
+    // The IME can deliver a new height on every frame. CSS follows it immediately.
+    if (resizeTimer) clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(() => {
+      resizeTimer = 0;
+      if (!configuration?.safeAreaEnabled || nativeFallbackRequested) return;
+      if (configuration.cover) coverLayoutRevision++;
+      if (configuration.recheckOnResize || configuration.cover) configure(true);
+      for (const header of topBannerHeaders) queueViewportOverlayCandidate(header);
+      schedule();
+    }, configuration.mutationDebounceMillis);
   }, { passive: true });
   startStyleSheetTracking();
   configure();
