@@ -2,7 +2,7 @@
 
 | User action | Behavior |
 | --- | --- |
-| Select text in a compatible Android app → Research in Candy | Show the selected phrase and require an explicit regular-profile choice |
+| Select text in a compatible Android app → Search with Candy | Search directly when exactly one eligible regular profile exists; otherwise offer a profile choice or explain when none is available |
 | Choose a profile | Build a normal encoded search URL using the configured search engine and open a new regular tab in that profile |
 | Select text → Read aloud with Candy | Open a temporary speech screen backed by the Reader speech controller; the first request offers the same optional offline model as Reader Studio |
 | Select read-only page text inside Candy → Search | Resolve text with the configured search engine, or open a selected web address, in a new tab in the current profile and private mode; no profile picker |
@@ -28,7 +28,7 @@ selected in other apps.
 | Research bounds | At most 2,000 characters; text always becomes a search query, including URL-shaped or command-shaped selections |
 | Speech bounds | At most 20,000 characters in both browser engines and Android text actions; uses Reader speech chunking and lifecycle cleanup |
 | Profile choice | Only local, unprotected profiles; if profiles are disabled, only the active eligible profile appears; eligibility rechecked before launch and again before navigation |
-| Private browsing | Explicit regular-profile choice starts a regular tab; no selected text enters a private-tab store |
+| Private browsing | Direct and chosen searches open a regular tab; no selected text enters a private-tab store |
 | Browser speech handoff | Launch intent carries a random one-use token; selected text stays in a process-memory registry with eight-request bound and 60-second validity. Editable, password and collapsed page selections never expose the custom action. |
 | Research handoff | Launch intent carries only a random one-use token; text remains in a process-memory registry with eight-request bound and 60-second validity |
 | Stale handoff | Process death, expired/replayed token or changed target eligibility prevents navigation |

@@ -1556,8 +1556,8 @@
     <string name="process_text_no_profiles">ไม่มีโปรไฟล์ปกติที่ใช้ได้ ไม่รวมโปรไฟล์ที่มีการป้องกันและซิงค์</string>
     <string name="process_text_play">อ่านออกเสียง</string>
     <string name="process_text_read_aloud">อ่านออกเสียงด้วย Candy</string>
-    <string name="process_text_research">ค้นคว้าใน Candy</string>
-    <string name="process_text_research_profile">ค้นคว้าใน %1$s</string>
+    <string name="process_text_research">ค้นหาด้วย Candy</string>
+    <string name="process_text_research_profile">ค้นหาใน %1$s</string>
     <string name="process_text_speech_memory_only">ข้อความนี้อยู่ในหน่วยความจำและจะไม่บันทึกในคลัง Reader การเล่นจะหยุดเมื่อคุณออกจากหน้าจอนี้</string>
     <string name="process_text_speech_unavailable">ไม่มีเสียงพูดให้ใช้ ตรวจสอบการตั้งค่าการอ่านออกเสียงข้อความของ Android</string>
     <string name="process_text_unavailable">ข้อความหรือโปรไฟล์นี้ไม่พร้อมใช้งานแล้ว เลือกข้อความอีกครั้ง</string>

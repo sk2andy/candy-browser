@@ -1573,8 +1573,8 @@
     <string name="process_text_no_profiles">Geen gewoon profiel beschikbaar. Beveiligde en gesynchroniseerde profielen zijn uitgesloten.</string>
     <string name="process_text_play">Voorlezen</string>
     <string name="process_text_read_aloud">Voorlezen met Candy</string>
-    <string name="process_text_research">Onderzoeken in Candy</string>
-    <string name="process_text_research_profile">Onderzoeken in %1$s</string>
+    <string name="process_text_research">Zoeken met Candy</string>
+    <string name="process_text_research_profile">Zoeken in %1$s</string>
     <string name="process_text_speech_memory_only">Deze tekst blijft in het geheugen en wordt niet opgeslagen in je leesbibliotheek. Het afspelen stopt wanneer je dit scherm verlaat.</string>
     <string name="process_text_speech_unavailable">Spraak is niet beschikbaar. Controleer de Android-instellingen voor tekst-naar-spraak.</string>
     <string name="process_text_unavailable">Deze tekst of dit profiel is niet meer beschikbaar. Selecteer de tekst opnieuw.</string>

@@ -12,6 +12,7 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import dev.sk2andy.materialbrowser.browser.BrowserProfile
 import dev.sk2andy.materialbrowser.browser.guest.GuestBubbleGate
 import dev.sk2andy.materialbrowser.browser.integration.ProcessTextResearchRequest
 import dev.sk2andy.materialbrowser.browser.integration.ProcessTextRules
@@ -36,12 +37,16 @@ class ResearchSelectedTextActivity : ComponentActivity() {
             finish()
             return
         }
+        val store = BrowserSessionStore(this)
+        val eligibleProfiles = store.eligibleSearchProfiles()
+        val directProfile = eligibleProfiles.singleOrNull()
+        if (directProfile != null) {
+            if (!openSearch(store, text, directProfile.id)) finish()
+            return
+        }
         enableEdgeToEdge()
         setCandyRecentsScreenshotEnabled(false)
-        val store = BrowserSessionStore(this)
         val appearanceSettings = store.loadAppearanceSettings()
-        val (profiles, activeProfileId) = store.loadProfiles()
-        val eligibleProfiles = ProcessTextRules.eligibleProfiles(profiles, activeProfileId, store.loadProfilesEnabled())
         setCandyContent(animationsEnabled = appearanceSettings.animationsEnabled) {
             val appearanceDark = appearanceSettings.usesDarkColors(isSystemInDarkTheme())
             SideEffect { applyAppearanceSystemBars(appearanceDark) }
@@ -49,30 +54,34 @@ class ResearchSelectedTextActivity : ComponentActivity() {
                 SelectedTextResearchScreen(
                     text = text,
                     profiles = eligibleProfiles,
-                    onResearch = research@{ profileId ->
-                        val (currentProfiles, currentActiveProfileId) = store.loadProfiles()
-                        if (ProcessTextRules.eligibleProfiles(
-                                currentProfiles, currentActiveProfileId, store.loadProfilesEnabled(),
-                            ).none { it.id == profileId }
-                        ) {
-                            Toast.makeText(this, R.string.process_text_unavailable, Toast.LENGTH_LONG).show()
-                            return@research
-                        }
-                        val token = processTextResearchRequests.put(
-                            ProcessTextResearchRequest(text, profileId), SystemClock.elapsedRealtime(),
-                        ) ?: return@research
-                        startActivity(
-                            Intent(this, MainActivity::class.java)
-                                .setAction(ProcessTextRules.ACTION_RESEARCH)
-                                .putExtra(ProcessTextRules.EXTRA_REQUEST_TOKEN, token)
-                                .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP),
-                        )
-                        finish()
-                    },
+                    onResearch = { profileId -> openSearch(store, text, profileId) },
                     onDismiss = ::finish,
                 )
             }
         }
+    }
+
+    private fun BrowserSessionStore.eligibleSearchProfiles(): List<BrowserProfile> {
+        val (profiles, activeProfileId) = loadProfiles()
+        return ProcessTextRules.eligibleProfiles(profiles, activeProfileId, loadProfilesEnabled())
+    }
+
+    private fun openSearch(store: BrowserSessionStore, text: String, profileId: String): Boolean {
+        if (store.eligibleSearchProfiles().none { it.id == profileId }) {
+            Toast.makeText(this, R.string.process_text_unavailable, Toast.LENGTH_LONG).show()
+            return false
+        }
+        val token = processTextResearchRequests.put(
+            ProcessTextResearchRequest(text, profileId), SystemClock.elapsedRealtime(),
+        ) ?: return false
+        startActivity(
+            Intent(this, MainActivity::class.java)
+                .setAction(ProcessTextRules.ACTION_RESEARCH)
+                .putExtra(ProcessTextRules.EXTRA_REQUEST_TOKEN, token)
+                .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP),
+        )
+        finish()
+        return true
     }
 }
 

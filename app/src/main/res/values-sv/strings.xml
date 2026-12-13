@@ -1573,8 +1573,8 @@
     <string name="process_text_no_profiles">Ingen vanlig profil är tillgänglig. Skyddade och synkroniserade profiler är uteslutna.</string>
     <string name="process_text_play">Läs upp</string>
     <string name="process_text_read_aloud">Läs upp med Candy</string>
-    <string name="process_text_research">Undersök med Candy</string>
-    <string name="process_text_research_profile">Undersök i %1$s</string>
+    <string name="process_text_research">Sök med Candy</string>
+    <string name="process_text_research_profile">Sök i %1$s</string>
     <string name="process_text_speech_memory_only">Texten finns kvar i minnet och sparas inte i ditt Reader-bibliotek. Uppspelningen stoppas när du lämnar den här skärmen.</string>
     <string name="process_text_speech_unavailable">Tal är inte tillgängligt. Kontrollera Androids inställningar för text-till-tal.</string>
     <string name="process_text_unavailable">Texten eller profilen är inte längre tillgänglig. Markera texten igen.</string>

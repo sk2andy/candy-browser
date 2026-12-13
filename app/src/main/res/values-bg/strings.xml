@@ -1572,8 +1572,8 @@
     <string name="process_text_no_profiles">Няма наличен обикновен профил. Защитените и синхронизираните профили са изключени.</string>
     <string name="process_text_play">Прочитане на глас</string>
     <string name="process_text_read_aloud">Прочитане на глас с Candy</string>
-    <string name="process_text_research">Проучване в Candy</string>
-    <string name="process_text_research_profile">Проучване в %1$s</string>
+    <string name="process_text_research">Търсене с Candy</string>
+    <string name="process_text_research_profile">Търсене в %1$s</string>
     <string name="process_text_speech_memory_only">Този текст остава в паметта и не се запазва в библиотеката на Reader. Възпроизвеждането спира, когато напуснете този екран.</string>
     <string name="process_text_speech_unavailable">Гласовото произнасяне не е налично. Проверете настройките за синтез на реч на Android.</string>
     <string name="process_text_unavailable">Този текст или профил вече не е наличен. Изберете текста отново.</string>

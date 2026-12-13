@@ -1588,8 +1588,8 @@
     <string name="process_text_no_profiles">Nema dostupnog običnog profila. Zaštićeni i sinhronizovani profili su isključeni.</string>
     <string name="process_text_play">Čitaj naglas</string>
     <string name="process_text_read_aloud">Čitaj naglas uz Candy</string>
-    <string name="process_text_research">Istraži u Candy</string>
-    <string name="process_text_research_profile">Istraži u %1$s</string>
+    <string name="process_text_research">Pretraži uz Candy</string>
+    <string name="process_text_research_profile">Pretraži u %1$s</string>
     <string name="process_text_speech_memory_only">Ovaj tekst ostaje u memoriji i ne čuva se u Reader biblioteci. Reprodukcija se zaustavlja kada napustiš ovaj ekran.</string>
     <string name="process_text_speech_unavailable">Govor nije dostupan. Provjeri Android postavke pretvaranja teksta u govor.</string>
     <string name="process_text_unavailable">Ovaj tekst ili profil više nije dostupan. Ponovo odaberi tekst.</string>

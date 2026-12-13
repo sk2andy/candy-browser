@@ -1573,8 +1573,8 @@
     <string name="process_text_no_profiles">Kullanılabilir normal profil yok. Korumalı ve senkronize profiller dahil edilmez.</string>
     <string name="process_text_play">Sesli oku</string>
     <string name="process_text_read_aloud">Candy ile sesli oku</string>
-    <string name="process_text_research">Candy’de araştır</string>
-    <string name="process_text_research_profile">%1$s içinde araştır</string>
+    <string name="process_text_research">Candy ile ara</string>
+    <string name="process_text_research_profile">%1$s profilinde ara</string>
     <string name="process_text_speech_memory_only">Bu metin bellekte kalır ve Reader kitaplığınıza kaydedilmez. Bu ekrandan ayrıldığınızda oynatma durur.</string>
     <string name="process_text_speech_unavailable">Konuşma kullanılamıyor. Android metin okuma ayarlarını kontrol edin.</string>
     <string name="process_text_unavailable">Bu metin veya profil artık kullanılamıyor. Metni yeniden seçin.</string>

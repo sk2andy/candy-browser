@@ -1573,8 +1573,8 @@
     <string name="process_text_no_profiles">Нема достапен редовен профил. Заштитените и синхронизираните профили се исклучени.</string>
     <string name="process_text_play">Читај наглас</string>
     <string name="process_text_read_aloud">Читај наглас со Candy</string>
-    <string name="process_text_research">Истражувај во Candy</string>
-    <string name="process_text_research_profile">Истражувај во %1$s</string>
+    <string name="process_text_research">Пребарај со Candy</string>
+    <string name="process_text_research_profile">Пребарај во %1$s</string>
     <string name="process_text_speech_memory_only">Овој текст останува во меморијата и не се зачувува во библиотеката за читање. Репродукцијата запира кога ќе го напуштите овој екран.</string>
     <string name="process_text_speech_unavailable">Говорот не е достапен. Проверете ги поставките за текст во говор на Android.</string>
     <string name="process_text_unavailable">Овој текст или профил повеќе не е достапен. Изберете го текстот повторно.</string>

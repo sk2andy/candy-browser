@@ -1577,10 +1577,10 @@
     <string name="link_routing_target_missing">Zil net verfügbar</string>
     <string name="link_routing_target_unavailable">Dës Linkreegel kann hiert Zil net opmaachen. Aktualiséier d’Reegel an den Astellungen.</string>
     <string name="link_routing_save_failed">Linkreegele konnten net gespäichert ginn.</string>
-    <string name="process_text_research">A Candy recherchéieren</string>
+    <string name="process_text_research">Mat Candy sichen</string>
     <string name="process_text_read_aloud">Mat Candy virliesen</string>
     <string name="process_text_choose_profile">Wiel de normale Profil fir dës Sich.</string>
-    <string name="process_text_research_profile">A %1$s recherchéieren</string>
+    <string name="process_text_research_profile">Am Profil %1$s sichen</string>
     <string name="process_text_no_profiles">Kee verfügbare normale Profil. Geschützte a synchroniséiert Profiller si ausgeschloss.</string>
     <string name="process_text_unavailable">Dësen Text oder Profil ass net méi verfügbar. Wiel den Text nach eng Kéier.</string>
     <string name="process_text_play">Virliesen</string>

@@ -1572,8 +1572,8 @@
     <string name="process_text_no_profiles">Δεν υπάρχει διαθέσιμο κανονικό προφίλ. Εξαιρούνται τα προστατευμένα και συγχρονισμένα προφίλ.</string>
     <string name="process_text_play">Εκφώνηση</string>
     <string name="process_text_read_aloud">Εκφώνηση με το Candy</string>
-    <string name="process_text_research">Έρευνα στο Candy</string>
-    <string name="process_text_research_profile">Έρευνα στο %1$s</string>
+    <string name="process_text_research">Αναζήτηση με το Candy</string>
+    <string name="process_text_research_profile">Αναζήτηση στο %1$s</string>
     <string name="process_text_speech_memory_only">Αυτό το κείμενο παραμένει στη μνήμη και δεν αποθηκεύεται στη βιβλιοθήκη Reader. Η αναπαραγωγή σταματά όταν φύγετε από αυτήν την οθόνη.</string>
     <string name="process_text_speech_unavailable">Η ομιλία δεν είναι διαθέσιμη. Ελέγξτε τις ρυθμίσεις μετατροπής κειμένου σε ομιλία του Android.</string>
     <string name="process_text_unavailable">Αυτό το κείμενο ή το προφίλ δεν είναι πλέον διαθέσιμο. Επιλέξτε ξανά το κείμενο.</string>

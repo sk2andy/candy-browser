@@ -1577,7 +1577,7 @@
     <string name="link_routing_target_missing">Destinacioni nuk disponohet</string>
     <string name="link_routing_target_unavailable">Ky rregull lidhjeje nuk mund ta hapë destinacionin. Përditëso rregullin te Cilësimet.</string>
     <string name="link_routing_save_failed">Rregullat e lidhjeve nuk u ruajtën dot.</string>
-    <string name="process_text_research">Kërko në Candy</string>
+    <string name="process_text_research">Kërko me Candy</string>
     <string name="process_text_read_aloud">Lexo me zë me Candy</string>
     <string name="process_text_choose_profile">Zgjidh profilin e zakonshëm për këtë kërkim.</string>
     <string name="process_text_research_profile">Kërko në %1$s</string>

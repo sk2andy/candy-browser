@@ -1556,8 +1556,8 @@
     <string name="process_text_no_profiles">没有可用的常规个人资料。受保护和已同步的个人资料不会显示。</string>
     <string name="process_text_play">朗读</string>
     <string name="process_text_read_aloud">使用 Candy 朗读</string>
-    <string name="process_text_research">在 Candy 中研究</string>
-    <string name="process_text_research_profile">在 %1$s 中研究</string>
+    <string name="process_text_research">使用 Candy 搜索</string>
+    <string name="process_text_research_profile">在 %1$s 中搜索</string>
     <string name="process_text_speech_memory_only">此文本仅保留在内存中，不会保存到 Reader 资料库。离开此屏幕后，播放将停止。</string>
     <string name="process_text_speech_unavailable">语音不可用。请检查 Android 的文字转语音设置。</string>
     <string name="process_text_unavailable">此文本或个人资料已不可用。请重新选择文本。</string>

@@ -1593,10 +1593,10 @@
     <string name="link_routing_target_missing">Одредиште није доступно</string>
     <string name="link_routing_target_unavailable">Ово правило не може да отвори одредиште. Ажурирај правило у подешавањима.</string>
     <string name="link_routing_save_failed">Правила за линкове нису сачувана.</string>
-    <string name="process_text_research">Истражи у Candy-ју</string>
+    <string name="process_text_research">Претражи помоћу Candy-ја</string>
     <string name="process_text_read_aloud">Читај наглас уз Candy</string>
     <string name="process_text_choose_profile">Изабери обичан профил за ову претрагу.</string>
-    <string name="process_text_research_profile">Истражи у %1$s</string>
+    <string name="process_text_research_profile">Претражи у %1$s</string>
     <string name="process_text_no_profiles">Нема доступног обичног профила. Заштићени и синхронизовани профили су изузети.</string>
     <string name="process_text_unavailable">Овај текст или профил више није доступан. Поново изабери текст.</string>
     <string name="process_text_play">Читај наглас</string>

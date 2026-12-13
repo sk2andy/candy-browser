@@ -1593,10 +1593,10 @@
     <string name="link_routing_target_missing">Destinație indisponibilă</string>
     <string name="link_routing_target_unavailable">Această regulă nu poate deschide destinația. Actualizează regula în Setări.</string>
     <string name="link_routing_save_failed">Regulile pentru linkuri nu au putut fi salvate.</string>
-    <string name="process_text_research">Cercetează în Candy</string>
+    <string name="process_text_research">Caută cu Candy</string>
     <string name="process_text_read_aloud">Citește cu voce tare cu Candy</string>
     <string name="process_text_choose_profile">Alege profilul obișnuit pentru această căutare.</string>
-    <string name="process_text_research_profile">Cercetează în %1$s</string>
+    <string name="process_text_research_profile">Caută în %1$s</string>
     <string name="process_text_no_profiles">Nu există profil obișnuit disponibil. Profilurile protejate și sincronizate sunt excluse.</string>
     <string name="process_text_unavailable">Acest text sau profil nu mai este disponibil. Selectează din nou textul.</string>
     <string name="process_text_play">Citește cu voce tare</string>

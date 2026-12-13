@@ -1560,10 +1560,10 @@
     <string name="link_routing_target_missing">移動先を利用できません</string>
     <string name="link_routing_target_unavailable">このリンクルールでは移動先を開けません。設定でルールを更新してください。</string>
     <string name="link_routing_save_failed">リンクルールを保存できませんでした。</string>
-    <string name="process_text_research">Candyで調べる</string>
+    <string name="process_text_research">Candy で検索</string>
     <string name="process_text_read_aloud">Candyで読み上げる</string>
     <string name="process_text_choose_profile">この検索に使う通常プロフィールを選択してください。</string>
-    <string name="process_text_research_profile">%1$sで調べる</string>
+    <string name="process_text_research_profile">%1$s で検索</string>
     <string name="process_text_no_profiles">利用できる通常プロフィールがありません。保護済みプロフィールと同期プロフィールは除外されます。</string>
     <string name="process_text_unavailable">このテキストまたはプロフィールは利用できなくなりました。テキストを選び直してください。</string>
     <string name="process_text_play">読み上げ</string>

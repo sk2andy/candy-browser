@@ -1556,8 +1556,8 @@
     <string name="process_text_no_profiles">Không có hồ sơ thông thường khả dụng. Hồ sơ được bảo vệ và đồng bộ hóa bị loại trừ.</string>
     <string name="process_text_play">Đọc thành tiếng</string>
     <string name="process_text_read_aloud">Đọc thành tiếng bằng Candy</string>
-    <string name="process_text_research">Nghiên cứu trong Candy</string>
-    <string name="process_text_research_profile">Nghiên cứu trong %1$s</string>
+    <string name="process_text_research">Tìm kiếm bằng Candy</string>
+    <string name="process_text_research_profile">Tìm kiếm trong %1$s</string>
     <string name="process_text_speech_memory_only">Văn bản này chỉ lưu trong bộ nhớ và không được lưu vào thư viện Reader. Phát lại sẽ dừng khi bạn rời màn hình này.</string>
     <string name="process_text_speech_unavailable">Không khả dụng tính năng đọc văn bản. Kiểm tra cài đặt chuyển văn bản thành giọng nói của Android.</string>
     <string name="process_text_unavailable">Văn bản hoặc hồ sơ này không còn khả dụng. Hãy chọn lại văn bản.</string>

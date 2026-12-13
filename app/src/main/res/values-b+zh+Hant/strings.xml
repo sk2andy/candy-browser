@@ -1556,8 +1556,8 @@
     <string name="process_text_no_profiles">沒有可用的一般設定檔。受保護及已同步的設定檔不會列入。</string>
     <string name="process_text_play">朗讀</string>
     <string name="process_text_read_aloud">使用 Candy 朗讀</string>
-    <string name="process_text_research">在 Candy 中研究</string>
-    <string name="process_text_research_profile">在 %1$s 中研究</string>
+    <string name="process_text_research">使用 Candy 搜尋</string>
+    <string name="process_text_research_profile">在 %1$s 中搜尋</string>
     <string name="process_text_speech_memory_only">此文字僅保留在記憶體中，不會儲存至 Reader 資料庫。離開此畫面時播放會停止。</string>
     <string name="process_text_speech_unavailable">語音功能無法使用。請檢查 Android 文字轉語音設定。</string>
     <string name="process_text_unavailable">此文字或設定檔已無法使用。請重新選取文字。</string>

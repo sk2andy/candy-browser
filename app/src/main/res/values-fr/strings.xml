@@ -1579,7 +1579,7 @@
     <string name="process_text_no_profiles">Aucun profil normal n’est disponible. Les profils protégés et synchronisés sont exclus.</string>
     <string name="process_text_play">Lire à voix haute</string>
     <string name="process_text_read_aloud">Lire à voix haute avec Candy</string>
-    <string name="process_text_research">Rechercher dans Candy</string>
+    <string name="process_text_research">Rechercher avec Candy</string>
     <string name="process_text_research_profile">Rechercher dans %1$s</string>
     <string name="process_text_speech_memory_only">Ce texte reste en mémoire et n’est pas enregistré dans la bibliothèque Reader. La lecture s’arrête lorsque vous quittez cet écran.</string>
     <string name="process_text_speech_unavailable">La synthèse vocale est indisponible. Vérifiez les paramètres de synthèse vocale d’Android.</string>

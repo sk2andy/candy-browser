@@ -1603,8 +1603,8 @@
     <string name="process_text_no_profiles">Není k dispozici žádný běžný profil. Chráněné a synchronizované profily jsou vyloučeny.</string>
     <string name="process_text_play">Přečíst nahlas</string>
     <string name="process_text_read_aloud">Předčítat pomocí Candy</string>
-    <string name="process_text_research">Prozkoumat v Candy</string>
-    <string name="process_text_research_profile">Prozkoumat v %1$s</string>
+    <string name="process_text_research">Hledat pomocí Candy</string>
+    <string name="process_text_research_profile">Hledat v profilu %1$s</string>
     <string name="process_text_speech_memory_only">Tento text zůstává v paměti a neukládá se do knihovny Reader. Přehrávání se zastaví, když opustíte tuto obrazovku.</string>
     <string name="process_text_speech_unavailable">Předčítání není dostupné. Zkontrolujte nastavení převodu textu na řeč v Androidu.</string>
     <string name="process_text_unavailable">Tento text nebo profil už není dostupný. Vyberte text znovu.</string>

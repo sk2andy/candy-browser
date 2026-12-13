@@ -1580,7 +1580,7 @@
     <string name="process_text_no_profiles">Nenhum perfil normal disponível. Os perfis protegidos e sincronizados estão excluídos.</string>
     <string name="process_text_play">Ler em voz alta</string>
     <string name="process_text_read_aloud">Ler em voz alta com o Candy</string>
-    <string name="process_text_research">Pesquisar no Candy</string>
+    <string name="process_text_research">Pesquisar com o Candy</string>
     <string name="process_text_research_profile">Pesquisar em %1$s</string>
     <string name="process_text_speech_memory_only">Este texto permanece na memória e não é guardado na biblioteca de leitura. A reprodução para quando sair deste ecrã.</string>
     <string name="process_text_speech_unavailable">A voz está indisponível. Verifique as definições de conversão de texto em voz do Android.</string>

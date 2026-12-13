@@ -1611,10 +1611,10 @@
     <string name="link_routing_target_missing">Назначение недоступно</string>
     <string name="link_routing_target_unavailable">Это правило не может открыть назначение. Измените правило в настройках.</string>
     <string name="link_routing_save_failed">Не удалось сохранить правила ссылок.</string>
-    <string name="process_text_research">Исследовать в Candy</string>
+    <string name="process_text_research">Искать в Candy</string>
     <string name="process_text_read_aloud">Прочитать вслух с Candy</string>
     <string name="process_text_choose_profile">Выберите обычный профиль для этого поиска.</string>
-    <string name="process_text_research_profile">Исследовать в %1$s</string>
+    <string name="process_text_research_profile">Искать в %1$s</string>
     <string name="process_text_no_profiles">Нет доступного обычного профиля. Защищённые и синхронизированные профили исключены.</string>
     <string name="process_text_unavailable">Этот текст или профиль больше недоступен. Выберите текст снова.</string>
     <string name="process_text_play">Прочитать вслух</string>

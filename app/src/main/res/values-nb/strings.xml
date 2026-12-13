@@ -1573,8 +1573,8 @@
     <string name="process_text_no_profiles">Ingen vanlig profil er tilgjengelig. Beskyttede og synkroniserte profiler er utelatt.</string>
     <string name="process_text_play">Les høyt</string>
     <string name="process_text_read_aloud">Les høyt med Candy</string>
-    <string name="process_text_research">Undersøk i Candy</string>
-    <string name="process_text_research_profile">Undersøk i %1$s</string>
+    <string name="process_text_research">Søk med Candy</string>
+    <string name="process_text_research_profile">Søk i %1$s</string>
     <string name="process_text_speech_memory_only">Denne teksten blir i minnet og lagres ikke i lesebiblioteket. Avspillingen stopper når du forlater denne skjermen.</string>
     <string name="process_text_speech_unavailable">Tale er utilgjengelig. Sjekk innstillingene for tekst til tale i Android.</string>
     <string name="process_text_unavailable">Denne teksten eller profilen er ikke lenger tilgjengelig. Velg teksten på nytt.</string>
