@@ -131,6 +131,9 @@ internal fun ExternalLinkPreviewScreen(
 ) {
     var rootBottomInWindowPx by remember { mutableIntStateOf(0) }
     var blurTarget by remember { mutableStateOf<BlurTarget?>(null) }
+    var pageErrorFeedback by remember(state.sessionId, state.generation) {
+        mutableStateOf<PageErrorFeedbackState>(PageErrorFeedbackState.Hidden)
+    }
     val feedbackSnackbarHostState = remember { SnackbarHostState() }
     ExternalAppFeedbackSnackbarEffect(controller, feedbackSnackbarHostState)
     DownloadCompletionSnackbarEffect(feedbackSnackbarHostState)
@@ -140,6 +143,27 @@ internal fun ExternalLinkPreviewScreen(
         controller.localBrowserProfiles.take(1)
     }
     val engineViewRevision = controller.engineViewRevision
+    LaunchedEffect(
+        state.sessionId,
+        state.generation,
+        state.error,
+        state.failureKind,
+        state.isLoading,
+        controller.isOnline,
+    ) {
+        pageErrorFeedback = PageErrorFeedbackRules.observe(
+            current = if (state.isLoading || state.error == null) {
+                PageErrorFeedbackState.Retrying
+            } else {
+                pageErrorFeedback
+            },
+            error = state.error,
+            httpStatusCode = null,
+            isLoading = state.isLoading,
+            isOnline = controller.isOnline,
+            failureKind = state.failureKind,
+        ).state
+    }
     LaunchedEffect(state.sessionId, engineViewRevision) {
         onTabOverviewPortraitLockChanged(false)
         controller.prepareExternalLinkPreview(state.sessionId)
@@ -165,6 +189,18 @@ internal fun ExternalLinkPreviewScreen(
             onBlurTargetReleased = { target ->
                 if (blurTarget === target) blurTarget = null
             },
+        )
+        PageErrorFeedback(
+            state = pageErrorFeedback,
+            onRetry = {
+                val transition = PageErrorFeedbackRules.requestRetry(pageErrorFeedback)
+                if (transition.shouldReload) controller.retryExternalLinkPreview(state.sessionId)
+            },
+            onGameChange = { game ->
+                val offline = pageErrorFeedback as? PageErrorFeedbackState.Offline
+                if (offline != null) pageErrorFeedback = offline.copy(game = game)
+            },
+            modifier = Modifier.fillMaxSize().statusBarsPadding(),
         )
         controller.findInPageState?.let { findState ->
             val matchPosition = FindInPageRules.displayPosition(findState)

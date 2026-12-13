@@ -400,6 +400,7 @@ internal class EdgeToEdgeSiteFixtureServer(
         while (!server.isClosed) {
             try {
                 server.accept().use { connection ->
+                    connection.soTimeout = 1_000
                     val reader = connection.getInputStream().bufferedReader()
                     val requestLine = reader.readLine().orEmpty()
                     val requestTarget = requestLine.split(' ').getOrNull(1).orEmpty()
@@ -433,6 +434,8 @@ internal class EdgeToEdgeSiteFixtureServer(
             } catch (error: SocketException) {
                 if (server.isClosed) return
                 // Browser engines may cancel speculative or superseded document requests.
+            } catch (_: java.net.SocketTimeoutException) {
+                // A speculative connection may not send a request.
             }
         }
     }

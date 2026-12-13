@@ -4694,6 +4694,8 @@ class BrowserController(
             isLoading = true,
             canGoBack = false,
             isContentReady = false,
+            error = null,
+            failureKind = null,
         )
         createExternalLinkPreviewRuntime(updatedState)
         return true
@@ -4724,6 +4726,15 @@ class BrowserController(
             return true
         }
         return false
+    }
+
+    fun retryExternalLinkPreview(sessionId: Long): Boolean {
+        val state = externalLinkPreviewState?.takeIf { it.sessionId == sessionId && it.error != null }
+            ?: return false
+        val runtime = externalLinkPreviewRuntime?.takeIf { it.sessionId == sessionId } ?: return false
+        runtime.pendingInternalNavigationUrl = state.currentUrl
+        runtime.geckoBinding.session.execute(BrowserEngineCommands.retryFailedPage(state.currentUrl))
+        return true
     }
 
     fun commitExternalLinkPreview(
@@ -4967,6 +4978,8 @@ class BrowserController(
                 progress = 0,
                 isLoading = true,
                 canGoBack = false,
+                error = null,
+                failureKind = null,
             ),
         )
     }
@@ -5156,12 +5169,19 @@ class BrowserController(
             generation = generation,
             session = session,
         ) ?: return
+        val state = externalLinkPreviewState ?: return
+        if (BrowserInitialNavigationRules.shouldIgnoreInitialBlank(
+                currentUrl = state.currentUrl,
+                pendingUrl = if (runtime.hasStarted) runtime.pendingInternalNavigationUrl else state.currentUrl,
+                eventUrl = event.address,
+                eventType = event.type,
+            )
+        ) return
         if (event.type == BrowserEngineEventType.NavigationStarted) {
             invalidateExternalAppPromptForNavigation(runtime.policyTab.id)
             invalidateExternalAppFeedbackForNavigation(runtime.policyTab.id, event.address)
         }
         runtime.lastEngineEvent = event
-        val state = externalLinkPreviewState ?: return
         if (event.type == BrowserEngineEventType.NavigationStarted) runtime.downloadNavigationRevision++
         val wasSafeAreaForced = isExternalLinkPreviewSafeAreaForced(runtime.binding.view)
         val safeUrl = ExternalLinkPreviewRules.safeCurrentUrl(event.address)
@@ -5212,14 +5232,24 @@ class BrowserController(
                 progress = 0,
                 isLoading = true,
                 canGoBack = event.canGoBack,
+                error = null,
+                failureKind = null,
             )
-            BrowserEngineEventType.NavigationCommitted,
-            BrowserEngineEventType.NavigationFailed,
-            -> state.copy(
+            BrowserEngineEventType.NavigationCommitted -> state.copy(
                 currentUrl = safeUrl ?: state.currentUrl,
                 progress = 100,
                 isLoading = false,
                 canGoBack = event.canGoBack,
+                error = null,
+                failureKind = null,
+            )
+            BrowserEngineEventType.NavigationFailed -> state.copy(
+                currentUrl = safeUrl ?: state.currentUrl,
+                progress = 100,
+                isLoading = false,
+                canGoBack = event.canGoBack,
+                error = event.failureDescription ?: "Gecko navigation failed",
+                failureKind = event.failureKind,
             )
             BrowserEngineEventType.StateChanged -> state.copy(
                 currentUrl = safeUrl ?: state.currentUrl,
@@ -5467,6 +5497,8 @@ class BrowserController(
             currentUrl = safeUrl,
             progress = 0,
             isLoading = true,
+            error = null,
+            failureKind = null,
         )
         runtime.pendingInternalNavigationUrl = safeUrl
         binding.session.setDesktopMode(isDesktopView(runtime.policyTab, safeUrl))

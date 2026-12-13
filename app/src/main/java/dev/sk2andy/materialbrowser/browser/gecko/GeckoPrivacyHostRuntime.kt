@@ -11,6 +11,8 @@ import dev.sk2andy.materialbrowser.browser.TextInputOcclusionProbeMode
 import dev.sk2andy.materialbrowser.browser.TextInputOcclusionProbeResult
 import dev.sk2andy.materialbrowser.browser.WebRtcProtectionMode
 import dev.sk2andy.materialbrowser.browser.WebRtcProtectionRules
+import dev.sk2andy.materialbrowser.data.AppLogEvent
+import dev.sk2andy.materialbrowser.data.AppLogging
 import java.util.UUID
 import org.json.JSONObject
 import org.mozilla.geckoview.AllowOrDeny
@@ -20,6 +22,8 @@ import org.mozilla.geckoview.WebExtension
 import org.mozilla.geckoview.WebExtensionController
 
 internal interface GeckoPrivacyBinding {
+    fun retryAfterTimeout(policy: GeckoPrivacyPolicy, onReady: () -> Unit = {}): Boolean = false
+
     fun update(policy: GeckoPrivacyPolicy, onReady: () -> Unit = {})
 
     fun executeWebTextOperation(payload: String, onComplete: (Boolean) -> Unit) = onComplete(false)
@@ -75,7 +79,7 @@ internal class GeckoViewPrivacyHostRuntime(
     initializationBarrier: GeckoToppingHostRuntime? = null,
 ) {
     private data class Binding(
-        val token: String,
+        var token: String = UUID.randomUUID().toString(),
         val session: GeckoSession,
         val nativeWindow: Boolean,
         val challenge: String = UUID.randomUUID().toString(),
@@ -86,6 +90,7 @@ internal class GeckoViewPrivacyHostRuntime(
         var bound: (() -> Unit)? = null,
         var failed: ((String) -> Unit)? = null,
         var timeout: Runnable? = null,
+        var timedOut: Boolean = false,
         var readerRequestId: Long? = null,
         var readerResult: ((String?) -> Unit)? = null,
         var readerTimeout: Runnable? = null,
@@ -236,9 +241,11 @@ internal class GeckoViewPrivacyHostRuntime(
         externalVideoMoreLabel: String = "",
         onExternalVideoPlayer: (GeckoInlineVideoIdentity, String) -> Unit = { _, _ -> },
     ): GeckoPrivacyBinding {
-        val token = UUID.randomUUID().toString()
+        failureDescription?.let { description ->
+            onFailure(description)
+            return closedBinding()
+        }
         val binding = Binding(
-            token = token,
             session = session,
             nativeWindow = nativeWindow,
             domProbe = GeckoDomProbeRequest(mainHandler),
@@ -259,18 +266,12 @@ internal class GeckoViewPrivacyHostRuntime(
             bound = onBound,
             failed = onFailure,
         )
-        bindings[token] = binding
-        failureDescription?.let { description ->
-            bindings.remove(token)
-            binding.failed?.invoke(description)
-            return closedBinding()
-        }
+        bindings[binding.token] = binding
         if (BuildConfig.ENABLE_PERFORMANCE_DIAGNOSTICS && bindings.size == 1) {
             GeckoPerformanceDiagnostics.addStateListener(performanceDiagnosticsStateListener)
             GeckoPerformanceDiagnostics.addGapListener(performanceDiagnosticsGapListener)
         }
         runWhenReady(binding) {
-            if (bindings[token] !== binding) return@runWhenReady
             val installed = extension ?: return@runWhenReady
             session.webExtensionController.setMessageDelegate(
                 installed,
@@ -286,6 +287,16 @@ internal class GeckoViewPrivacyHostRuntime(
             publish(binding, policy)
         }
         return object : GeckoPrivacyBinding {
+            private val token get() = binding.token
+
+            override fun retryAfterTimeout(policy: GeckoPrivacyPolicy, onReady: () -> Unit): Boolean {
+                if (!binding.timedOut || bindings[token] !== binding || failureDescription != null) return false
+                binding.timedOut = false
+                binding.bound = onBound
+                update(policy, onReady)
+                return true
+            }
+
             override fun update(policy: GeckoPrivacyPolicy, onReady: () -> Unit) {
                 binding.userInputRequest.cancel()
                 binding.textExtraction.cancel()
@@ -546,12 +557,7 @@ internal class GeckoViewPrivacyHostRuntime(
                         CandyPrivacyHostContract.NATIVE_APP,
                     )
                 }
-                port?.postMessage(
-                    JSONObject()
-                        .put("type", "remove")
-                        .put("protocolVersion", CandyPrivacyHostContract.PROTOCOL_VERSION)
-                        .put("token", token),
-                )
+                removePolicy(token)
                 readerResult?.invoke(null)
             }
         }
@@ -1376,7 +1382,7 @@ internal class GeckoViewPrivacyHostRuntime(
     }
 
     private fun runWhenReady(binding: Binding, action: () -> Unit) {
-        if (bindings[binding.token] !== binding) return
+        if (bindings[binding.token] !== binding || binding.timedOut) return
         failureDescription?.let { description ->
             binding.failed?.invoke(description)
             return
@@ -1390,22 +1396,42 @@ internal class GeckoViewPrivacyHostRuntime(
         }
     }
 
+    private fun removePolicy(token: String) {
+        port?.postMessage(
+            JSONObject()
+                .put("type", "remove")
+                .put("protocolVersion", CandyPrivacyHostContract.PROTOCOL_VERSION)
+                .put("token", token),
+        )
+    }
+
     private fun armTimeout(binding: Binding, phase: String) {
         cancelTimeout(binding)
         val timeout = Runnable {
-            if (bindings[binding.token] === binding) {
-                fail(
-                    IllegalStateException(
-                        "Candy Privacy host timed out during $phase",
-                    ),
-                )
+            if (bindings[binding.token] !== binding) return@Runnable
+            if (!binding.session.settings.usePrivateMode) {
+                AppLogging.record(AppLogEvent.GeckoPrivacyBindingTimedOut)
             }
+            binding.timeout = null
+            binding.timedOut = true
+            binding.policyReadyCallbacks.clear()
+            binding.bound = null
+            if (!binding.handshake.sessionBound) {
+                // Invalidate the interrupted bootstrap without replacing an authenticated document.
+                bindings.remove(binding.token)
+                removePolicy(binding.token)
+                binding.token = UUID.randomUUID().toString()
+                binding.handshake = GeckoPrivacyBindingHandshake()
+                bindings[binding.token] = binding
+            }
+            binding.failed?.invoke("Candy Privacy host timed out during $phase")
         }
         binding.timeout = timeout
         mainHandler.postDelayed(timeout, BINDING_TIMEOUT_MILLIS)
     }
 
     private fun refreshTimeout(binding: Binding) {
+        if (binding.timedOut) return
         val phase = when {
             !binding.handshake.isCurrentPolicyAcknowledged ->
                 "policy revision ${binding.handshake.publishedRevision}"

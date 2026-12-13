@@ -3,10 +3,14 @@ package dev.sk2andy.materialbrowser.browser
 import android.Manifest
 import android.content.Context
 import android.content.Intent
+import android.content.res.Configuration
+import android.graphics.Color
 import android.net.Uri
 import android.os.SystemClock
 import android.view.View
 import android.view.ViewGroup
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.ProcessLifecycleOwner
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SdkSuppress
@@ -20,6 +24,7 @@ import dev.sk2andy.materialbrowser.data.GestureOnboardingStore
 import dev.sk2andy.materialbrowser.data.ReleaseNotesStore
 import dev.sk2andy.materialbrowser.shared.browser.BrowserEngineEvent
 import dev.sk2andy.materialbrowser.shared.browser.BrowserEngineEventType
+import java.io.FileInputStream
 import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.AtomicReference
 import kotlin.math.abs
@@ -32,6 +37,7 @@ import org.junit.Assert.assertNotSame
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeFalse
+import org.junit.Assume.assumeTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -265,6 +271,131 @@ class ExternalLinkPreviewPromotionInstrumentedTest {
                     )
                     assertNotSame(closedSession, nativeView(selectedView)?.session)
                 }
+            }
+        }
+    }
+
+    @Test
+    fun externalLinkLoadsAfterBackgroundSystemThemeChange() {
+        val reports = AtomicReference<JSONObject?>(null)
+        EdgeToEdgeSiteFixtureServer { requestTarget ->
+            val request = Uri.parse("http://127.0.0.1$requestTarget")
+            if (request.path == REPORT_PATH) {
+                request.getQueryParameter("data")?.let { reports.set(JSONObject(it)) }
+                ""
+            } else {
+                val color = if (request.path == WARM_PATH) "#00cc66" else "#f000aa"
+                fixtureHtml(isWarm = request.path == WARM_PATH).replace(
+                    "</body></html>",
+                    "<canvas id='probe' width='100' height='100' " +
+                        "style='position:fixed;left:0;top:20vh;width:100vw;height:30vh;z-index:9999'></canvas>" +
+                        "<script>document.getElementById('probe').getContext('2d').fillStyle='$color';" +
+                        "document.getElementById('probe').getContext('2d').fillRect(0,0,100,100)</script>" +
+                        "</body></html>",
+                )
+            }
+        }.use { server ->
+            BrowserSessionStore(context).saveExternalLinkPreviewEnabled(true)
+            val originalNightMode = instrumentation.uiAutomation.executeShellCommand("cmd uimode night").use {
+                FileInputStream(it.fileDescriptor).bufferedReader().use { output ->
+                    output.readText().substringAfter("Night mode:", "").trim()
+                }
+            }
+            assumeTrue(originalNightMode in setOf("auto", "no", "yes"))
+            instrumentation.uiAutomation.executeShellCommand("cmd uimode night no").close()
+            try {
+                val activity = instrumentation.startActivitySync(
+                    Intent(context, MainActivity::class.java)
+                        .setAction(TEST_ACTIVITY_ACTION)
+                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                ) as MainActivity
+                try {
+                    awaitCondition("Activity did not start in light mode") {
+                        activity.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK ==
+                            Configuration.UI_MODE_NIGHT_NO
+                    }
+                    assertTrue(device.pressHome())
+                    awaitCondition("Process did not enter the background") {
+                        var state = Lifecycle.State.RESUMED
+                        instrumentation.runOnMainSync {
+                            state = ProcessLifecycleOwner.get().lifecycle.currentState
+                        }
+                        !state.isAtLeast(Lifecycle.State.STARTED)
+                    }
+                    instrumentation.uiAutomation.executeShellCommand("cmd uimode night yes").close()
+                    context.startActivity(
+                        Intent(Intent.ACTION_VIEW, Uri.parse(server.fixtureUrl(PAGE_PATH)))
+                            .setClass(context, MainActivity::class.java)
+                            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                    )
+                    awaitCondition("Activity did not switch to dark mode") {
+                        activity.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK ==
+                            Configuration.UI_MODE_NIGHT_YES
+                    }
+                    awaitReport(reports) { it.getString("page") == "main" && it.getInt("ticks") >= 5 }
+                    awaitCanvasPixels(activity, isPreview = true)
+                    val result = AtomicReference<ExternalLinkPreviewCommitResult?>()
+                    instrumentation.runOnMainSync {
+                        val controller = activity.browserControllerForTesting()
+                        val sessionId = requireNotNull(controller.externalLinkPreviewState).sessionId
+                        controller.commitExternalLinkPreview(sessionId) { result.set(it) }
+                    }
+                    awaitCondition("Preview was not promoted") { result.get() != null }
+                    assertTrue(result.get() is ExternalLinkPreviewCommitResult.Opened)
+                    awaitCanvasPixels(activity, isPreview = false)
+                    reports.set(null)
+                    instrumentation.runOnMainSync {
+                        assertTrue(
+                            activity.browserControllerForTesting().openUrl(
+                                server.fixtureUrl(WARM_PATH),
+                                inNewTab = true,
+                            ),
+                        )
+                    }
+                    awaitReport(reports) { it.getString("page") == "warm" && it.getInt("ticks") >= 5 }
+                    awaitCanvasPixels(activity, isPreview = false, expectedColor = Color.rgb(0, 204, 102))
+                } finally {
+                    instrumentation.runOnMainSync { activity.finish() }
+                }
+            } finally {
+                instrumentation.uiAutomation.executeShellCommand("cmd uimode night $originalNightMode").close()
+            }
+        }
+    }
+
+    private fun awaitCanvasPixels(
+        activity: MainActivity,
+        isPreview: Boolean,
+        expectedColor: Int = Color.rgb(240, 0, 170),
+    ) {
+        awaitCondition("Canvas pixels not visible (preview=$isPreview)") {
+            var x = -1
+            var y = -1
+            instrumentation.runOnMainSync {
+                val controller = activity.browserControllerForTesting()
+                val host = if (isPreview) controller.externalLinkPreviewEngineViewForTesting()
+                else controller.selectedBrowserEngineViewForTesting()
+                val view = host?.let(::nativeView)
+                if (view != null && view.isShown && view.isAttachedToWindow) {
+                    val location = IntArray(2)
+                    view.getLocationOnScreen(location)
+                    x = location[0] + view.width / 2
+                    y = location[1] + view.height * 35 / 100
+                }
+            }
+            val bitmap = instrumentation.uiAutomation.takeScreenshot()
+            try {
+                if (bitmap == null || x !in 0 until bitmap.width || y !in 0 until bitmap.height) {
+                    false
+                } else {
+                    bitmap.getPixel(x, y).let { pixel ->
+                        abs(Color.red(pixel) - Color.red(expectedColor)) < 20 &&
+                            abs(Color.green(pixel) - Color.green(expectedColor)) < 20 &&
+                            abs(Color.blue(pixel) - Color.blue(expectedColor)) < 20
+                    }
+                }
+            } finally {
+                bitmap?.recycle()
             }
         }
     }

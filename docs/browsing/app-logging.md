@@ -17,6 +17,7 @@
 | Default | App-managed file capture is disabled in every build flavor; no upload or additional permissions |
 | Capture | Fixed app startup, extension installation/read/mutation, renderer termination, manual address-bar restoration and automatic address-bar parking events (visible control obstruction or focused input obstruction with page-owned IME); uncaught JVM exceptions include bounded error classes and code frames; Android native crash history adds the crashed thread's stack |
 | Excluded data | No exception messages, source filenames, URLs, page content, titles, inputs, extension IDs, profile names, or thread names |
+| Gecko tab startup | `GeckoPrivacyBindingTimedOut` reports a tab policy or binding timeout without a URL, token or tab identifier |
 | System WebView downloads | Fixed response/request, native route, started/completed and failure-reason events; caught helper, bridge and storage exceptions use the same sanitized code frames. DownloadManager started means enqueued, not completed. Debug builds also emit these sanitized events under `CandyDownload` in Logcat; both outputs reject private sessions and pause while any private owner is active |
 | Private tabs | Any open private tab pauses logging across controllers; entering private mode invalidates queued writes; individual engine callbacks also reject private sessions |
 | Retention | Two rotating log files, each at most 256 KiB; each record at most 16 KiB; bounded background queue drops excess events; small separate capture cutoff/revocation metadata remains when logs are deleted |

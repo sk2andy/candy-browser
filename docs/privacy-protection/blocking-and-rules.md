@@ -97,8 +97,11 @@ installed Firefox extensions retain their separate permission policy.
 
 The first external load is fail-closed until the extension assets, private permission, policy, and
 session binding are all acknowledged. Initialization, policy, and bootstrap binding each have a
-15-second bound. A timeout, asset failure, or post-initialization native-port disconnect emits a
-failed navigation with a Candy Privacy error instead of loading without protection. A restart caused
+15-second bound. A tab's policy or binding timeout fails only that tab's navigation and discards
+its pending callbacks. Retry publishes the current policy again. An interrupted initial binding
+gets a fresh token, while an authenticated tab retains its document. Removing an unrelated token
+does not cancel another tab's pending request. Host initialization failures, asset errors and
+native-port disconnects still fail closed across sessions. A restart caused
 by initially applying the private permission may reconnect within the same bounded initialization
 window. A gate failure reports the error without starting another navigation. Session binding uses
 two acknowledgements: native first authenticates the exact extension,

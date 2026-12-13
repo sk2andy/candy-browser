@@ -142,9 +142,6 @@ function createNativeSessionBindings({ browser, policiesByToken, tokenByTab, pos
       for (const key of probedRequests) {
         if (key.split("\0")[1] === token) probedRequests.delete(key);
       }
-      if (!pendingPolicies.size) {
-        for (const tabId of pendingRequests.keys()) settleTab(tabId, false);
-      }
     },
     removeTab(tabId) {
       settleTab(tabId, false);

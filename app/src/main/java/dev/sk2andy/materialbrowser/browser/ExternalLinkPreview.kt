@@ -1,6 +1,7 @@
 package dev.sk2andy.materialbrowser.browser
 
 import dev.sk2andy.materialbrowser.browser.integration.BrowserUriPolicy
+import dev.sk2andy.materialbrowser.shared.browser.BrowserEngineFailureKind
 
 data class ExternalLinkPreviewState(
     val sessionId: Long,
@@ -12,6 +13,8 @@ data class ExternalLinkPreviewState(
     val progress: Int = 0,
     val isLoading: Boolean = true,
     val canGoBack: Boolean = false,
+    val error: String? = null,
+    val failureKind: BrowserEngineFailureKind? = null,
 )
 
 sealed interface ExternalLinkPreviewCommitResult {
