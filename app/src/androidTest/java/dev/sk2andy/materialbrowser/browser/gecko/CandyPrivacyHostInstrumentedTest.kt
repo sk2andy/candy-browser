@@ -25,11 +25,145 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.mozilla.geckoview.AllowOrDeny
 import org.mozilla.geckoview.ContentBlocking
+import org.mozilla.geckoview.GeckoResult
 import org.mozilla.geckoview.GeckoSession
 
 @RunWith(AndroidJUnit4::class)
 class CandyPrivacyHostInstrumentedTest {
+    @Test
+    fun reloadAfterPolicyTimeoutKeepsTheSessionAndDiscardsTheOldCallback() {
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        val loaded = CountDownLatch(1)
+        val timedOut = CountDownLatch(1)
+        val reloaded = CountDownLatch(1)
+        val staleCallback = AtomicBoolean()
+        withPrivacyPage(
+            profileId = "privacy-reload",
+            configure = { session, pageUrl ->
+                session.setStateListener { state ->
+                    if (state.failureDescription?.contains("policy revision") == true) {
+                        timedOut.countDown()
+                    }
+                    if (state.url == pageUrl && state.title == ALLOWED_TITLE &&
+                        state.lastNavigationSucceeded == true
+                    ) {
+                        if (timedOut.count > 0) loaded.countDown() else reloaded.countDown()
+                    }
+                }
+            },
+        ) { session, _ ->
+            assertTrue("Initial load failed", loaded.await(20, TimeUnit.SECONDS))
+            instrumentation.runOnMainSync {
+                // Drop just this update. Keep the live port and the authenticated document.
+                val host = session.javaClass.getDeclaredField("privacyHost")
+                    .apply { isAccessible = true }.get(session)
+                val port = host.javaClass.getDeclaredField("port").apply { isAccessible = true }
+                val connected = requireNotNull(port.get(host))
+                try {
+                    port.set(host, null)
+                    session.updatePrivacyPolicy(GeckoPrivacyPolicy.Disabled) { staleCallback.set(true) }
+                } finally {
+                    port.set(host, connected)
+                }
+            }
+            assertTrue("Policy did not time out", timedOut.await(20, TimeUnit.SECONDS))
+            instrumentation.runOnMainSync { session.reload() }
+            assertTrue("Reload failed", reloaded.await(20, TimeUnit.SECONDS))
+            assertFalse(staleCallback.get())
+        }
+    }
+
+    @Test
+    fun retryAfterInterruptedBootstrapLoadsOnlyTheRequestedPage() {
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        val timedOut = CountDownLatch(1)
+        val loaded = CountDownLatch(1)
+        withPrivacyPage(
+            profileId = "privacy-retry",
+            configure = { session, pageUrl ->
+                session.setStateListener { state ->
+                    if (state.failureDescription?.contains("session bootstrap binding") == true) {
+                        timedOut.countDown()
+                    }
+                    if (state.url == pageUrl && state.title == ALLOWED_TITLE) loaded.countDown()
+                }
+                val native = session.javaClass.getDeclaredField("session")
+                    .apply { isAccessible = true }.get(session) as GeckoSession
+                val delegate = requireNotNull(native.navigationDelegate)
+                native.navigationDelegate = object : GeckoSession.NavigationDelegate by delegate {
+                    override fun onLoadRequest(
+                        session: GeckoSession,
+                        request: GeckoSession.NavigationDelegate.LoadRequest,
+                    ): GeckoResult<AllowOrDeny>? {
+                        if (!CandyPrivacyHostContract.isBootstrapDocumentUrl(request.uri)) {
+                            return delegate.onLoadRequest(session, request)
+                        }
+                        session.navigationDelegate = delegate
+                        return GeckoResult.deny()
+                    }
+                }
+            },
+        ) { session, pageUrl ->
+            assertTrue("Bootstrap did not time out", timedOut.await(30, TimeUnit.SECONDS))
+            assertEquals(1L, loaded.count)
+            instrumentation.runOnMainSync { assertTrue(session.retryFailedPage(pageUrl)) }
+            assertTrue("Retry did not load", loaded.await(20, TimeUnit.SECONDS))
+        }
+    }
+
+    @Test
+    fun missingNativeTabBindingDoesNotBlockOtherSessions() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        val timedOut = CountDownLatch(1)
+        val loaded = CountDownLatch(1)
+        val siblingFailure = AtomicReference<String>()
+        lateinit var pending: GeckoBrowserSession
+        lateinit var sibling: GeckoBrowserSession
+        instrumentation.runOnMainSync {
+            val runtime = GeckoRuntimeOwner.getOrCreate(context)
+            sibling = runtime.createSession(profileId = "privacy-sibling", isPrivate = false)
+            sibling.setStateListener { state ->
+                state.failureDescription?.let(siblingFailure::set)
+            }
+            // Gecko never opens this extension-created window, so it cannot answer the challenge.
+            pending = requireNotNull(
+                runtime.adoptExtensionSession(
+                    session = GeckoSession(),
+                    profileId = "privacy-pending",
+                    isPrivate = false,
+                ),
+            )
+            pending.setStateListener { state ->
+                if (state.failureDescription?.contains("native session tab binding") == true) {
+                    timedOut.countDown()
+                }
+            }
+        }
+
+        try {
+            assertTrue("Missing native binding did not time out", timedOut.await(30, TimeUnit.SECONDS))
+            assertNull("Sibling failed with the unopened window", siblingFailure.get())
+            withPrivacyPage(
+                profileId = "privacy-fresh",
+                configure = { session, _ ->
+                    session.setStateListener { state ->
+                        if (state.title == ALLOWED_TITLE) loaded.countDown()
+                    }
+                },
+            ) { _, _ ->
+                assertTrue("New tab could not load", loaded.await(20, TimeUnit.SECONDS))
+            }
+        } finally {
+            instrumentation.runOnMainSync {
+                pending.close()
+                sibling.close()
+            }
+        }
+    }
+
     @Test
     fun stalePrivacyBootstrapCallbacksDoNotReplaceRestoredPageAddress() {
         val context = ApplicationProvider.getApplicationContext<Context>()
@@ -662,6 +796,37 @@ class CandyPrivacyHostInstrumentedTest {
                 protectedAgainTitle.get().substringAfter(':'),
             )
             assertNull("Live CSS policy requested native fallback", fallback.get())
+        }
+    }
+
+    private fun withPrivacyPage(
+        profileId: String,
+        configure: (GeckoBrowserSession, String) -> Unit,
+        verify: (GeckoBrowserSession, String) -> Unit,
+    ) {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        lateinit var session: GeckoBrowserSession
+        lateinit var view: View
+        FixtureServer().use { server ->
+            val pageUrl = server.pageUrl(PAGE_HOST)
+            instrumentation.runOnMainSync {
+                session = GeckoRuntimeOwner.getOrCreate(context).createSession(
+                    profileId = profileId,
+                    isPrivate = false,
+                )
+                view = session.createView(context)
+                configure(session, pageUrl)
+                assertTrue(session.loadUrl(pageUrl))
+            }
+            try {
+                verify(session, pageUrl)
+            } finally {
+                instrumentation.runOnMainSync {
+                    session.releaseView(view)
+                    session.close()
+                }
+            }
         }
     }
 

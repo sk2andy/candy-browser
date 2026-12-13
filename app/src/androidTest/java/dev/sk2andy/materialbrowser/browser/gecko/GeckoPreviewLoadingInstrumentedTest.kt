@@ -92,11 +92,14 @@ class GeckoPreviewLoadingInstrumentedTest {
             val view = requireNotNull(browser.externalLinkPreviewEngineViewForTesting())
             session = requireNotNull(nativeView(view)?.session)
             delegate = requireNotNull(session.progressDelegate)
+            delegate.onPageStart(session, "about:blank")
+            delegate.onPageStop(session, true)
             delegate.onPageStop(session, false)
         }
         InstrumentationRegistry.getInstrumentation().waitForIdleSync()
         activityRule.scenario.onActivity {
             assertTrue(requireNotNull(browser.externalLinkPreviewState).isLoading)
+            assertEquals(PAGE_URL, requireNotNull(browser.externalLinkPreviewState).currentUrl)
             delegate.onPageStart(session, PAGE_URL)
             delegate.onProgressChange(session, 65)
         }

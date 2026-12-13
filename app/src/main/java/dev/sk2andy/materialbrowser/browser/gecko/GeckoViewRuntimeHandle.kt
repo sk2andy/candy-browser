@@ -3333,6 +3333,7 @@ private class GeckoViewBrowserSession(
         if (closed) return false
         val safeUrl = BrowserUriPolicy.normalizeHttpUrl(url) ?: return false
         invalidateCredentialPrompts(recreateHost = false)
+        retryTimedOutPrivacyBinding()
         privacyFailureDescription?.let { description ->
             failPrivacyGate(description)
             return true
@@ -3362,6 +3363,7 @@ private class GeckoViewBrowserSession(
         pendingRestoredHttpsOnlyUrl = null
         invalidateCredentialPrompts(recreateHost = false)
         pendingFailedPageRetryUrl = null
+        retryTimedOutPrivacyBinding()
         privacyFailureDescription?.let { description ->
             failPrivacyGate(description)
             return true
@@ -3419,7 +3421,7 @@ private class GeckoViewBrowserSession(
             reloadOwnerOnChange = reloadOnCookiePermissionChange && !cookieBehaviorChanged,
         )
         if (cookieBehaviorChanged && reloadOnCookiePermissionChange) reloadCurrentPage()
-        privacyBinding.update(policy, onReady)
+        if (!retryTimedOutPrivacyBinding(onReady)) privacyBinding.update(policy, onReady)
     }
 
     override fun goBack() {
@@ -3499,6 +3501,7 @@ private class GeckoViewBrowserSession(
             loadValidatedUrl(url)
             return
         }
+        if (privacyFailureDescription != null && currentPageUrl?.let(::retryFailedPage) == true) return
         if (privacyBound) {
             pendingRestoredHttpsOnlyUrl = null
             invalidateCredentialPrompts(recreateHost = false)
@@ -3898,12 +3901,22 @@ private class GeckoViewBrowserSession(
         ?.coerceAtMost(MAX_MEDIA_TIME_MILLIS.toDouble())
         ?.toLong()
 
+    private fun retryTimedOutPrivacyBinding(onReady: () -> Unit = {}): Boolean {
+        if (privacyFailureDescription == null || !privacyBinding.retryAfterTimeout(privacyPolicy, onReady)) {
+            return false
+        }
+        privacyFailureDescription = null
+        // A second timeout can have the same description but belongs to a new attempt.
+        updateState { current -> current.copy(failureDescription = null, lastNavigationSucceeded = null) }
+        return true
+    }
+
     private fun failPrivacyGate(description: String) {
         if (closed) return
         privacyBound = false
         privacyFailureDescription = description
+        stoppedInitialUrl = pendingInitialUrl ?: pendingFailedPageRetryUrl
         pendingInitialUrl = null
-        stoppedInitialUrl = null
         pendingFailedPageRetryUrl = null
         pendingRestoredSessionState = null
         pendingRestoredHttpsOnlyUrl = null

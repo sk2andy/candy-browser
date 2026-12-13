@@ -5157,12 +5157,19 @@ class BrowserController(
             generation = generation,
             session = session,
         ) ?: return
+        val state = externalLinkPreviewState ?: return
+        if (BrowserInitialNavigationRules.shouldIgnoreInitialBlank(
+                currentUrl = state.currentUrl,
+                pendingUrl = if (runtime.hasStarted) runtime.pendingInternalNavigationUrl else state.currentUrl,
+                eventUrl = event.address,
+                eventType = event.type,
+            )
+        ) return
         if (event.type == BrowserEngineEventType.NavigationStarted) {
             invalidateExternalAppPromptForNavigation(runtime.policyTab.id)
             invalidateExternalAppFeedbackForNavigation(runtime.policyTab.id, event.address)
         }
         runtime.lastEngineEvent = event
-        val state = externalLinkPreviewState ?: return
         if (event.type == BrowserEngineEventType.NavigationStarted) runtime.downloadNavigationRevision++
         val wasSafeAreaForced = isExternalLinkPreviewSafeAreaForced(runtime.binding.view)
         val safeUrl = ExternalLinkPreviewRules.safeCurrentUrl(event.address)

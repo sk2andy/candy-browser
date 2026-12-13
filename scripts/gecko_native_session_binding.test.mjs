@@ -95,7 +95,9 @@ test("timeout removal and native disconnect cancel held initial requests", async
     if (cancellation === "timeout") {
       Array.from(h.timers.values()).find((timer) => timer.delay === 15000).action();
     } else if (cancellation === "remove") {
+      h.tokenByTab.set(7, token);
       h.binding.removeToken(token);
+      h.tokenByTab.delete(7);
     } else {
       h.binding.close();
     }
@@ -111,6 +113,19 @@ test("one authenticated token cannot be applied to another tab", async () => {
   assert.equal(h.binding.authenticate({ token, challenge, tabId: 7, revision: 2 }), true);
   assert.equal(h.binding.authenticate({ token, challenge, tabId: 8, revision: 2 }), false);
   assert.equal(h.tokenByTab.has(8), false);
+  h.binding.close();
+});
+
+test("removing one session leaves another tab waiting for its own policy", async () => {
+  const h = harness();
+  const removed = { ...policy, token: "22222222-2222-4333-8444-555555555555" };
+  h.policiesByToken.set(removed.token, removed);
+  h.binding.policyChanged(removed);
+  const pending = h.binding.waitForPolicy(8);
+  h.binding.removeToken(removed.token);
+  h.binding.policyChanged(policy);
+  assert.equal(h.binding.authenticate({ token, challenge, tabId: 8, revision: 2 }), true);
+  assert.equal(await pending, true);
   h.binding.close();
 });
 

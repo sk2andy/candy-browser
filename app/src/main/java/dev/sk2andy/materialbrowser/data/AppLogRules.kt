@@ -16,6 +16,7 @@ internal enum class AppLogEvent {
     ExtensionMutationFailed,
     GeckoRendererCrashed,
     GeckoRendererKilled,
+    GeckoPrivacyBindingTimedOut,
     SystemRendererGone,
     SystemDownloadResponseReceived,
     SystemDownloadRequested,
