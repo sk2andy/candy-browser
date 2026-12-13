@@ -3402,7 +3402,9 @@ function inlineActionPlacementHarness({ youtube = true, recognizedPlayer = true 
       const properties = new Map();
       const host = {
         isConnected: true,
-        style: { setProperty: (name, value) => properties.set(name, value) },
+        contains: () => false,
+        style: { setProperty: (name, value) => properties.set(name, value),
+          getPropertyValue: (name) => properties.get(name) || "" },
         getBoundingClientRect: () => {
           const left = Number.parseFloat(properties.get("left"));
           const top = Number.parseFloat(properties.get("top"));
@@ -3490,6 +3492,73 @@ test("other sites and unrecognized YouTube video boxes preserve the existing lau
     h.update();
     assert.equal(h.state.inlineActionHost.getBoundingClientRect().top, 0);
   }
+});
+
+test("the inline launcher hides behind a page menu and returns after the menu closes", () => {
+  const h = inlineActionPlacementHarness({ youtube: false });
+  const body = {};
+  const video = h.video;
+  const menu = { localName: "nav", parentElement: body, contains: () => false, getAttribute: () => null };
+  const menuButton = { localName: "button", parentElement: menu, contains: () => false, getAttribute: () => null };
+  video.contains = () => false;
+  video.parentElement = body;
+  h.context.document.body = body;
+  h.context.getComputedStyle = (element) => ({ position: element === menu ? "fixed" : "static" });
+  h.context.document.elementsFromPoint = () => [menuButton, video];
+  h.update();
+  const host = h.state.inlineActionHost;
+  assert.equal(host.style.getPropertyValue("visibility"), "hidden");
+  h.context.document.elementsFromPoint = () => [video];
+  h.update();
+  assert.equal(h.state.inlineActionHost, host);
+  assert.equal(host.style.getPropertyValue("visibility"), "visible");
+});
+
+test("player controls stay visible while a partly overlapping menu in the player hides the launcher", () => {
+  const h = inlineActionPlacementHarness({ youtube: false });
+  const body = {};
+  const player = { parentElement: body, contains: () => false, getAttribute: () => null };
+  const video = h.video;
+  const controls = { localName: "div", parentElement: player, contains: () => false, getAttribute: () => null };
+  const menu = { localName: "nav", parentElement: player, contains: () => false, getAttribute: () => null };
+  player.contains = (element) => element === controls || element === menu || element === video;
+  video.contains = () => false;
+  video.parentElement = player;
+  h.context.document.body = body;
+  h.context.getComputedStyle = () => ({ position: "absolute" });
+  h.context.document.elementsFromPoint = () => [controls, video];
+  h.update();
+  const host = h.state.inlineActionHost;
+  assert.equal(host.style.getPropertyValue("visibility"), "visible");
+  h.context.document.elementsFromPoint = (x) => x > 365 ? [menu, controls, video] : [controls, video];
+  h.update();
+  assert.equal(host.style.getPropertyValue("visibility"), "hidden");
+});
+
+test("nearby menu transitions share a frame loop that ends with the animation", () => {
+  const h = inlineActionPlacementHarness({ youtube: false });
+  const frames = [];
+  const body = {};
+  const animation = { transitionProperty: "transform", playState: "running" };
+  const menu = { localName: "nav", parentElement: body, contains: () => false, getAttribute: () => null,
+    getAnimations: () => [animation],
+    getBoundingClientRect: () => ({ left: 400, right: 530, top: 0, bottom: 400 }) };
+  h.video.parentElement = body;
+  h.video.contains = () => false;
+  h.context.document.body = body;
+  h.context.getComputedStyle = () => ({ position: "fixed" });
+  h.context.requestAnimationFrame = (callback) => { frames.push(callback); return frames.length; };
+  h.context.document.elementsFromPoint = () => [menu, h.video];
+  h.update();
+  h.context.followCandyInlineActionTransition({ isTrusted: true, propertyName: "transform", target: menu });
+  h.context.followCandyInlineActionTransition({ isTrusted: true, propertyName: "transform", target: menu });
+  assert.equal(frames.length, 1);
+  frames.shift()();
+  assert.equal(h.state.inlineActionHost.style.getPropertyValue("visibility"), "hidden");
+  assert.equal(frames.length, 1);
+  animation.playState = "finished";
+  frames.shift()();
+  assert.equal(frames.length, 0);
 });
 
 test("external player overflow rechecks a loaded anonymous direct video on a trusted action", () => {

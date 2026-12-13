@@ -170,7 +170,10 @@ an unchanged 52 CSS pixel touch target. The action lives in a closed shadow root
 uses the localized Android action label and accepts only a trusted
 user click while its geometry still matches the visible video. That click starts a paused video,
 refreshes the exact clicked candidate and then requests the inline presentation. Video/ancestor
-size, class and style changes reconcile placement. The background host validates that click against
+size, class and style changes reconcile placement. Hit testing hides the launcher while a website
+menu or other positioned overlay covers any sampled part of it and restores it when the overlay
+closes. Relevant transitions are checked only while they run, using one shared frame callback.
+The background host validates that click against
 its exact current candidate before native code carries the revision-bound navigation identity and
 nonces to the controller. If an inset update changes the policy revision while that open request
 is in transit, the bridge permits one retry within three seconds. It requires the same navigation,
