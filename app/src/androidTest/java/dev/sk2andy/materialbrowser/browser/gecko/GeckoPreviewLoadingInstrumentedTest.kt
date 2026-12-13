@@ -11,15 +11,18 @@ import androidx.test.platform.app.InstrumentationRegistry
 import dev.sk2andy.materialbrowser.browser.AndroidBrowserEngineKind
 import dev.sk2andy.materialbrowser.browser.BrowserController
 import dev.sk2andy.materialbrowser.data.BrowserSessionStore
+import dev.sk2andy.materialbrowser.shared.browser.BrowserEngineFailureKind
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.mozilla.geckoview.GeckoSession
 import org.mozilla.geckoview.GeckoView
+import org.mozilla.geckoview.WebRequestError
 
 @RunWith(AndroidJUnit4::class)
 @SdkSuppress(minSdkVersion = 34)
@@ -110,6 +113,33 @@ class GeckoPreviewLoadingInstrumentedTest {
             assertEquals(100, state.progress)
             assertEquals(PAGE_URL, state.currentUrl)
             assertEquals(65, intermediateProgress)
+        }
+    }
+
+    @Test
+    fun externalPreviewPreservesNavigationErrorAndCanRetry() {
+        lateinit var browser: BrowserController
+        activityRule.scenario.onActivity { activity ->
+            browser = createController(activity)
+            assertTrue(browser.openExternalLinkPreview(PAGE_URL))
+            assertTrue(browser.prepareExternalLinkPreview(requireNotNull(browser.externalLinkPreviewState).sessionId))
+            val view = requireNotNull(browser.externalLinkPreviewEngineViewForTesting())
+            val session = requireNotNull(nativeView(view)?.session)
+            requireNotNull(session.progressDelegate).onPageStart(session, PAGE_URL)
+            requireNotNull(session.navigationDelegate).onLoadError(
+                session,
+                PAGE_URL,
+                WebRequestError(WebRequestError.ERROR_UNKNOWN_HOST, WebRequestError.ERROR_CATEGORY_URI),
+            )
+        }
+        InstrumentationRegistry.getInstrumentation().waitForIdleSync()
+        activityRule.scenario.onActivity {
+            val failed = requireNotNull(browser.externalLinkPreviewState)
+            assertFalse(failed.isLoading)
+            assertNotNull(failed.error)
+            assertEquals(BrowserEngineFailureKind.UnknownHost, failed.failureKind)
+            assertTrue(browser.retryExternalLinkPreview(failed.sessionId))
+            assertEquals(failed.error, requireNotNull(browser.externalLinkPreviewState).error)
         }
     }
 
