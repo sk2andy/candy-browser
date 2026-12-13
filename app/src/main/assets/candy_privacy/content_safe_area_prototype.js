@@ -102,6 +102,7 @@
   let fixedHeaderCandidates = new Map();
   let semanticHeaderCandidates = new Set();
   const headerTopCandidates = new Set();
+  const slidingHeaders = new WeakMap();
   const dirtyHeaderTops = new Set();
   const headerTopSelectorOverrides = new Map();
   let headerTopMutationStates = new WeakMap();
@@ -236,6 +237,15 @@
     return rect.width > 1 && rect.height > 1 && rect.top < safeTop - 0.5 && rect.bottom > 1;
   }
 
+  function hasTransform(style) {
+    return !!((style.transform && style.transform !== "none") || (style.translate && style.translate !== "none"));
+  }
+
+  function slideTransition(element) {
+    return element.getAnimations?.().find((animation) => animation.playState === "running" &&
+      ["transform", "translate"].includes(animation.transitionProperty));
+  }
+
   function visible(style) {
     return style.display !== "none" && style.visibility !== "hidden" && style.visibility !== "collapse" &&
       !(Number.parseFloat(style.opacity) <= 0.01);
@@ -326,6 +336,17 @@
       return null;
     })();
     if (!unsafe) return false;
+    // A sliding header can cross the status bar in either direction. Only its
+    // resting position can justify changing the viewport for the whole host.
+    for (let parent = unsafe, depth = 0; parent && parent !== document.body && depth < 8;
+        parent = composedParent(parent), depth++) {
+      if (!headerTopCandidates.has(parent) && !sideDrawers.has(parent)) continue;
+      const moving = slideTransition(parent);
+      if (moving) {
+        queueFallbackCheck(transitionMillis(getComputedStyle(parent), moving.transitionProperty));
+        return false;
+      }
+    }
     cancel();
     return requestNativeTopFallback(unsafe, getComputedStyle(unsafe));
   }
@@ -1001,6 +1022,7 @@
     if (headerTopCandidates.has(element) || headerTopCandidates.size >= maxHeaderTopCandidates) return;
     headerTopCandidates.add(element);
     headerTopMutationStates.set(element, headerTopMutationState(element));
+    if (hasTransform(getComputedStyle(element))) queueHeaderTopCheck(element);
   }
 
   function pruneHeaderTopCandidates() {
@@ -1103,6 +1125,34 @@
     header.setAttribute(entry.attribute, entry.id);
   }
 
+  // translateY(-100%) moves one header height. Let the inset disappear with the
+  // same fraction of that height, including when a swipe reverses mid-slide.
+  function visibleHeaderInset(rect, top) {
+    if (rect.height <= 1) return inset;
+    return inset * Math.max(0, Math.min(1, (rect.bottom - top) / rect.height));
+  }
+
+  function followHeaderSlide(header, transition) {
+    if (slidingHeaders.get(header) === transition) return;
+    slidingHeaders.set(header, transition);
+    const update = () => {
+      if (slidingHeaders.get(header) !== transition || nativeFallbackRequested ||
+          !headerTopCandidates.has(header) || !header.isConnected || !rules.has(header)) return;
+      const top = pixels(getComputedStyle(header).top);
+      if (top === null) return;
+      const offset = visibleHeaderInset(header.getBoundingClientRect(), top);
+      applyRule(header, "top", `${offset}px`, true);
+      if (transition.playState === "running") {
+        globalThis.requestAnimationFrame(update);
+      } else {
+        slidingHeaders.delete(header);
+        const reversal = slideTransition(header);
+        if (reversal) followHeaderSlide(header, reversal);
+      }
+    };
+    globalThis.requestAnimationFrame(update);
+  }
+
   function refreshHeaderTops() {
     const headers = Array.from(dirtyHeaderTops).slice(0, Math.min(maxHeaderTopCandidates, configuration.maxElementsPerBatch));
     for (const header of headers) dirtyHeaderTops.delete(header);
@@ -1115,6 +1165,13 @@
       const style = {};
       for (const name of ["position", "top", "bottom", "paddingTop", "display", "visibility", "opacity", "backgroundColor",
         "transitionProperty", "transitionDuration", "transitionDelay"]) style[name] = author[name];
+      if (style.position === "fixed" && pixels(style.top) === 0 && hasTransform(author)) {
+        const rect = header.getBoundingClientRect();
+        if (rect.height > 1 && rect.height <= globalThis.innerHeight / 2 && rect.width >= globalThis.innerWidth / 2) {
+          style.slide = slideTransition(header);
+          if (style.slide || rect.bottom <= 1) style.headerInset = visibleHeaderInset(rect, 0);
+        }
+      }
       if (configuration.cover) style.authorChildTop = header.firstElementChild?.getBoundingClientRect().top;
       return [header, style];
     }), headers);
@@ -1124,6 +1181,11 @@
       excludeHeaderSelector(header);
       const needsNativeInset = stickyTopFeedbackNeedsNativeInset(header, style);
       classify(header, style, true);
+      if (style.slide && globalThis.requestAnimationFrame && rules.get(header)?.rule.style.getPropertyValue("top")) {
+        followHeaderSlide(header, style.slide);
+      } else {
+        slidingHeaders.delete(header);
+      }
       if (needsNativeInset) {
         cancel();
         requestNativeTopFallback(header, style);
@@ -1139,7 +1201,11 @@
   function releaseElementTop(element) {
     const entry = rules.get(element);
     if (!entry) return;
-    if (entry.rule.style.getPropertyValue("top")) entry.rule.style.removeProperty("top");
+    if (entry.rule.style.getPropertyValue("top")) {
+      const before = animatedElements.has(element) ? element.getAnimations() : null;
+      entry.rule.style.removeProperty("top");
+      if (before) finishInsetTransitions(element, before);
+    }
     if (!entry.rule.style.getPropertyValue("padding-top") &&
         !entry.rule.style.getPropertyValue("max-height")) releaseRule(element);
   }
@@ -1755,8 +1821,9 @@
           top < 0 || top >= inset || bottom === null || bottom > 1) return null;
       const rect = element.getBoundingClientRect();
       if (rect.height < height * 0.75 && style.display !== "none") return null;
+      if (opening && (rect.width < globalThis.innerWidth / 2 || rect.width >= globalThis.innerWidth - 2)) return null;
       if (!previous && sideDrawers.size < 8) {
-        const state = { inferred, pendingTransition: true, protected: false, settled: (event) => {
+        const state = { inferred, pendingTransition: true, properties: [], settled: (event) => {
           if (event.target !== element || !state.pendingTransition ||
               !["left", "right", "transform", "translate", "visibility", "opacity"].includes(event.propertyName)) return;
           state.pendingTransition = false;
@@ -1766,9 +1833,11 @@
         element.addEventListener("transitionend", state.settled);
         element.addEventListener("transitioncancel", state.settled);
       }
-      if (!sideDrawers.has(element) || style.boxSizing !== "border-box" || !intersectsTop(rect, inset) ||
-          (!opening && (!visible(style) || rect.right <= 1 || rect.left >= globalThis.innerWidth - 1)) ||
-          (opening && (rect.width < globalThis.innerWidth / 2 || rect.width >= globalThis.innerWidth - 2)) ||
+      // A horizontal slide leaves the row's vertical geometry measurable even
+      // before the menu enters the screen. Keep the padding through the slide.
+      const measureOffscreen = opening || (hasTransform(style) && rect.width < globalThis.innerWidth - 2);
+      if (!sideDrawers.has(element) || !intersectsTop(rect, inset) || (!opening && !visible(style)) ||
+          (!measureOffscreen && (rect.right <= 1 || rect.left >= globalThis.innerWidth - 1)) ||
           (!inferred && rect.width >= globalThis.innerWidth - 2) ||
           (rect.left > 2 && rect.right < globalThis.innerWidth - 2)) return null;
       const padding = pixels(style.paddingTop);
@@ -1781,32 +1850,36 @@
         const controlStyle = getComputedStyle(control);
         const controlRect = control.getBoundingClientRect();
         if (!intersectsTop(controlRect, inset) || controlRect.right <= rect.left || controlRect.left >= rect.right) continue;
-        if (!opening && (!visible(controlStyle) || controlRect.right <= 0 ||
-            controlRect.left >= globalThis.innerWidth)) continue;
+        if (!opening && !visible(controlStyle)) continue;
+        if (!measureOffscreen && (controlRect.right <= 0 || controlRect.left >= globalThis.innerWidth)) continue;
         let parent = control;
         for (let depth = 0; parent !== element && parent && depth < 8; depth++, parent = composedParent(parent)) {
           const position = parent === control ? controlStyle.position : getComputedStyle(parent).position;
           if (position === "absolute" || position === "fixed") break;
         }
         if (parent !== element) continue;
-        if (isExpandedSidebar(element)) return { name: "top", value: `${top + inset}px` };
+        if (isExpandedSidebar(element)) return { top: `${top + inset}px` };
         // A negative first-row margin can extend the link past the panel edge.
         const edge = element.scrollTop ? rect.top : Math.min(rect.top, controlRect.top);
-        return { name: "padding-top", value: `${Math.max(padding, inset - edge)}px` };
+        const nextPadding = Math.max(padding, inset - edge);
+        const properties = { "padding-top": `${nextPadding}px` };
+        // With content-box and height:100%, extra padding would push the last row offscreen.
+        const contentHeight = pixels(style.height);
+        if (style.boxSizing === "content-box" && contentHeight !== null) {
+          const reserved = height - contentHeight + nextPadding - padding;
+          properties["max-height"] = `calc(100% - ${reserved}px)`;
+        }
+        return properties;
       }
       return null;
     });
     const state = sideDrawers.get(element);
-    if (protection) {
-      if (state.protected && state.protected !== protection.name) {
-        rules.get(element)?.rule.style.removeProperty(state.protected);
-      }
-      applyRule(element, protection.name, protection.value, true);
-      state.protected = protection.name;
-    } else if (state?.protected) {
-      rules.get(element)?.rule.style.removeProperty(state.protected);
-      state.protected = false;
+    if (!state) return;
+    for (const name of state.properties) {
+      if (!protection?.[name]) rules.get(element)?.rule.style.removeProperty(name);
     }
+    state.properties = Object.keys(protection || {});
+    for (const name of state.properties) applyRule(element, name, protection[name], true);
   }
 
   function queueSideDrawerCheck(element) {
@@ -2140,7 +2213,7 @@
     if (style.position === "fixed" && isDialog(element) && isViewportFixedOverlay(element, style, top, bottom)) {
       applyRule(element, "max-height", "calc(100% - var(--candy-safe-area-inset-top))");
     }
-    applyRule(element, "top", `${top + inset}px`, refreshTop);
+    applyRule(element, "top", `${top + (style.headerInset ?? inset)}px`, refreshTop);
     // Keep an animated header's rule through selector publication so its author
     // position can still be measured without starting a reverse transition.
     if (animatedElements.has(element) && headerTopCandidates.has(element)) excludeHeaderSelector(element);
@@ -2148,9 +2221,36 @@
     if (duration) queueFallbackCheck(duration);
   }
 
+  function seedFixedSearchBars() {
+    // Search bars can live after the article and stay hidden until an upward
+    // swipe. Pre-position them without promoting them to theme-color headers.
+    const searches = document.querySelectorAll('search, [role="search"], [role="searchbox"], input[type="search"]');
+    const fields = document.querySelectorAll('form input[type="text"]');
+    const visited = new Set();
+    for (let index = 0; index < Math.min(8, searches.length + fields.length); index++) {
+      let bar = searches[index] || fields[index - searches.length];
+      for (let depth = 0; bar && bar !== document.body && depth < 8; depth++, bar = bar.parentElement) {
+        if (visited.has(bar)) break;
+        if (visited.size >= 24) return;
+        visited.add(bar);
+        const style = getComputedStyle(bar);
+        if (style.position !== "fixed") continue;
+        if (pixels(style.top) !== 0 || isDialog(bar) || isSideDrawer(bar)) break;
+        if (style.display !== "none") {
+          const rect = bar.getBoundingClientRect();
+          if (rect.height > globalThis.innerHeight / 2 || rect.width < globalThis.innerWidth / 2) break;
+        }
+        rememberHeaderTopCandidate(bar);
+        classify(bar, style);
+        break;
+      }
+    }
+  }
+
   function seedInitialDom() {
     if (initialDomSeeded || !configuration?.active || document.readyState === "loading" || !document.body) return;
     initialDomSeeded = true;
+    seedFixedSearchBars();
     requestSemanticHeaderCheck();
     const job = enqueue(document.body, true);
     // Body plus eight reserved shallow checks share the original DOM node cap.
@@ -3133,6 +3233,21 @@
   }, { once: true });
   document.addEventListener("click", interaction, true);
   document.addEventListener("change", drawerToggleChanged, true);
+  document.addEventListener("transitionrun", (event) => {
+    if (!event.isTrusted || !configuration?.active || nativeFallbackRequested ||
+        !["transform", "translate"].includes(event.propertyName)) return;
+    const element = event.target;
+    if (headerTopCandidates.has(element)) {
+      queueHeaderTopCheck(element);
+      schedule();
+    }
+    if (performance.now() < interactionUntil && configuration.recheckChangedElements &&
+        !sideDrawers.has(element) && !safeAreaMeasurementsMustWait() &&
+        getComputedStyle(element).position === "fixed" && !isDialog(element)) {
+      // An unmarked panel can still be outside the viewport on the click frame.
+      protectSideDrawer(element, null, true);
+    }
+  }, true);
   document.addEventListener("focusin", checkOpenedPanel, true);
   document.addEventListener("drop", interaction, true);
   document.addEventListener("load", (event) => {

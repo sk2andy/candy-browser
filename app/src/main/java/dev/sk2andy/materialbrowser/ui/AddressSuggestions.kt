@@ -7,6 +7,7 @@
 
 package dev.sk2andy.materialbrowser.ui
 
+import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
@@ -144,6 +145,11 @@ internal fun AddressSuggestions(
     val listState = rememberLazyListState()
     val entryProgress = remember { Animatable(if (animationsEnabled) 0f else 1f) }
     val entrySpec = MaterialTheme.motionScheme.fastEffectsSpec<Float>()
+    val resize = if (animationsEnabled) {
+        Modifier.animateContentSize(animationSpec = MaterialTheme.motionScheme.fastEffectsSpec())
+    } else {
+        Modifier
+    }
     LaunchedEffect(Unit) {
         if (animationsEnabled) entryProgress.animateTo(1f, entrySpec)
     }
@@ -188,7 +194,8 @@ internal fun AddressSuggestions(
         LazyColumn(
             state = listState,
             modifier = Modifier
-                .heightIn(max = maxHeight),
+                .heightIn(max = maxHeight)
+                .then(resize),
             contentPadding = PaddingValues(vertical = 6.dp),
         ) {
             itemsIndexed(

@@ -196,6 +196,9 @@ function fixture({ density = 3, nativeTop = 96, envTop = nativeTop, simulateAnim
     },
     querySelectorAll: (selector) => {
       if (selector === 'meta[name="theme-color" i]') return theme ? [theme] : [];
+      if (selector.startsWith('search, [role="search"]') || selector === 'form input[type="text"]') {
+        return root.querySelectorAll(selector);
+      }
       if (selector === 'meta[name="viewport" i]') return viewport ? [viewport] : [];
       if (selector === 'link[rel~="stylesheet"]') {
         const pending = [root]; const links = [];
@@ -239,7 +242,8 @@ function fixture({ density = 3, nativeTop = 96, envTop = nativeTop, simulateAnim
         (plain.match(/\.[\w-]+|\[[^\]]+\]|:(?!:)[\w-]+/g)?.length || 0) * 100 +
         (plain.match(/(?:^|\s)[a-z][\w-]*/gi)?.length || 0);
     };
-    for (const [name, camel] of [['position', 'position'], ['display', 'display'], ['top', 'top'], ['padding-top', 'paddingTop']]) {
+    for (const [name, camel] of [['position', 'position'], ['display', 'display'], ['top', 'top'],
+      ['padding-top', 'paddingTop'], ['max-height', 'maxHeight']]) {
       const inline = element.properties.get(name);
       if (inline) result[camel] = inline.value;
       if (inline?.priority === 'important' || element.authorImportant?.[name]) continue;
@@ -350,11 +354,11 @@ function fixture({ density = 3, nativeTop = 96, envTop = nativeTop, simulateAnim
     start(drain = true) { vm.runInContext(prototypeSource, context); if (drain) flush(); },
     configure(next) { Object.assign(config, next); context.__candyConfigureCssSafeArea(); flush(); },
     scrollTo(y) { context.scrollY = y; },
-    event(type, target = ['scroll', 'resize'].includes(type) ? 'window' : 'document', node) {
+    event(type, target = ['scroll', 'resize'].includes(type) ? 'window' : 'document', node, propertyName) {
       const listener = listeners.get(`${target}:${type}`);
       if (type === 'scroll' && !listener) return;
       assert.equal(typeof listener, 'function', `Actual ${target} ${type} listener must exist`);
-      listener({ type, isTrusted: true, target: node });
+      listener({ type, isTrusted: true, target: node, propertyName });
     },
     mutate(element, attributeName) {
       assert.ok(observer?.connected, 'DOM mutations need an active observer');
@@ -566,6 +570,110 @@ test('animated header intermediate positions do not decide native fallback', () 
     assert.equal(f.fallbacks.length, resistCorrection ? 1 : 0,
       'Only a control still unsafe after the transition needs native protection');
   }
+});
+
+test('a late hidden search bar starts below the status bar and never paints a permanent backdrop', () => {
+  for (const role of [false, true]) {
+    const f = fixture({ themeColor: '#41886a' });
+    if (role) {
+      for (let i = 0; i < 8; i++) {
+        const form = f.element('static', 'auto', 'form');
+        form.append(f.context.document.createElement('input')).setAttribute('type', 'text');
+      }
+    }
+    const article = f.element('static', 'auto', 'main');
+    for (let index = 0; index < 600; index++) article.append(f.context.document.createElement('span'));
+    const wrapper = f.element('relative', 'auto');
+    const search = wrapper.append(f.context.document.createElement('div'));
+    Object.assign(search.computed, { position: 'fixed', top: '0px' });
+    if (role) search.setAttribute('role', 'search');
+    else {
+      const form = search.append(f.context.document.createElement('form'));
+      form.append(f.context.document.createElement('input')).setAttribute('type', 'text');
+    }
+    search.computed.display = 'none';
+    search.rect = { top: 32, left: 0, width: 800, height: 56, right: 800, bottom: 88 };
+    f.start();
+    f.event('scroll');
+    search.computed.display = 'block';
+    assert.equal(f.computed(search).top, '32px');
+    f.event('click', 'document', search);
+    f.flush();
+    assert.deepEqual(f.backdrops, []);
+    assert.deepEqual(f.fallbacks, []);
+  }
+});
+
+test('ordinary forms and bottom anchored search fields do not become top bars', () => {
+  const f = fixture();
+  const article = f.element('static', 'auto', 'main');
+  for (let index = 0; index < 600; index++) article.append(f.context.document.createElement('span'));
+  const form = f.element('relative', '0px', 'form');
+  form.append(f.context.document.createElement('input')).setAttribute('type', 'text');
+  const dock = f.element('fixed', 'auto');
+  Object.assign(dock.computed, { bottom: '0px', display: 'none' });
+  dock.append(f.context.document.createElement('input')).setAttribute('type', 'search');
+  f.start();
+  assert.equal(f.computed(form).top, '0px');
+  assert.equal(f.computed(dock).top, 'auto');
+  assert.equal(f.computed(dock).bottom, '0px');
+  assert.equal(f.fallbacks.length, 0);
+});
+
+test('translated fixed headers slide completely away and return without losing the inset', () => {
+  for (const property of ['transform', 'translate']) {
+    const f = fixture();
+    const header = f.element('fixed', '0px', 'header');
+    let offset = 0;
+    header.getBoundingClientRect = () => {
+      const top = Number.parseFloat(f.computed(header).top) + offset;
+      return { top, bottom: top + 56, left: 0, right: 800, width: 800, height: 56 };
+    };
+    f.start();
+    for (const delta of [-56, 0, -56, 0]) {
+      offset = delta;
+      header.computed[property] = delta ? (property === 'translate' ? '0 -100%' : 'matrix(1, 0, 0, 1, 0, -56)') : 'none';
+      header.setAttribute('class', delta ? 'hidden' : '');
+      f.mutate(header, 'class');
+      f.flush();
+      const rect = header.getBoundingClientRect();
+      assert.equal(delta ? rect.bottom : rect.top, delta ? 0 : 32);
+    }
+    assert.equal(f.fallbacks.length, 0);
+  }
+});
+
+test('a mid-slide reversal follows the visible header fraction and stops at rest', () => {
+  const f = fixture({ simulateAnimationFrames: true });
+  const header = f.element('fixed', '0px', 'header');
+  let shift = 0;
+  let slide = { transitionProperty: 'transform', playState: 'running' };
+  header.getAnimations = () => [slide];
+  header.getBoundingClientRect = () => {
+    const top = Number.parseFloat(f.computed(header).top) + shift;
+    return { top, bottom: top + 64, left: 0, right: 800, width: 800, height: 64 };
+  };
+  f.start();
+  header.computed.transform = 'matrix(1, 0, 0, 1, 0, -16)';
+  shift = -16;
+  f.event('transitionrun', 'document', header, 'transform');
+  f.flush();
+  assert.equal(f.computed(header).top, '24px');
+  shift = -32;
+  f.frame();
+  assert.equal(f.computed(header).top, '16px');
+  slide.playState = 'idle';
+  slide = { transitionProperty: 'transform', playState: 'running' };
+  shift = -24;
+  f.frame();
+  assert.equal(f.computed(header).top, '20px');
+  shift = 0;
+  slide.playState = 'finished';
+  f.frame();
+  assert.equal(f.computed(header).top, '32px');
+  const reads = { ...f.reads };
+  f.frame(8);
+  assert.deepEqual(f.reads, reads);
 });
 
 test('native fallback waits for the existing fixed-control correction', () => {
@@ -4259,11 +4367,47 @@ test('expanded sidebar div clears the status bar and restores its top when close
     assert.equal(f.computed(f.drawer).top, '32px');
     assert.equal(f.computed(f.drawer).bottom, '0px');
     f.place(false);
+    Object.assign(f.drawer.computed, { transform: 'matrix(1, 0, 0, 1, 412, 0)', visibility: 'hidden' });
     f.drawer.setAttribute('data-expanded', 'false');
     f.dispatchMutations([{ type: 'attributes', target: f.drawer, attributeName: 'data-expanded', oldValue: 'true' }]);
     f.flush();
     assert.equal(f.computed(f.drawer).top, '0px');
   }
+});
+
+test('sliding drawers protect the first row before it enters the viewport', () => {
+  for (const boxSizing of ['border-box', 'content-box']) {
+    const f = sideDrawerFixture();
+    Object.assign(f.drawer.computed, { boxSizing, height: '800px', transform: 'matrix(1, 0, 0, 1, 412, 0)' });
+    f.start();
+    assert.equal(f.computed(f.drawer).paddingTop, '32px');
+    f.place(true);
+    f.drawer.computed.transform = 'none';
+    f.toggle(true);
+    f.settle('transform');
+    f.flush();
+    assert.equal(f.computed(f.drawer).paddingTop, '32px');
+    assert.equal(f.computed(f.drawer).top, '0px');
+    assert.equal(f.computed(f.drawer).maxHeight, boxSizing === 'content-box' ? 'calc(100% - 32px)' : undefined);
+    assert.equal(f.fallbacks.length, 0);
+  }
+});
+
+test('a clicked unmarked panel gets its inset when the slide starts, before hit testing can see it', () => {
+  const f = sideDrawerFixture({ tag: 'div' });
+  const button = f.element('static', 'auto', 'button');
+  f.start();
+  f.event('transitionrun', 'document', f.drawer, 'transform');
+  assert.equal(f.computed(f.drawer).paddingTop, '0px');
+  f.event('click', 'document', button);
+  f.event('transitionrun', 'document', f.drawer, 'opacity');
+  assert.equal(f.computed(f.drawer).paddingTop, '0px');
+  f.event('transitionrun', 'document', f.drawer, 'transform');
+  assert.equal(f.computed(f.drawer).paddingTop, '32px');
+  f.place(true);
+  f.settle('transform');
+  f.flush();
+  assert.equal(f.computed(f.drawer).paddingTop, '32px');
 });
 
 test('delayed side menu transition rechecks once after it enters the viewport', () => {

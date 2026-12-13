@@ -119,18 +119,22 @@ internal class SearchSuggestionClient(
         ): Boolean = size > CACHE_SIZE
     }
 
+    fun cachedSuggestions(
+        provider: SearchSuggestionProvider,
+        query: String,
+        searxngSettings: SearxngSettings,
+    ): List<String>? {
+        val key = cacheKey(provider, query, searxngSettings)
+        return synchronized(cache) { cache[key] }
+    }
+
     suspend fun suggestions(
         provider: SearchSuggestionProvider,
         query: String,
         searxngSettings: SearxngSettings = SearxngSettings(),
     ): List<String> {
-        val settings = SearxngRules.sanitize(searxngSettings)
-        val cacheKey = SuggestionCacheKey(
-            provider = provider,
-            searxngInstanceUrl = SearxngRules.normalizedInstanceUrl(settings.instanceUrl).orEmpty(),
-            fallback = settings.suggestionFallback,
-            query = query.trim().lowercase(Locale.ROOT),
-        )
+        val cacheKey = cacheKey(provider, query, searxngSettings)
+        val settings = cacheKey.settings
         synchronized(cache) { cache[cacheKey] }?.let { return it }
         val primaryUrl = provider.buildSuggestionUrl(
             query = query,
@@ -170,10 +174,15 @@ internal class SearchSuggestionClient(
         data object Failure : SuggestionFetchResult
     }
 
+    private fun cacheKey(
+        provider: SearchSuggestionProvider,
+        query: String,
+        settings: SearxngSettings,
+    ) = SuggestionCacheKey(provider, SearxngRules.sanitize(settings), query.trim().lowercase(Locale.ROOT))
+
     private data class SuggestionCacheKey(
         val provider: SearchSuggestionProvider,
-        val searxngInstanceUrl: String,
-        val fallback: SearchSuggestionProvider,
+        val settings: SearxngSettings,
         val query: String,
     )
 

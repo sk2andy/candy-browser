@@ -2600,28 +2600,35 @@ class BrowserControllerGeckoViewBindingInstrumentedTest {
                 ),
             )
 
-            assertEquals(
-                0xFF123456.toInt(),
-                browserController.selectedWebContentTopBarState
-                    ?.statusBarAppearance
-                    ?.colorArgb,
-            )
+            val expected = WebContentTopBarState(WebContentStatusBarAppearance(0xFF123456.toInt(), useDarkIcons = false))
+            assertEquals(expected, browserController.selectedWebContentTopBarState)
             assertEquals(0, session.privacyPolicies.single().cssSafeAreaTopInsetPx)
+            browserController.updateDeveloperSettings(DeveloperSettings(forceSafeAreaFallback = true))
+            assertNull(browserController.selectedWebContentTopBarState)
+            browserController.updateDeveloperSettings(DeveloperSettings())
+            assertEquals(expected, browserController.selectedWebContentTopBarState)
 
             session.privacyPolicies.clear()
             navigate("https://example.com/second")
 
-            assertEquals(null, browserController.selectedWebContentTopBarState)
+            assertEquals(expected, browserController.selectedWebContentTopBarState)
             assertEquals(0, session.privacyPolicies.last().cssSafeAreaTopInsetPx)
             assertEquals(96, browserController.previewTopInsetPx(tabId))
+
+            browserController.updateDeveloperSettings(DeveloperSettings(forceSafeAreaFallback = true))
+            assertNull(browserController.selectedWebContentTopBarState)
+            browserController.updateDeveloperSettings(DeveloperSettings())
+            assertEquals(expected, browserController.selectedWebContentTopBarState)
 
             navigate("https://other.example/")
             navigate("https://other.example/", BrowserEngineEventType.NavigationCommitted)
             assertEquals(96, session.privacyPolicies.last().cssSafeAreaTopInsetPx)
             assertEquals(0, browserController.previewTopInsetPx(tabId))
+            assertNull(browserController.selectedWebContentTopBarState)
 
             navigate("https://example.com/third")
             navigate("https://example.com/third", BrowserEngineEventType.NavigationCommitted)
+            assertEquals(expected, browserController.selectedWebContentTopBarState)
             assertEquals(0, session.privacyPolicies.last().cssSafeAreaTopInsetPx)
             assertEquals(96, browserController.previewTopInsetPx(tabId))
         }
@@ -2693,7 +2700,10 @@ class BrowserControllerGeckoViewBindingInstrumentedTest {
             session.privacyPolicies.clear()
             engineEvent(BrowserEngineEventType.StateChanged, homeUrl)
 
-            assertEquals(null, browserController.selectedWebContentTopBarState)
+            assertEquals(
+                0xFF123456.toInt(),
+                browserController.selectedWebContentTopBarState?.statusBarAppearance?.colorArgb,
+            )
             assertEquals(null, browserController.selectedWebContentStatusBarBackdrop)
             assertEquals(2, session.privacyPolicies.last().navigationGeneration)
             assertEquals(0, session.privacyPolicies.last().cssSafeAreaTopInsetPx)

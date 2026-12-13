@@ -3,17 +3,23 @@ package dev.sk2andy.materialbrowser.browser
 import dev.sk2andy.materialbrowser.blocking.PrivacyRequestSanitizer
 
 internal class WebContentSafeAreaSession {
-    private val protectedHosts = mutableSetOf<Host>()
+    private val protectedHosts = mutableMapOf<Host, WebContentStatusBarAppearance?>()
 
-    fun remember(tab: BrowserTab, url: String?) {
-        key(tab, url)?.let(protectedHosts::add)
+    fun remember(tab: BrowserTab, url: String?, appearance: WebContentStatusBarAppearance? = null) {
+        val host = key(tab, url) ?: return
+        protectedHosts[host] = appearance ?: protectedHosts[host]
     }
 
     fun contains(tab: BrowserTab, url: String?): Boolean =
-        key(tab, url)?.let(protectedHosts::contains) == true
+        key(tab, url)?.let(protectedHosts::containsKey) == true
+
+    fun appearance(tab: BrowserTab, url: String?): WebContentStatusBarAppearance? {
+        if (protectedHosts.isEmpty()) return null
+        return key(tab, url)?.let(protectedHosts::get)
+    }
 
     fun clearPrivate() {
-        protectedHosts.removeAll { host -> host.isPrivate }
+        protectedHosts.keys.removeAll { host -> host.isPrivate }
     }
 
     fun clear() = protectedHosts.clear()

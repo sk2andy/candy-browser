@@ -113,6 +113,7 @@ are recorded in [`../audits/dark-appearance-and-address-tab-handoff.md`](../audi
 | Auto De-AMP URL policy, persistence, navigation and UI | `AutoDeAmpRulesTest`, `AutoDeAmpSettingsInstrumentedTest`, focused `BrowserControllerGeckoViewBindingInstrumentedTest` method |
 | External app settings, host-specific handlers, availability, prompts, redirects and returned links | `GeckoExternalAppNavigationInstrumentedTest`, `ExternalAppLinkHandlingTest`, `ExternalWebAppHandlerRulesInstrumentedTest`, `ExternalAppLauncherInstrumentedTest`, `BrowserSessionStoreInstrumentedTest`, `BrowserSettingsScreenInstrumentedTest`, focused `BrowserControllerGeckoViewBindingInstrumentedTest` methods |
 | Commands and suggestions | `browser/commands/*Test`, `SearchSuggestionProviderTest` |
+| Android suggestion continuity, private input and panel height | `AddressSuggestionResultsTest`, `AddressSuggestionResultsInstrumentedTest`, `AddressSuggestionRowInstrumentedTest` |
 | Candy Recall rules, extraction, SQLite ranking and UI | `recall/*Test`, `RecallRepositoryInstrumentedTest`, focused address/History instrumented tests |
 | Gestures and motion | `ui/Address*Test`, `ui/Address*InstrumentedTest` |
 | Forced page zoom | `scripts/force_page_zoom.test.mjs`, `ForcePageZoomInstrumentedTest` |

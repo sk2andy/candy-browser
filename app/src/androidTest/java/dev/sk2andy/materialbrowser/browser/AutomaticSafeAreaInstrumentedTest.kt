@@ -112,17 +112,42 @@ class AutomaticSafeAreaInstrumentedTest {
         assertStableInsets(AndroidBrowserEngineKind.SystemWebView, drawer = false)
     }
 
+    @Test
+    fun geckoHidesHeaderAndProtectsOpeningDrawer() {
+        assertScrollingHeader(AndroidBrowserEngineKind.GeckoView)
+    }
+
+    @Test
+    fun systemWebViewHidesHeaderAndProtectsOpeningDrawer() {
+        assertScrollingHeader(AndroidBrowserEngineKind.SystemWebView)
+    }
+
+    private fun assertScrollingHeader(engine: AndroidBrowserEngineKind) {
+        withSafeAreaPage(engine, SCROLLING_HEADER_PAGE) { scenario ->
+            val header = tapTrigger(scenario, engine)
+            assertTrue("$engine $header", header.getDouble("hiddenBottom") <= 1.0)
+            val safeTop = safeTopPx(scenario).toDouble()
+            assertEquals("$engine $header", safeTop, header.getDouble("searchTop"), 2.0)
+            assertEquals("$engine $header", safeTop, header.getDouble("shownTop"), 2.0)
+            assertMeasuredInsets(scenario, engine)
+        }
+    }
+
     private fun assertStableInsets(engine: AndroidBrowserEngineKind, drawer: Boolean) {
         val page = if (drawer) SLIDING_DRAWER_PAGE else TRANSITION_PAGE
         withSafeAreaPage(engine, page) { scenario ->
             if (drawer) tapTrigger(scenario, engine)
-            val report = JSONObject(awaitPage(scenario, "Measured").substringAfter('|'))
-            val safeTop = safeTopPx(scenario)
-            val message = "$engine drawer=$drawer $report"
-            assertTrue(message, report.getInt("frames") >= 2)
-            for (field in listOf("firstTop", "firstFlow", "min", "max")) {
-                assertEquals(message, safeTop.toDouble(), report.getDouble(field), 2.0)
-            }
+            assertMeasuredInsets(scenario, engine)
+        }
+    }
+
+    private fun assertMeasuredInsets(scenario: ActivityScenario<MainActivity>, engine: AndroidBrowserEngineKind) {
+        val report = JSONObject(awaitPage(scenario, "Measured").substringAfter('|'))
+        val safeTop = safeTopPx(scenario)
+        val message = "$engine $report"
+        assertTrue(message, report.getInt("frames") >= 2)
+        for (field in listOf("firstTop", "firstFlow", "min", "max")) {
+            assertEquals(message, safeTop.toDouble(), report.getDouble(field), 2.0)
         }
     }
 
@@ -143,11 +168,12 @@ class AutomaticSafeAreaInstrumentedTest {
         }
     }
 
-    private fun tapTrigger(scenario: ActivityScenario<MainActivity>, engine: AndroidBrowserEngineKind) {
+    private fun tapTrigger(scenario: ActivityScenario<MainActivity>, engine: AndroidBrowserEngineKind): JSONObject {
         val trigger = JSONObject(awaitPage(scenario, "Ready").substringAfter('|'))
         awaitTopMargin(scenario, engine, expectedPresent = false)
         val device = UiDevice.getInstance(InstrumentationRegistry.getInstrumentation())
         assertTrue(device.click(trigger.getInt("x"), trigger.getInt("y")))
+        return trigger
     }
 
     private fun withSafeAreaPage(
@@ -199,6 +225,19 @@ class AutomaticSafeAreaInstrumentedTest {
                 awaitPage(scenario, UNCORRECTABLE_TITLE)
                 awaitTopMargin(scenario, engine, expectedPresent = true)
                 awaitButtonTop(scenario, UNCORRECTABLE_TITLE, corrected = false)
+
+                val expected = WebContentStatusBarAppearance(0xFF19743E.toInt(), useDarkIcons = false)
+                scenario.onActivity { activity ->
+                    val controller = activity.browserControllerForTesting()
+                    assertEquals(expected, controller.selectedWebContentTopBarState?.statusBarAppearance)
+                    controller.reload()
+                }
+                awaitPage(scenario, UNCORRECTABLE_TITLE)
+                awaitTopMargin(scenario, engine, expectedPresent = true)
+                scenario.onActivity { activity ->
+                    val controller = activity.browserControllerForTesting()
+                    assertEquals(expected, controller.selectedWebContentTopBarState?.statusBarAppearance)
+                }
             }
         }
     }
@@ -485,15 +524,21 @@ class AutomaticSafeAreaInstrumentedTest {
         const val CORRECTABLE_TITLE = "Correctable fixed button"
         const val UNCORRECTABLE_TITLE = "Uncorrectable fixed button"
 
-        val TRIGGER_READY = """
-            // Open after the initial three-second fallback window has closed.
-            window.addEventListener('load', () => setTimeout(() => {
+        val REPORT_TRIGGER = """
+            function reportTrigger(details = {}) {
               const rect = trigger.getBoundingClientRect();
               document.title = 'Ready|' + JSON.stringify({
+                ...details,
                 x:Math.round((rect.x + rect.width / 2) * devicePixelRatio),
                 y:Math.round((rect.y + rect.height / 2) * devicePixelRatio)
               });
-            }, 3200));
+            }
+        """.trimIndent()
+
+        val TRIGGER_READY = """
+            $REPORT_TRIGGER
+            // Open after the initial three-second fallback window has closed.
+            window.addEventListener('load', () => setTimeout(reportTrigger, 3200));
         """.trimIndent()
 
         val MEASURE_INSETS = """
@@ -520,6 +565,62 @@ class AutomaticSafeAreaInstrumentedTest {
               }
               requestAnimationFrame(sample);
             }
+        """.trimIndent()
+
+        val SCROLLING_HEADER_PAGE = """
+            <!doctype html><meta name="viewport" content="width=device-width,initial-scale=1">
+            <title>Landing</title>
+            <style>
+              body{margin:0;height:2500px}
+              header{position:fixed;top:0;left:0;right:0;height:94px;background:green;transition:transform .2s}
+              header.off{transform:translateY(-100%)}
+              .navbar-collapse{display:none;position:fixed;top:0;left:0;box-sizing:border-box;height:100vh;
+                width:70%;overflow:hidden;transition:all .2s ease-in-out;transform:translateX(-100%);background:white}
+              button,input{display:block;height:47px} input{width:100%;box-sizing:border-box}
+            </style>
+            <header><button>Menu</button><input type="search"></header>
+            <div class="navbar-collapse"><button>Close</button></div>
+            <main>${"<span></span>".repeat(520)}</main>
+            <div style="position:fixed;top:0;left:0;right:0;display:none;background:purple">
+              <form><input type="text"></form>
+            </div>
+            <script>
+              $MEASURE_INSETS
+              $REPORT_TRIGGER
+              const header = document.querySelector('header');
+              const trigger = header.querySelector('button');
+              const drawer = document.querySelector('.navbar-collapse');
+              const search = document.querySelector('form').parentElement;
+              const main = document.querySelector('main');
+              let hiddenBottom, searchTop;
+              addEventListener('scroll', () => header.classList.toggle('off', scrollY > 0));
+              header.ontransitionend = event => {
+                if (event.propertyName !== 'transform') return;
+                // Sample after the transition's final layout has been painted.
+                requestAnimationFrame(() => requestAnimationFrame(() => {
+                  const rect = header.getBoundingClientRect();
+                  if (header.classList.contains('off')) {
+                    hiddenBottom = rect.bottom;
+                    search.style.display = 'block';
+                    searchTop = search.querySelector('input').getBoundingClientRect().top * devicePixelRatio;
+                    requestAnimationFrame(() => {
+                      search.style.display = 'none';
+                      scrollTo(0, 0);
+                    });
+                  } else reportTrigger({hiddenBottom, searchTop, shownTop:rect.top * devicePixelRatio});
+                }));
+              };
+              trigger.onclick = () => {
+                drawer.style.display = 'block';
+                drawer.getBoundingClientRect();
+                drawer.style.transform = 'none';
+                measure(drawer.firstElementChild, () => main.getBoundingClientRect().top);
+              };
+              requestAnimationFrame(function start() {
+                if (trigger.getBoundingClientRect().top > 0) scrollTo(0, 240);
+                else requestAnimationFrame(start);
+              });
+            </script>
         """.trimIndent()
 
         val SLIDING_DRAWER_PAGE = """
@@ -606,6 +707,7 @@ class AutomaticSafeAreaInstrumentedTest {
         fun fixedButtonPage(title: String, uncorrectable: Boolean) = """
             <!doctype html><meta name="viewport" content="width=device-width,initial-scale=1">
             <title>$title</title>
+            <meta name="theme-color" content="#19743e">
             <style>html,body{margin:0} button{position:fixed;top:0;left:0}</style>
             <button ${if (uncorrectable) "style=\"top:0 !important\"" else ""}>Open menu</button>
             <script>

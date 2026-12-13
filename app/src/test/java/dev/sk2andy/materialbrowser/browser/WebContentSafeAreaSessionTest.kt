@@ -1,6 +1,8 @@
 package dev.sk2andy.materialbrowser.browser
 
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -16,6 +18,29 @@ class WebContentSafeAreaSessionTest {
         assertFalse(session.contains(regular, "https://other.example.com/"))
         assertFalse(session.contains(regular, "https://example.org/"))
         assertFalse(session.contains(regular, "about:blank"))
+    }
+
+    @Test
+    fun `native color follows the protected host and stays within the profile and private session`() {
+        val session = WebContentSafeAreaSession()
+        val regularColor = WebContentStatusBarAppearance(0xFF123456.toInt(), useDarkIcons = false)
+        val privateColor = WebContentStatusBarAppearance(0xFFEEEEEE.toInt(), useDarkIcons = true)
+        val privateTab = regular.copy(id = "private", isIncognito = true)
+        val url = "https://example.com/first"
+        session.remember(regular, url, regularColor)
+        session.remember(regular, url)
+
+        assertEquals(regularColor, session.appearance(regular.copy(id = "other"), "https://EXAMPLE.com/next"))
+        assertNull(session.appearance(regular, "https://other.example.com/"))
+        assertNull(session.appearance(regular.copy(profileId = "two"), url))
+        assertNull(session.appearance(privateTab, url))
+        session.remember(privateTab, url, privateColor)
+        assertEquals(privateColor, session.appearance(privateTab, url))
+        session.clearPrivate()
+        assertNull(session.appearance(privateTab, url))
+        assertEquals(regularColor, session.appearance(regular, url))
+        session.clear()
+        assertNull(session.appearance(regular, url))
     }
 
     @Test

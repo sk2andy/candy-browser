@@ -106,7 +106,6 @@ import dev.sk2andy.materialbrowser.browser.ProfileWallpaperTarget
 import dev.sk2andy.materialbrowser.browser.RootTabBackDecision
 import dev.sk2andy.materialbrowser.browser.wallpaperFor
 import dev.sk2andy.materialbrowser.browser.suggestions.SearchSuggestionClient
-import dev.sk2andy.materialbrowser.browser.suggestions.SearchSuggestionRules
 import dev.sk2andy.materialbrowser.browser.commands.AddressAiModeRules
 import dev.sk2andy.materialbrowser.browser.commands.AddressSuggestionItem
 import dev.sk2andy.materialbrowser.browser.commands.AddressSubmission
@@ -140,16 +139,13 @@ import dev.sk2andy.materialbrowser.reader.rss.RssReaderLoadAction
 import dev.sk2andy.materialbrowser.reader.rss.RssReaderLoadRules
 import dev.sk2andy.materialbrowser.reader.rss.RssReaderLaunchRequest
 import dev.sk2andy.materialbrowser.shared.browser.AddressBarLongPressAction
-import dev.sk2andy.materialbrowser.recall.RecallMatch
 import eightbitlab.com.blurview.BlurTarget
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.flow.first
 import kotlin.math.roundToInt
-import kotlin.coroutines.resume
 
 private enum class BrowserBackTarget {
     ReaderStudio,
@@ -354,10 +350,6 @@ internal fun BrowserScreen(
             },
         )
     }
-    var remoteSearchSuggestions by remember { mutableStateOf(emptyList<String>()) }
-    var localRecallMatches by remember { mutableStateOf(emptyList<RecallMatch>()) }
-    val searchSuggestionClient = remember { SearchSuggestionClient() }
-    var highlightedSuggestionIndex by remember { mutableIntStateOf(-1) }
     var addressFocusNonce by remember { mutableIntStateOf(0) }
     var addressEditorOpenGeneration by remember { mutableIntStateOf(0) }
     var pendingCommand by remember { mutableStateOf<CommandSuggestion?>(null) }
@@ -818,7 +810,6 @@ internal fun BrowserScreen(
             settingsVisible = false
             addressEditorOpenGeneration++
             addressEditorVisible = false
-            highlightedSuggestionIndex = -1
             activeCommandExecutionId = null
             pendingCommand = null
             commandFeedback = null
@@ -860,7 +851,6 @@ internal fun BrowserScreen(
                     selection = TextRange(initialAddress.length, 0),
                 )
                 addressEditorVisible = true
-                highlightedSuggestionIndex = -1
                 addressFocusNonce++
             }
         }
@@ -878,7 +868,6 @@ internal fun BrowserScreen(
             settingsVisible = false
             addressEditorOpenGeneration++
             addressEditorVisible = false
-            highlightedSuggestionIndex = -1
             pendingCommand = null
             commandFeedback = null
         }
@@ -901,7 +890,6 @@ internal fun BrowserScreen(
             ) {
                 addressValue = TextFieldValue()
                 addressEditorVisible = controller.selectedTab.url == BLANK_URL
-                highlightedSuggestionIndex = -1
                 addressFocusNonce++
             }
         }
@@ -1040,67 +1028,20 @@ internal fun BrowserScreen(
         }
     }
     val activeSearchShortcut = SearchShortcutRules.match(addressValue.text, controller.searchShortcuts)
-    val addressSuggestionQuery = activeSearchShortcut?.query ?: addressValue.text
-    LaunchedEffect(
-        addressEditorVisible,
-        addressSuggestionQuery,
-        controller.searchSuggestionProvider,
-        controller.searxngSettings,
-        selectedTab.id,
-        selectedTab.isIncognito,
-    ) {
-        remoteSearchSuggestions = emptyList()
-        if (
-            !addressEditorVisible ||
-            !SearchSuggestionRules.shouldRequest(
-                query = addressSuggestionQuery,
-                provider = controller.searchSuggestionProvider,
-                isIncognito = selectedTab.isIncognito,
-                searxngInstanceUrl = controller.searxngSettings.instanceUrl,
-                allowGeckoInternalPages = controller.usesGeckoEngine,
-            )
-        ) {
-            return@LaunchedEffect
-        }
-        delay(SearchSuggestionRules.DEBOUNCE_MILLIS)
-        remoteSearchSuggestions = searchSuggestionClient.suggestions(
-            provider = controller.searchSuggestionProvider,
-            query = addressSuggestionQuery.trim(),
-            searxngSettings = controller.searxngSettings,
-        )
+    val searchSuggestionClient = remember(selectedTab.profileId, selectedTab.isIncognito) {
+        SearchSuggestionClient()
     }
-    LaunchedEffect(
-        addressEditorVisible,
-        addressValue.text,
-        controller.searchShortcuts,
-        selectedTab.id,
-        selectedTab.profileId,
-        selectedTab.isIncognito,
-        controller.isRecallEnabled,
-        controller.isHistorySuggestionsEnabled,
-    ) {
-        localRecallMatches = emptyList()
-        if (!addressEditorVisible || activeSearchShortcut != null) return@LaunchedEffect
-        localRecallMatches = suspendCancellableCoroutine { continuation ->
-            controller.searchRecallForAddress(addressValue.text) { matches ->
-                if (continuation.isActive) continuation.resume(matches)
-            }
+    val suggestionItems = if (addressEditorVisible) {
+        key(selectedTab.id, selectedTab.profileId, selectedTab.isIncognito, activeSearchShortcut?.shortcut) {
+            rememberAddressSuggestionItems(controller, addressValue.text, activeSearchShortcut, searchSuggestionClient)
         }
+    } else {
+        emptyList()
     }
-    val suggestionItems by remember {
-        derivedStateOf {
-            if (addressEditorVisible) {
-                controller.addressSuggestionItems(
-                    query = addressValue.text,
-                    searchQueries = remoteSearchSuggestions,
-                    recallMatches = localRecallMatches,
-                    limit = 10,
-                )
-            } else {
-                emptyList()
-            }
-        }
+    var highlightedSuggestionId by remember(addressValue.text, addressEditorVisible, selectedTab.id) {
+        mutableStateOf<String?>(null)
     }
+    val highlightedSuggestionIndex = suggestionItems.indexOfFirst { it.stableId == highlightedSuggestionId }
     val domainCompletion = if (
         addressEditorVisible &&
         activeSearchShortcut == null &&
@@ -1176,7 +1117,6 @@ internal fun BrowserScreen(
                 BrowserCommandKind.NewIncognitoTab,
                 -> {
                     addressValue = TextFieldValue()
-                    highlightedSuggestionIndex = -1
                     addressEditorVisible = controller.selectedTab.url == BLANK_URL
                 }
                 BrowserCommandKind.OpenSettings -> {
@@ -1317,7 +1257,6 @@ internal fun BrowserScreen(
             is AddressSuggestionItem.Command -> return
         }
         addressValue = TextFieldValue(text = text, selection = TextRange(text.length))
-        highlightedSuggestionIndex = -1
         addressFocusNonce++
         rootView.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
     }
@@ -1342,20 +1281,18 @@ internal fun BrowserScreen(
 
     fun moveSuggestionHighlight(delta: Int): Unit {
         if (suggestionItems.isEmpty()) return
-        highlightedSuggestionIndex = when {
+        val index = when {
             highlightedSuggestionIndex < 0 && delta > 0 -> 0
             highlightedSuggestionIndex < 0 -> suggestionItems.lastIndex
             else -> (highlightedSuggestionIndex + delta).coerceIn(-1, suggestionItems.lastIndex)
         }
+        highlightedSuggestionId = suggestionItems.getOrNull(index)?.stableId
     }
 
     LaunchedEffect(addressValue.text, suggestionItems.map(AddressSuggestionItem::stableId)) {
-        highlightedSuggestionIndex = if (
-            CommandMatcher.isExplicitCommandQuery(addressValue.text) && suggestionItems.isNotEmpty()
-        ) {
-            0
-        } else {
-            -1
+        if (highlightedSuggestionIndex < 0) {
+            highlightedSuggestionId = suggestionItems.firstOrNull()?.stableId
+                ?.takeIf { CommandMatcher.isExplicitCommandQuery(addressValue.text) }
         }
     }
 
@@ -1912,7 +1849,7 @@ internal fun BrowserScreen(
             onAddressValueChanged = {
                 addressValue = AddressSearchShortcutRules.edit(addressValue, it, controller.searchShortcuts)
             },
-            onHighlightedSuggestionChanged = { highlightedSuggestionIndex = it },
+            onHighlightedSuggestionChanged = { highlightedSuggestionId = suggestionItems.getOrNull(it)?.stableId },
             selectSuggestion = ::selectSuggestion,
             fillAddressFromSuggestion = ::fillAddressFromSuggestion,
             moveSuggestionHighlight = ::moveSuggestionHighlight,

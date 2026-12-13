@@ -1039,7 +1039,19 @@ class BrowserController(
         get() = bottomBarCompactStates[selectedTabId] == true
 
     internal val selectedWebContentTopBarState: WebContentTopBarState?
-        get() = webContentTopBarStates[selectedTabId]
+        get() {
+            if (developerSettings.forceSafeAreaFallback) return null
+            val current = webContentTopBarStates[selectedTabId]
+            val state = if (current?.statusBarAppearance != null || selectedWebContentStatusBarBackdrop != null) {
+                current
+            } else {
+                // A remembered native margin disables CSS discovery, including its initial color report.
+                val tab = selectedTab
+                webContentSafeAreaSession.appearance(tab, pageUrls[tab.id] ?: tab.url)
+                    ?.let(::WebContentTopBarState) ?: current
+            }
+            return state?.takeUnless { usesNativeSafeArea(selectedTabId) }
+        }
 
     internal val selectedWebContentStatusBarBackdrop: WebContentStatusBarAppearance?
         get() = webContentStatusBarBackdrops[selectedTabId]
@@ -5416,7 +5428,11 @@ class BrowserController(
         ) ?: return
         event.safeAreaFallbackNavigationGeneration?.let { navigationGeneration ->
             if (navigationGeneration != runtime.safeAreaNavigationGeneration) return
-            webContentSafeAreaSession.remember(runtime.policyTab, externalLinkPreviewState?.currentUrl)
+            webContentSafeAreaSession.remember(
+                runtime.policyTab,
+                externalLinkPreviewState?.currentUrl,
+                WebContentStatusBarAppearanceRules.fromReportedColor(event.safeAreaFallbackThemeColor),
+            )
             if (runtime.nativeTopSafeArea &&
                 (!event.safeAreaFallbackIsTopHeader || runtime.nativeTopHeaderSafeArea)
             ) return
@@ -15090,9 +15106,9 @@ class BrowserController(
         return webContentSafeAreaSession.contains(tab, pageUrls[tabId] ?: tab.url)
     }
 
-    private fun rememberSessionTopSafeArea(tabId: String) {
+    private fun rememberSessionTopSafeArea(tabId: String, appearance: WebContentStatusBarAppearance? = null) {
         val tab = tabs.firstOrNull { it.id == tabId } ?: return
-        webContentSafeAreaSession.remember(tab, pageUrls[tabId] ?: tab.url)
+        webContentSafeAreaSession.remember(tab, pageUrls[tabId] ?: tab.url, appearance)
     }
 
     private fun applySessionTopSafeArea(tabId: String) {
@@ -15164,12 +15180,9 @@ class BrowserController(
         reportedThemeColor: String?,
     ) {
         if (navigationGenerations[tabId] != navigationGeneration) return
-        rememberSessionTopSafeArea(tabId)
-        val nextState = WebContentTopBarState(
-            statusBarAppearance = WebContentStatusBarAppearanceRules.fromReportedColor(
-                reportedThemeColor,
-            ),
-        )
+        val appearance = WebContentStatusBarAppearanceRules.fromReportedColor(reportedThemeColor)
+        rememberSessionTopSafeArea(tabId, appearance)
+        val nextState = WebContentTopBarState(appearance)
         if (webContentTopBarStates.put(tabId, nextState) == nextState) return
         lastWindowInsets?.let { insets ->
             geckoViewBindings.values
