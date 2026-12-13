@@ -92,6 +92,9 @@ class GeckoPreviewLoadingInstrumentedTest {
             val view = requireNotNull(browser.externalLinkPreviewEngineViewForTesting())
             session = requireNotNull(nativeView(view)?.session)
             delegate = requireNotNull(session.progressDelegate)
+            // Keep Gecko's real bootstrap callbacks out of this simulated navigation sequence.
+            session.progressDelegate = null
+            session.navigationDelegate = null
             delegate.onPageStart(session, "about:blank")
             delegate.onPageStop(session, true)
             delegate.onPageStop(session, false)
