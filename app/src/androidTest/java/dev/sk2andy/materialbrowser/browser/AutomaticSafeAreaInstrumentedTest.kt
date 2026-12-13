@@ -4,10 +4,13 @@ import android.content.Context
 import android.content.Intent
 import android.graphics.Color
 import android.os.SystemClock
+import android.view.InputDevice
+import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
 import android.webkit.WebView
 import androidx.core.view.ViewCompat
+import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -20,6 +23,8 @@ import dev.sk2andy.materialbrowser.data.GestureOnboardingStore
 import dev.sk2andy.materialbrowser.data.ReleaseNotesStore
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
+import kotlin.math.abs
+import org.json.JSONObject
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -68,6 +73,150 @@ class AutomaticSafeAreaInstrumentedTest {
     @Test
     fun systemWebViewChecksFixedControlsAfterCssProtection() {
         assertFixedControlsAfterCssProtection(AndroidBrowserEngineKind.SystemWebView)
+    }
+
+    @Test
+    fun systemWebViewKeepsRevealedFullHeightShellInBoundsWithKeyboard() {
+        assertRevealedShell(AndroidBrowserEngineKind.SystemWebView)
+    }
+
+    @Test
+    fun geckoKeepsRevealedFullHeightShellInBounds() {
+        assertRevealedShell(AndroidBrowserEngineKind.GeckoView)
+    }
+
+    @Test
+    fun systemWebViewProtectsLateMenuWithoutShiftingThePage() {
+        assertLateMenu(AndroidBrowserEngineKind.SystemWebView)
+    }
+
+    @Test
+    fun geckoProtectsLateMenuWithoutShiftingThePage() {
+        assertLateMenu(AndroidBrowserEngineKind.GeckoView)
+    }
+
+    private fun assertRevealedShell(engine: AndroidBrowserEngineKind) {
+        withLateLayout(engine, SHELL_PAGE) { scenario, safeTopPx ->
+            awaitTopMargin(scenario, engine, expectedPresent = true)
+            var viewportHeightPx = 0
+            scenario.onActivity { viewportHeightPx = it.window.decorView.height - safeTopPx }
+            val before = awaitGeometry(scenario, "Revealed shell must fit the viewport") {
+                abs(it.getDouble("height") * it.getDouble("density") - viewportHeightPx) < 3 &&
+                    abs(it.getDouble("top")) <= CSS_TOLERANCE &&
+                    abs(it.getDouble("bottom") - it.getDouble("height")) <= 1.0 &&
+                    abs(it.getDouble("scroll")) <= CSS_TOLERANCE
+            }
+            val density = before.getDouble("density").toFloat()
+            val x = before.getDouble("inputX").toFloat() * density
+            val y = safeTopPx + before.getDouble("inputY").toFloat() * density
+            tap(x, y)
+            val after = awaitGeometry(scenario, "Opening the keyboard must not pan the header offscreen") {
+                it.getBoolean("focused") && it.getDouble("height") < before.getDouble("height") - 50 &&
+                    abs(it.getDouble("top")) <= CSS_TOLERANCE &&
+                    abs(it.getDouble("bottom") - it.getDouble("height")) <= 1.0 &&
+                    abs(it.getDouble("scroll")) <= CSS_TOLERANCE
+            }
+            awaitTopMargin(scenario, engine, expectedPresent = true)
+            scenario.onActivity { activity ->
+                WindowCompat.getInsetsController(activity.window, activity.window.decorView)
+                    .hide(WindowInsetsCompat.Type.ime())
+            }
+            val restored = awaitGeometry(scenario, "Closing the keyboard must restore the viewport") {
+                abs(it.getDouble("height") - before.getDouble("height")) <= 1.0 &&
+                    abs(it.getDouble("top")) <= CSS_TOLERANCE &&
+                    abs(it.getDouble("bottom") - it.getDouble("height")) <= 1.0 &&
+                    abs(it.getDouble("scroll")) <= CSS_TOLERANCE
+            }
+            awaitTopMargin(scenario, engine, expectedPresent = true)
+            android.util.Log.i("CandySafeAreaTest", "$engine IME $before -> $after -> $restored")
+        }
+    }
+
+    private fun tap(x: Float, y: Float) {
+        val automation = InstrumentationRegistry.getInstrumentation().uiAutomation
+        val down = SystemClock.uptimeMillis()
+        for (action in listOf(MotionEvent.ACTION_DOWN, MotionEvent.ACTION_UP)) {
+            val event = MotionEvent.obtain(down, SystemClock.uptimeMillis(), action, x, y, 0)
+            event.source = InputDevice.SOURCE_TOUCHSCREEN
+            try {
+                assertTrue(automation.injectInputEvent(event, true))
+            } finally {
+                event.recycle()
+            }
+        }
+    }
+
+    private fun assertLateMenu(engine: AndroidBrowserEngineKind) {
+        withLateLayout(engine, MENU_PAGE) { scenario, safeTopPx ->
+            val initial = awaitGeometry(scenario, "Menu trigger not ready") { it.getBoolean("ready") }
+            val density = initial.getDouble("density").toFloat()
+            val x = initial.getDouble("buttonX").toFloat() * density
+            val y = initial.getDouble("buttonY").toFloat() * density
+            for (step in 1..4) {
+                tap(x, y)
+                val report = awaitGeometry(scenario, "Late menu did not reflect tap $step") {
+                    it.getInt("step") == step
+                }
+                android.util.Log.i("CandySafeAreaTest", "$engine menu safeTop=$safeTopPx $report")
+                assertTrue(report.getBoolean("trusted"))
+                assertEquals(100.0, report.getDouble("flow"), CSS_TOLERANCE)
+                assertEquals(100.0, report.getDouble("scroll"), CSS_TOLERANCE)
+                if (step % 2 == 1) {
+                    for (field in listOf("first", "top")) {
+                        val top = report.getDouble(field) * density
+                        assertTrue("Unsafe or doubled menu inset: $report", top >= safeTopPx - 1 && top <= safeTopPx + 16)
+                    }
+                } else {
+                    assertEquals(0.0, report.getDouble("top"), CSS_TOLERANCE)
+                }
+                awaitTopMargin(scenario, engine, expectedPresent = false)
+            }
+        }
+    }
+
+    private fun withLateLayout(
+        engine: AndroidBrowserEngineKind,
+        html: String,
+        action: (ActivityScenario<MainActivity>, Int) -> Unit,
+    ) {
+        assertTrue(store.saveAndroidBrowserEngineKind(engine))
+        EdgeToEdgeSiteFixtureServer { html }.use { server ->
+            val tab = BrowserTab(
+                id = "late-layout",
+                lastAccessedAt = System.currentTimeMillis(),
+                url = server.fixtureUrl("/site-matrix/late-layout"),
+            )
+            assertTrue(store.saveTabsImmediately(listOf(tab), tab.id))
+            ActivityScenario.launch<MainActivity>(
+                Intent(context, MainActivity::class.java).setAction(TEST_ACTIVITY_ACTION),
+            ).use { scenario ->
+                awaitPage(scenario, "Landing")
+                awaitTopMargin(scenario, engine, expectedPresent = false)
+                var safeTopPx = 0
+                scenario.onActivity { activity ->
+                    safeTopPx = requireNotNull(ViewCompat.getRootWindowInsets(activity.window.decorView))
+                        .getInsets(WindowInsetsCompat.Type.statusBars() or WindowInsetsCompat.Type.displayCutout()).top
+                }
+                assertTrue(safeTopPx > 0)
+                action(scenario, safeTopPx)
+            }
+        }
+    }
+
+    private fun awaitGeometry(
+        scenario: ActivityScenario<MainActivity>,
+        message: String,
+        predicate: (JSONObject) -> Boolean,
+    ): JSONObject {
+        val deadline = SystemClock.elapsedRealtime() + TIMEOUT_MILLIS
+        var latest = ""
+        while (SystemClock.elapsedRealtime() < deadline) {
+            scenario.onActivity { latest = it.browserControllerForTesting().selectedTab.title }
+            val report = runCatching { JSONObject(latest) }.getOrNull()
+            if (report != null && predicate(report)) return report
+            SystemClock.sleep(POLL_MILLIS)
+        }
+        throw AssertionError("$message; latest=$latest")
     }
 
     private fun assertFixedControlsAfterCssProtection(engine: AndroidBrowserEngineKind) {
@@ -319,6 +468,7 @@ class AutomaticSafeAreaInstrumentedTest {
         expectedPresent: Boolean,
     ) {
         val deadline = SystemClock.elapsedRealtime() + TIMEOUT_MILLIS
+        var geometry = ""
         while (SystemClock.elapsedRealtime() < deadline) {
             var margin: Int? = null
             var expectedMargin: Int? = null
@@ -348,9 +498,10 @@ class AutomaticSafeAreaInstrumentedTest {
             if (expectedMargin != null && (!expectedPresent || expectedMargin!! > 0) &&
                 margin == expectedMargin && windowTop == expectedMargin
             ) return
+            geometry = "margin=$margin, expected=$expectedMargin, windowTop=$windowTop"
             SystemClock.sleep(POLL_MILLIS)
         }
-        throw AssertionError("$engine: expected native top margin present=$expectedPresent")
+        throw AssertionError("$engine: expected native top margin present=$expectedPresent; $geometry")
     }
 
     private fun View.findWebView(): WebView? = when (this) {
@@ -388,6 +539,85 @@ class AutomaticSafeAreaInstrumentedTest {
                 const title = '$title|' + top;
                 if (document.title !== title) document.title = title;
               }, 100);
+            </script>
+        """.trimIndent()
+
+        val SHELL_PAGE = """
+            <!doctype html>
+            <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
+            <title>Landing</title>
+            <style>
+              *{box-sizing:border-box} html{height:100%} body{margin:0;min-height:100dvh}
+              #root{min-height:100dvh;display:flex;flex-direction:column}
+              #landing{padding-top:96px} [hidden]{display:none!important}
+              #shell{height:100dvh;overflow:hidden;display:flex;flex-direction:column}
+              header{padding:10px;flex:none} main{flex:1;min-height:0;display:flex;flex-direction:column}
+              article{flex:1;overflow-y:auto} section{height:1800px}
+              form{flex:none;padding:0 12px calc(124px + env(safe-area-inset-bottom))}
+              input{width:100%;height:44px;font-size:16px}
+            </style>
+            <div id="root">
+              <div id="landing">Waiting</div>
+              <div id="shell" hidden>
+                <header><button>Menu</button></header>
+                <main><article><section>Messages</section></article></main>
+                <form><input type="text"></form>
+              </div>
+            </div>
+            <script>
+              setTimeout(() => {
+                document.querySelector('#landing').hidden = true;
+                document.querySelector('#shell').hidden = false;
+                const input = document.querySelector('input');
+                const report = () => {
+                  const rect = input.getBoundingClientRect();
+                  const title = JSON.stringify({top:document.querySelector('header').getBoundingClientRect().top,
+                    bottom:document.querySelector('form').getBoundingClientRect().bottom, scroll:scrollY,
+                    height:innerHeight, density:devicePixelRatio, inputX:rect.x+rect.width/2,
+                    inputY:rect.y+rect.height/2, focused:document.activeElement===input});
+                  if (document.title !== title) document.title = title;
+                };
+                setInterval(report, 100);
+              }, 3600);
+            </script>
+        """.trimIndent()
+
+        val MENU_PAGE = """
+            <!doctype html>
+            <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+            <title>Landing</title>
+            <style>
+              body{margin:0;padding-top:100px;height:3000px}
+              [role=menu]{position:fixed;top:4px;left:8px;width:160px;background:white}
+              [role=menuitem]{display:block;height:44px}
+            </style>
+            <main style="display:flow-root"><button style="margin:144px 0 0 24px;height:48px">Toggle menu</button></main>
+            <script>
+              const button = document.querySelector('button');
+              const menu = document.createElement('div');
+              menu.setAttribute('role','menu');
+              menu.innerHTML = '<button role="menuitem">Account</button><button role="menuitem">Settings</button>';
+              const topOfMenu = () => menu.firstElementChild.getBoundingClientRect().top;
+              let step = 0;
+              function report(first, trusted) {
+                const rect = button.getBoundingClientRect();
+                document.title = JSON.stringify({ready:true, step, trusted, first, top:topOfMenu(),
+                  flow:document.querySelector('main').getBoundingClientRect().top + scrollY,
+                  scroll:scrollY, density:devicePixelRatio, buttonX:rect.x+rect.width/2, buttonY:rect.y+rect.height/2});
+              }
+              button.onclick = event => {
+                step++;
+                if (!menu.isConnected) document.body.appendChild(menu);
+                else menu.hidden = !menu.hidden;
+                queueMicrotask(() => requestAnimationFrame(() => {
+                  const first = topOfMenu();
+                  requestAnimationFrame(() => report(first, event.isTrusted));
+                }));
+              };
+              setTimeout(() => {
+                scrollTo(0,100);
+                requestAnimationFrame(() => report(0,false));
+              }, 3600);
             </script>
         """.trimIndent()
 
