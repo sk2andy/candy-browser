@@ -88,6 +88,7 @@ function fixture({ density = 3, nativeTop = 96, envTop = nativeTop, simulateAnim
       return false;
     }
     get firstElementChild() { return this.children[0] || null; }
+    get lastElementChild() { return this.children.at(-1) || null; }
     get offsetParent() {
       if (this.computed.position === 'fixed') return null;
       for (let parent = this.parentElement; parent; parent = parent.parentElement) {
@@ -4423,4 +4424,145 @@ test('document-start cover policy seeds parser-created menus once at DOM readine
   f.event('load', 'window');
   f.flush();
   assert.equal(f.drawer.eventListeners.get('transitionend').size, before);
+});
+
+function revealedShell({ safe = false, height = 800 } = {}) {
+  const f = fixture({ viewportContent: 'viewport-fit=cover,interactive-widget=resizes-content', inspectVisibleContent: true });
+  const shell = f.element('static', 'auto');
+  shell.computed.overflowY = 'hidden';
+  shell.setAttribute('hidden', '');
+  shell.computed.display = 'none';
+  const header = shell.append(f.element('static', 'auto', 'header'));
+  const button = header.append(f.element('static', 'auto', 'button'));
+  const main = shell.append(f.element('static', 'auto', 'main'));
+  main.append(f.element('static', 'auto')).computed.overflowY = 'auto';
+  const footer = shell.append(f.element('static', 'auto', 'form'));
+  const box = (y, h) => ({ top: y, bottom: y + h, height: h, left: 0, right: 800, width: 800 });
+  shell.rect = header.rect = button.rect = footer.rect = box(0, 0);
+  f.start();
+  f.advance(4000);
+  f.context.document.hitElement = button;
+  shell.rect = box(0, height);
+  header.rect = box(0, 64);
+  button.rect = box(safe ? 40 : 10, 40);
+  footer.rect = box(height - 90, 90);
+  shell.computed.display = 'flex';
+  shell.removeAttribute('hidden');
+  f.dispatchMutations([{ type: 'attributes', target: shell, attributeName: 'hidden', oldValue: '' }]);
+  f.flush();
+  return f;
+}
+
+test('a late visible full-height shell with an unsafe header takes one native inset', () => {
+  const f = revealedShell();
+  assert.deepEqual(f.fallbacks, [[1, 1, null, true]]);
+  assert.deepEqual(revealedShell({ safe: true }).fallbacks, []);
+  assert.deepEqual(revealedShell({ height: 1100 }).fallbacks, []);
+});
+
+function lateMenu({ role = 'menu', top = 4, padding = 0, position = 'fixed', popover = false, frames = false } = {}) {
+  const f = fixture({ viewportContent: 'viewport-fit=cover', simulateAnimationFrames: frames });
+  f.body.style.setProperty('padding-top', '100px');
+  f.start();
+  f.frame(8);
+  f.flush();
+  f.advance(4000);
+  f.scrollTo(160);
+  const menu = f.element(position, top + 'px');
+  if (role) menu.setAttribute('role', role);
+  if (popover) menu.setAttribute('popover', 'auto');
+  menu.computed.paddingTop = padding + 'px';
+  const control = menu.append(f.element('static', 'auto', 'div'));
+  control.setAttribute('role', 'menuitem');
+  const box = (top, height) => ({ left: 8, right: 168, width: 160, top, height, bottom: top + height });
+  Object.defineProperty(menu, 'rect', { get() { return box(parseFloat(f.computed(menu).top), 120); } });
+  Object.defineProperty(control, 'rect', { get() { return box(menu.rect.top + padding, 40); } });
+  f.added(menu);
+  return { f, menu, control };
+}
+
+test('late compact menu on an otherwise safe cover page moves only the popup before the debounce', () => {
+  const { f, menu, control } = lateMenu({ frames: true });
+  assert.equal(control.rect.top, 4);
+  f.frame();
+  assert.equal(control.rect.top, 36);
+  assert.equal(f.computed(f.body).paddingTop, '100px');
+  assert.equal(f.diagnostics().active, false);
+  assert.deepEqual(f.fallbacks, []);
+  f.flush();
+  const work = () => ({ ...f.reads, rules: f.ruleWrites(), writes: f.writes() });
+  const before = work();
+  for (let i = 0; i < 100; i++) {
+    f.event('scroll');
+    f.dispatchMutations([{ type: 'attributes', target: menu, attributeName: 'role', oldValue: 'menu' }]);
+    f.frame();
+  }
+  f.flush();
+  assert.deepEqual(work(), before);
+  f.configure({ enabled: false });
+  assert.equal(f.computed(menu).top, '4px');
+});
+
+test('compact menu protects native popover reopening and releases when hidden, safe or detached', () => {
+  const { f, menu, control } = lateMenu({ role: null, popover: true });
+  menu.computed.display = 'none';
+  f.flush();
+  assert.equal(control.rect.top, 4);
+  menu.computed.display = 'block';
+  f.event('beforetoggle', 'document', menu);
+  f.flush();
+  assert.equal(control.rect.top, 36);
+  menu.computed.display = 'none';
+  f.event('beforetoggle', 'document', menu);
+  f.flush();
+  assert.equal(control.rect.top, 4);
+  menu.computed.display = 'block';
+  f.event('beforetoggle', 'document', menu);
+  f.flush();
+  assert.equal(control.rect.top, 36);
+  f.removed(menu);
+  f.flush();
+  assert.equal(control.rect.top, 4);
+});
+
+test('compact menu respects existing insets, bottom anchors, ordinary flow and non-menu surfaces', () => {
+  for (const options of [{ top: 40 }, { padding: 40 }, { top: 680 }, { position: 'static' }, { role: null }]) {
+    const { f, menu } = lateMenu(options);
+    f.flush();
+    assert.equal(f.computed(menu).top, (options.top ?? 4) + 'px');
+    assert.deepEqual(f.fallbacks, []);
+  }
+});
+
+test('a late focused form protects its own search controls but not an enclosing app shell', () => {
+  for (const position of ['fixed', 'static']) {
+    const f = fixture({ viewportContent: 'viewport-fit=cover', simulateAnimationFrames: true });
+    f.body.style.setProperty('padding-top', '100px');
+    f.start();
+    f.frame(8);
+    f.flush();
+    f.advance(4000);
+    const outer = f.element('fixed', '0px');
+    const form = outer.append(f.element(position, '0px', 'form'));
+    const input = form.append(f.element('static', 'auto', 'input'));
+    const box = { left: 0, right: 800, width: 800, top: 0, height: 48, bottom: 48 };
+    outer.rect = form.rect = input.rect = box;
+    input.form = form;
+    f.context.document.activeElement = input;
+    f.event('focusin', 'document', input);
+    f.frame();
+    assert.equal(f.computed(form).top, position === 'fixed' ? '32px' : '0px');
+    assert.equal(f.computed(outer).top, '0px');
+  }
+});
+
+test('a viewport-height menu stays on the drawer path without moving its background', () => {
+  const f = sideDrawerFixture({ tag: 'div', cover: true, visible: true });
+  f.drawer.setAttribute('role', 'menu');
+  f.control.setAttribute('role', 'menuitem');
+  f.start();
+  f.flush();
+  assert.equal(f.computed(f.drawer).paddingTop, '32px');
+  assert.equal(f.computed(f.drawer).top, '0px');
+  assert.equal(f.diagnostics().active, false);
 });
