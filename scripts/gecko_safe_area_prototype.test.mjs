@@ -4148,6 +4148,85 @@ function sideDrawerFixture({ tag = 'aside', padding = '0px', visible = false, co
   return { ...f, drawer, control, place, toggle, settle };
 }
 
+test('checkbox navigation protects a sliding panel before the first link enters the viewport', () => {
+  for (const cover of [false, true]) {
+    const f = fixture({ viewportContent: cover ? 'viewport-fit=cover' : null });
+    if (cover) f.body.style.setProperty('padding-top', 'env(safe-area-inset-top)');
+    const nav = f.element('static', 'auto', 'nav');
+    const toggle = nav.append(f.context.document.createElement('input'));
+    toggle.type = 'checkbox';
+    toggle.setAttribute('aria-haspopup', 'true');
+    nav.append(f.context.document.createElement('label'));
+    const panel = nav.append(f.context.document.createElement('div'));
+    panel.computed = { position: 'fixed', top: '0px', bottom: '0px', boxSizing: 'border-box',
+      overflowY: 'auto', visibility: 'hidden' };
+    panel.rect = { top: 0, bottom: 800, left: -500, right: 0, width: 500, height: 800 };
+    const link = panel.append(f.context.document.createElement('a'));
+    link.rect = { top: -1, bottom: 43, left: -500, right: 0, width: 500, height: 44 };
+    f.start();
+    f.advance(4000);
+    f.scrollTo(450);
+    for (let opening = 0; opening < 2; opening++) {
+      toggle.checked = true;
+      panel.computed.visibility = 'visible';
+      f.event('change', 'document', toggle);
+      assert.equal(f.computed(panel).paddingTop, '33px');
+      assert.equal(f.computed(panel).top, '0px');
+      assert.equal(f.context.scrollY, 450);
+      toggle.checked = false;
+      panel.computed.visibility = 'hidden';
+      f.event('change', 'document', toggle);
+      f.flush();
+      assert.equal(f.computed(panel).paddingTop, '0px');
+    }
+    assert.deepEqual(f.fallbacks, []);
+  }
+});
+
+test('first header and body correction does not animate the page or finish unrelated transitions', () => {
+  const f = fixture({ inspectVisibleContent: true });
+  const header = f.element('fixed', '0px', 'header');
+  const finished = [];
+  for (const [element, name] of [[header, 'top'], [f.body, 'padding-top']]) {
+    element.computed.transitionProperty = 'all';
+    element.computed.transitionDuration = '0.5s';
+    const old = { transitionProperty: name, finish: () => assert.fail('Existing transition') };
+    const transform = { transitionProperty: 'transform', finish: () => assert.fail('Sideways motion') };
+    const correction = { transitionProperty: name, finish: () => finished.push(name) };
+    element.getAnimations = () => {
+      const current = name === 'top' ? f.computed(header).top : f.computed(f.body).paddingTop;
+      return current === '32px' ? [old, transform, correction] : [old];
+    };
+  }
+  f.start(false);
+  assert.equal(f.computed(header).top, '32px');
+  assert.equal(f.computed(f.body).paddingTop, '32px');
+  assert.deepEqual(finished, ['padding-top', 'top']);
+  f.flush();
+  assert.equal(finished.length, 2);
+});
+
+test('header changes do not sample animations on an entire sticky list', () => {
+  const f = fixture();
+  const header = f.element('fixed', '0px', 'header');
+  const rows = Array.from({ length: 180 }, () => f.element('sticky', '0px'));
+  let queries = 0;
+  for (const row of rows) {
+    row.computed.transitionProperty = 'all';
+    row.computed.transitionDuration = '0.2s';
+    row.getAnimations = () => { queries++; return []; };
+  }
+  f.start();
+  assert.ok(queries > 0);
+  queries = 0;
+  header.classes = ['loaded'];
+  header.computed.top = '12px';
+  f.mutate(header, 'class');
+  f.flush();
+  assert.equal(f.computed(header).top, '44px');
+  assert.equal(queries, 0);
+});
+
 test('side menu opens through ancestor class and keeps its full-bleed background', () => {
   const f = sideDrawerFixture();
   f.start();

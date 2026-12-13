@@ -6,6 +6,7 @@
   const owned = new Map();
   const ownWrites = new WeakMap();
   const rules = new Map();
+  const animatedElements = new Set();
   const topCandidates = new Set();
   const negativeTopElements = new Map();
   let topMutationStates = new WeakMap();
@@ -276,8 +277,9 @@
           rect.bottom > globalThis.innerHeight / 2 ||
           rules.get(element)?.rule.style.getPropertyValue("top")) return false;
       applyRule(element, "top", `${top + inset}px`);
-      if (hasTopTransition(style) && rules.get(element)?.rule.style.getPropertyValue("top")) {
-        queueFallbackCheck(topTransitionMillis(style));
+      const duration = transitionMillis(style);
+      if (duration && rules.get(element)?.rule.style.getPropertyValue("top")) {
+        queueFallbackCheck(duration);
         return true;
       }
       const controlRect = control.getBoundingClientRect();
@@ -554,14 +556,9 @@
       candidate.minimumScrollDelta;
   }
 
-  function hasTopTransition(style) {
-    const properties = (style.transitionProperty || "").split(",");
-    const durations = (style.transitionDuration || "").split(",");
-    return properties.some((property, index) =>
-      ["top", "all"].includes(property.trim()) && parseFloat(durations[index % durations.length]) > 0);
-  }
-
-  function topTransitionMillis(style) {
+  function transitionMillis(style, name = "top") {
+    if (!style.transitionProperty || style.transitionProperty === "none" ||
+        (style.transitionDuration === "0s" && style.transitionDelay === "0s")) return 0;
     const properties = (style.transitionProperty || "").split(",");
     const durations = (style.transitionDuration || "").split(",");
     const delays = (style.transitionDelay || "").split(",");
@@ -570,8 +567,9 @@
       if (!Number.isFinite(parsed)) return 0;
       return parsed * (value.trim().endsWith("ms") ? 1 : 1000);
     };
+    const shorthand = name === "top" ? "inset" : name === "padding-top" ? "padding" : null;
     return Math.min(3000, Math.max(0, ...properties.map((property, index) =>
-      ["top", "all"].includes(property.trim()) ?
+      [name, shorthand, "all"].includes(property.trim()) ?
         millis(durations[index % durations.length]) + millis(delays[index % delays.length]) : 0)));
   }
 
@@ -597,7 +595,7 @@
       if (style.position === "fixed") fixedHeaderCandidates.delete(element);
       return;
     }
-    if (style.position === "fixed" && !((headerLikeTag || element.matches(semanticSelector)) && hasTopTransition(style))) {
+    if (style.position === "fixed" && !((headerLikeTag || element.matches(semanticSelector)) && transitionMillis(style))) {
       const scrollY = Number(globalThis.scrollY) || 0;
       let candidate = fixedHeaderCandidates.get(element);
       if (!candidate) {
@@ -611,7 +609,7 @@
         return;
       }
     }
-    queueFallbackCheck(topTransitionMillis(style));
+    queueFallbackCheck(transitionMillis(style));
   }
 
   function requestNativeTopFallback(element, style) {
@@ -809,6 +807,7 @@
     const index = Array.from(layer?.sheet?.cssRules || []).indexOf(entry.rule);
     if (index >= 0) layer.sheet.deleteRule(index);
     rules.delete(element);
+    animatedElements.delete(element);
     restore(element, entry);
   }
 
@@ -873,14 +872,38 @@
     return selectors.map((value) => value.trim()).join(", ");
   }
 
-  function withAuthorTopStyles(read) {
+  function finishInsetTransitions(element, before, style) {
+    for (const animation of element.getAnimations()) {
+      const property = animation.transitionProperty;
+      if (!property || before.includes(animation) || animation.playState === "finished") continue;
+      if (style ? style.getPropertyValue(property) : property === "top") animation.finish();
+    }
+  }
+
+  function snapshotInsetTransitions(headers = []) {
+    const snapshots = Array.from(animatedElements, (element) =>
+      [element, element.getAnimations(), rules.get(element).rule.style]);
+    // A class change can enable transitions after a selector took over the header.
+    for (const header of headers) {
+      if (!animatedElements.has(header) && header.isConnected && header.getAnimations &&
+          transitionMillis(getComputedStyle(header)) > 0) snapshots.push([header, header.getAnimations()]);
+    }
+    return snapshots;
+  }
+
+  function withAuthorTopStyles(read, headers) {
     const sheets = [layer?.sheet, selectorLayer?.sheet].filter(Boolean);
     const disabled = sheets.map((sheet) => sheet.disabled);
+    // Both halves of a measurement can animate. Reading a moving top as the author
+    // value would add another inset on each resize or header class change.
+    const transitions = snapshotInsetTransitions(headers);
     try {
       for (const sheet of sheets) sheet.disabled = true;
+      for (const args of transitions) finishInsetTransitions(...args);
       return read();
     } finally {
       for (let index = 0; index < sheets.length; index++) sheets[index].disabled = disabled[index];
+      for (const args of transitions) finishInsetTransitions(...args);
     }
   }
 
@@ -1094,10 +1117,10 @@
         "transitionProperty", "transitionDuration", "transitionDelay"]) style[name] = author[name];
       if (configuration.cover) style.authorChildTop = header.firstElementChild?.getBoundingClientRect().top;
       return [header, style];
-    }));
+    }), headers);
     for (const [header, style] of samples) {
       if (globalThis.CandyRedditSafeArea?.owns(header)) continue;
-      if (style.position === "fixed" && hasTopTransition(style)) queueHeaderFallbackCheck(header, style);
+      if (style.position === "fixed" && transitionMillis(style)) queueHeaderFallbackCheck(header, style);
       excludeHeaderSelector(header);
       const needsNativeInset = stickyTopFeedbackNeedsNativeInset(header, style);
       classify(header, style, true);
@@ -1488,7 +1511,18 @@
       element.setAttribute(markerName, id);
     }
     const previous = entry.rule.style.getPropertyValue(name);
-    if ((!previous || replace) && previous !== value) entry.rule.style.setProperty(name, value, "important");
+    if ((previous && !replace) || previous === value) return;
+    // A site may transition all properties. Finish only the move started by this correction.
+    const running = element.getAnimations && transitionMillis(getComputedStyle(element), name) > 0
+      ? element.getAnimations() : null;
+    entry.rule.style.setProperty(name, value, "important");
+    if (running) {
+      // Only these bounded groups are measured again. Sticky list rows get a single correction.
+      if (element === document.body || headerTopCandidates.has(element) || sideDrawers.has(element)) {
+        animatedElements.add(element);
+      }
+      finishInsetTransitions(element, running, entry.rule.style);
+    }
   }
 
   function cancel() {
@@ -1689,9 +1723,28 @@
     dirtySideDrawers.delete(element);
   }
 
-  function protectSideDrawer(element, hit = null) {
+  function drawerToggleChanged(event) {
+    const toggle = event.target;
+    if (!event.isTrusted || toggle?.type !== "checkbox" ||
+        !["true", "menu"].includes(toggle.getAttribute("aria-haspopup")) ||
+        !configuration?.safeAreaEnabled || !configuration.recheckChangedElements ||
+        nativeFallbackRequested || safeAreaMeasurementsMustWait()) return;
+    // A :checked sibling can start completely offscreen. Hit testing only sees it later.
+    let panel = toggle.nextElementSibling;
+    for (let i = 0; panel && i < 4; i++, panel = panel.nextElementSibling) {
+      const style = getComputedStyle(panel);
+      if (style.position !== "fixed" || !["auto", "scroll"].includes(style.overflowY)) continue;
+      const state = sideDrawers.get(panel);
+      if (state) state.pendingTransition = true;
+      if (toggle.checked) protectSideDrawer(panel, null, true);
+      else if (state) queueSideDrawerCheck(panel);
+      break;
+    }
+  }
+
+  function protectSideDrawer(element, hit = null, opening = false) {
     const previous = sideDrawers.get(element);
-    const inferred = !!hit || previous?.inferred;
+    const inferred = opening || !!hit || previous?.inferred;
     const protection = withAuthorTopStyles(() => {
       if (document.fullscreenElement?.contains(element)) return null;
       const style = getComputedStyle(element);
@@ -1713,8 +1766,9 @@
         element.addEventListener("transitionend", state.settled);
         element.addEventListener("transitioncancel", state.settled);
       }
-      if (!sideDrawers.has(element) || style.boxSizing !== "border-box" ||
-          !visibleNearTop(element, style, inset) || rect.right <= 1 || rect.left >= globalThis.innerWidth - 1 ||
+      if (!sideDrawers.has(element) || style.boxSizing !== "border-box" || !intersectsTop(rect, inset) ||
+          (!opening && (!visible(style) || rect.right <= 1 || rect.left >= globalThis.innerWidth - 1)) ||
+          (opening && (rect.width < globalThis.innerWidth / 2 || rect.width >= globalThis.innerWidth - 2)) ||
           (!inferred && rect.width >= globalThis.innerWidth - 2) ||
           (rect.left > 2 && rect.right < globalThis.innerWidth - 2)) return null;
       const padding = pixels(style.paddingTop);
@@ -1725,18 +1779,20 @@
         if (!["a", "button", "input", "textarea", "select"].includes(control.localName) &&
             !["button", "link", "menuitem"].includes(control.getAttribute("role"))) continue;
         const controlStyle = getComputedStyle(control);
-        if (!visibleNearTop(control, controlStyle, inset)) continue;
         const controlRect = control.getBoundingClientRect();
-        if (controlRect.right <= Math.max(0, rect.left) ||
-            controlRect.left >= Math.min(globalThis.innerWidth, rect.right)) continue;
+        if (!intersectsTop(controlRect, inset) || controlRect.right <= rect.left || controlRect.left >= rect.right) continue;
+        if (!opening && (!visible(controlStyle) || controlRect.right <= 0 ||
+            controlRect.left >= globalThis.innerWidth)) continue;
         let parent = control;
         for (let depth = 0; parent !== element && parent && depth < 8; depth++, parent = composedParent(parent)) {
           const position = parent === control ? controlStyle.position : getComputedStyle(parent).position;
           if (position === "absolute" || position === "fixed") break;
         }
-        if (parent === element) return isExpandedSidebar(element)
-          ? { name: "top", value: `${top + inset}px` }
-          : { name: "padding-top", value: `${Math.max(padding, inset - rect.top)}px` };
+        if (parent !== element) continue;
+        if (isExpandedSidebar(element)) return { name: "top", value: `${top + inset}px` };
+        // A negative first-row margin can extend the link past the panel edge.
+        const edge = element.scrollTop ? rect.top : Math.min(rect.top, controlRect.top);
+        return { name: "padding-top", value: `${Math.max(padding, inset - edge)}px` };
       }
       return null;
     });
@@ -1946,12 +2002,16 @@
     }
   }
 
-  function requestSemanticHeaderCheck(delay = 0) {
+  function requestSemanticHeaderCheck(immediate = false) {
     if (!configuration?.safeAreaEnabled || nativeFallbackRequested ||
         semanticChecks >= maxSemanticChecks) return;
-    if (!configuration.cover || !coverSemanticSeeded) semanticCheckPending = true;
+    if (immediate && document.body && document.readyState !== "loading" && !safeAreaMeasurementsMustWait()) {
+      // Protect the header together with the body before the worker can yield a frame.
+      semanticCheckPending = false;
+      seedSemanticHeaders();
+    } else if (!configuration.cover || !coverSemanticSeeded) semanticCheckPending = true;
     if (!statusBarBackdropHeaderConfirmed) statusBarBackdropPending = true;
-    schedule(delay);
+    schedule();
   }
 
   function nextElement(element, root) {
@@ -2031,8 +2091,8 @@
         }
       }
       if (fallbackCheckPending) {
-        const currentStyle = getComputedStyle(element);
-        if (hasTopTransition(currentStyle)) queueFallbackCheck(topTransitionMillis(currentStyle));
+        const duration = transitionMillis(getComputedStyle(element));
+        if (duration) queueFallbackCheck(duration);
       }
       if (!configuration.addInsetToNegativeTop && !checkedSelectorTops.has(element)) {
         preserveNegativeTop(element, withAuthorTopStyles(() => pixels(getComputedStyle(element).top)));
@@ -2081,7 +2141,11 @@
       applyRule(element, "max-height", "calc(100% - var(--candy-safe-area-inset-top))");
     }
     applyRule(element, "top", `${top + inset}px`, refreshTop);
-    if (hasTopTransition(style)) queueFallbackCheck(topTransitionMillis(style));
+    // Keep an animated header's rule through selector publication so its author
+    // position can still be measured without starting a reverse transition.
+    if (animatedElements.has(element) && headerTopCandidates.has(element)) excludeHeaderSelector(element);
+    const duration = transitionMillis(style);
+    if (duration) queueFallbackCheck(duration);
   }
 
   function seedInitialDom() {
@@ -2691,6 +2755,8 @@
         if (observer || !configuration?.safeAreaEnabled) return;
         observe(true);
         configure(false, true);
+        if (document.readyState === "loading" && configuration?.active && !configuration.cover &&
+            !safeAreaMeasurementsMustWait()) seedSemanticHeaders(true);
       });
       return;
     }
@@ -2821,12 +2887,15 @@
     observer?.disconnect();
     observer = null;
     // Remove protection before any fresh computed-style read for the next inset.
+    const transitions = snapshotInsetTransitions();
     layer?.remove();
     layer = null;
     selectorLayer?.remove();
     selectorLayer = null;
+    for (const args of transitions) finishInsetTransitions(...args);
     cleanup.push(...rules);
     rules.clear();
+    animatedElements.clear();
     cleanup.push(...negativeTopElements);
     negativeTopElements.clear();
     cleanup.push(...headerTopSelectorOverrides);
@@ -2892,7 +2961,6 @@
     if (next.active) {
       // Only obsolete markers remain in cleanup. Install the new geometry in the same task.
       protectBody();
-      if (routeChanged && !safeAreaMeasurementsMustWait()) seedSemanticHeaders();
     }
     watchBodyProtection();
     startSelectorScan();
@@ -2936,7 +3004,7 @@
       protectBody();
       schedule();
     }, next.navigationGeneration);
-    requestSemanticHeaderCheck();
+    requestSemanticHeaderCheck(true);
     queueFallbackCheck();
     schedule();
   }
@@ -3060,10 +3128,11 @@
     watchBodyProtection();
     seedInitialDom();
     seedSideDrawers();
-    requestSemanticHeaderCheck();
+    requestSemanticHeaderCheck(true);
     schedule();
   }, { once: true });
   document.addEventListener("click", interaction, true);
+  document.addEventListener("change", drawerToggleChanged, true);
   document.addEventListener("focusin", checkOpenedPanel, true);
   document.addEventListener("drop", interaction, true);
   document.addEventListener("load", (event) => {

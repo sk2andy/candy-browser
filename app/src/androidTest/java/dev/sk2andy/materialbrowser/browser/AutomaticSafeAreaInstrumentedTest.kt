@@ -92,9 +92,71 @@ class AutomaticSafeAreaInstrumentedTest {
         assertOverlay(AndroidBrowserEngineKind.SystemWebView, search = true)
     }
 
+    @Test
+    fun geckoProtectsSlidingDrawer() {
+        assertStableInsets(AndroidBrowserEngineKind.GeckoView, drawer = true)
+    }
+
+    @Test
+    fun systemWebViewProtectsSlidingDrawer() {
+        assertStableInsets(AndroidBrowserEngineKind.SystemWebView, drawer = true)
+    }
+
+    @Test
+    fun geckoAppliesInsetsWithoutTransition() {
+        assertStableInsets(AndroidBrowserEngineKind.GeckoView, drawer = false)
+    }
+
+    @Test
+    fun systemWebViewAppliesInsetsWithoutTransition() {
+        assertStableInsets(AndroidBrowserEngineKind.SystemWebView, drawer = false)
+    }
+
+    private fun assertStableInsets(engine: AndroidBrowserEngineKind, drawer: Boolean) {
+        val page = if (drawer) SLIDING_DRAWER_PAGE else TRANSITION_PAGE
+        withSafeAreaPage(engine, page) { scenario ->
+            if (drawer) tapTrigger(scenario, engine)
+            val report = JSONObject(awaitPage(scenario, "Measured").substringAfter('|'))
+            val safeTop = safeTopPx(scenario)
+            val message = "$engine drawer=$drawer $report"
+            assertTrue(message, report.getInt("frames") >= 2)
+            for (field in listOf("firstTop", "firstFlow", "min", "max")) {
+                assertEquals(message, safeTop.toDouble(), report.getDouble(field), 2.0)
+            }
+        }
+    }
+
     private fun assertOverlay(engine: AndroidBrowserEngineKind, search: Boolean) {
+        withSafeAreaPage(engine, overlayPage(search)) { scenario ->
+            tapTrigger(scenario, engine)
+            val report = JSONObject(awaitPage(scenario, "Opened").substringAfter('|'))
+            val safeTop = safeTopPx(scenario)
+            assertTrue(report.getBoolean("trusted"))
+            for (phase in listOf("opened", "settled")) {
+                val sample = report.getJSONObject(phase)
+                val message = "$engine search=$search $phase $sample"
+                assertEquals(message, safeTop.toDouble(), sample.getDouble("topPx"), 2.0)
+                assertEquals(message, 120.0, sample.getDouble("flow"), CSS_TOLERANCE)
+                assertEquals(message, 0.0, sample.getDouble("scroll"), CSS_TOLERANCE)
+                if (search) assertTrue(message, sample.getBoolean("focused"))
+            }
+        }
+    }
+
+    private fun tapTrigger(scenario: ActivityScenario<MainActivity>, engine: AndroidBrowserEngineKind) {
+        val trigger = JSONObject(awaitPage(scenario, "Ready").substringAfter('|'))
+        awaitTopMargin(scenario, engine, expectedPresent = false)
+        val device = UiDevice.getInstance(InstrumentationRegistry.getInstrumentation())
+        assertTrue(device.click(trigger.getInt("x"), trigger.getInt("y")))
+    }
+
+    private fun withSafeAreaPage(
+        engine: AndroidBrowserEngineKind,
+        html: String,
+        check: (ActivityScenario<MainActivity>) -> Unit,
+    ) {
         assertTrue(store.saveAndroidBrowserEngineKind(engine))
-        EdgeToEdgeSiteFixtureServer { overlayPage(search) }.use { server ->
+        EdgeToEdgeSiteFixtureServer { html }.use { server ->
             val tab = BrowserTab(
                 id = "safe-area-overlay",
                 lastAccessedAt = System.currentTimeMillis(),
@@ -104,26 +166,7 @@ class AutomaticSafeAreaInstrumentedTest {
             ActivityScenario.launch<MainActivity>(
                 Intent(context, MainActivity::class.java).setAction(TEST_ACTIVITY_ACTION),
             ).use { scenario ->
-                val trigger = JSONObject(awaitPage(scenario, "Ready").substringAfter('|'))
-                awaitTopMargin(scenario, engine, expectedPresent = false)
-                var safeTopPx = 0
-                scenario.onActivity { activity ->
-                    safeTopPx = requireNotNull(ViewCompat.getRootWindowInsets(activity.window.decorView))
-                        .getInsets(WindowInsetsCompat.Type.statusBars() or WindowInsetsCompat.Type.displayCutout()).top
-                }
-                assertTrue(safeTopPx > 0)
-                val device = UiDevice.getInstance(InstrumentationRegistry.getInstrumentation())
-                assertTrue(device.click(trigger.getInt("x"), trigger.getInt("y")))
-                val report = JSONObject(awaitPage(scenario, "Opened").substringAfter('|'))
-                assertTrue(report.getBoolean("trusted"))
-                for (phase in listOf("opened", "settled")) {
-                    val sample = report.getJSONObject(phase)
-                    val message = "$engine search=$search $phase $sample"
-                    assertEquals(message, safeTopPx.toDouble(), sample.getDouble("topPx"), 2.0)
-                    assertEquals(message, 120.0, sample.getDouble("flow"), CSS_TOLERANCE)
-                    assertEquals(message, 0.0, sample.getDouble("scroll"), CSS_TOLERANCE)
-                    if (search) assertTrue(message, sample.getBoolean("focused"))
-                }
+                check(scenario)
                 awaitTopMargin(scenario, engine, expectedPresent = false)
             }
         }
@@ -288,13 +331,19 @@ class AutomaticSafeAreaInstrumentedTest {
         }
     }
 
-    private fun bannerPixel(scenario: ActivityScenario<MainActivity>): Int {
+    private fun safeTopPx(scenario: ActivityScenario<MainActivity>): Int {
         var safeTop = 0
         scenario.onActivity { activity ->
             safeTop = requireNotNull(ViewCompat.getRootWindowInsets(activity.window.decorView)).getInsets(
                 WindowInsetsCompat.Type.statusBars() or WindowInsetsCompat.Type.displayCutout(),
             ).top
         }
+        assertTrue(safeTop > 0)
+        return safeTop
+    }
+
+    private fun bannerPixel(scenario: ActivityScenario<MainActivity>): Int {
+        val safeTop = safeTopPx(scenario)
         val screenshot = InstrumentationRegistry.getInstrumentation().uiAutomation.takeScreenshot()
         return try {
             screenshot.getPixel(screenshot.width - 20, safeTop + 20)
@@ -436,6 +485,83 @@ class AutomaticSafeAreaInstrumentedTest {
         const val CORRECTABLE_TITLE = "Correctable fixed button"
         const val UNCORRECTABLE_TITLE = "Uncorrectable fixed button"
 
+        val TRIGGER_READY = """
+            // Open after the initial three-second fallback window has closed.
+            window.addEventListener('load', () => setTimeout(() => {
+              const rect = trigger.getBoundingClientRect();
+              document.title = 'Ready|' + JSON.stringify({
+                x:Math.round((rect.x + rect.width / 2) * devicePixelRatio),
+                y:Math.round((rect.y + rect.height / 2) * devicePixelRatio)
+              });
+            }, 3200));
+        """.trimIndent()
+
+        val MEASURE_INSETS = """
+            function measure(control, flowTop) {
+              let first, frames = 0, min = Infinity, max = -Infinity;
+              function sample(time) {
+                const rect = control.getBoundingClientRect();
+                if (!first) {
+                  const root = getComputedStyle(document.documentElement);
+                  const inset = parseFloat(root.getPropertyValue('--candy-safe-area-inset-top'));
+                  if (!(inset > 0) || rect.right <= 1 || getComputedStyle(control).visibility !== 'visible') {
+                    requestAnimationFrame(sample);
+                    return;
+                  }
+                }
+                const top = rect.top * devicePixelRatio;
+                const flow = flowTop() * devicePixelRatio;
+                if (!first) first = {time, firstTop:top, firstFlow:flow};
+                min = Math.min(min, top, flow);
+                max = Math.max(max, top, flow);
+                frames++;
+                if (time - first.time < 750) requestAnimationFrame(sample);
+                else document.title = 'Measured|' + JSON.stringify({...first, frames, min, max});
+              }
+              requestAnimationFrame(sample);
+            }
+        """.trimIndent()
+
+        val SLIDING_DRAWER_PAGE = """
+            <!doctype html><meta name="viewport" content="width=device-width,initial-scale=1">
+            <title>Landing</title>
+            <style>
+              body{margin:0} input{display:none} label,a{display:block;height:48px}
+              div{position:fixed;top:0;bottom:0;left:0;width:65vw;overflow-y:auto;box-sizing:border-box;
+                visibility:hidden;transform:translateX(-100%);transition:transform 250ms}
+              :checked ~ div{visibility:visible;transform:translateX(0)}
+            </style>
+            <nav>
+              <input id="toggle" type="checkbox" role="button" aria-haspopup="true">
+              <label for="toggle">Menu</label>
+              <div><a href="#first">First link</a></div>
+            </nav>
+            <script>
+              $MEASURE_INSETS
+              const trigger = document.querySelector('label');
+              trigger.onclick = () => measure(document.querySelector('a'), () => trigger.getBoundingClientRect().top);
+              $TRIGGER_READY
+            </script>
+        """.trimIndent()
+
+        val TRANSITION_PAGE = """
+            <!doctype html><meta name="viewport" content="width=device-width,initial-scale=1">
+            <title>Landing</title>
+            <style>
+              body{margin:0} header{position:fixed;top:0;width:100%;height:48px}
+              body,header{transition:all 0.6s linear}
+              header.loaded{transition:inset 0.4s linear}
+            </style>
+            <header><button>Menu</button></header>
+            <script>
+              $MEASURE_INSETS
+              const header = document.querySelector('header');
+              measure(header, () => parseFloat(getComputedStyle(document.body).paddingTop));
+              setTimeout(() => header.classList.add('loaded'), 180);
+              setTimeout(() => window.dispatchEvent(new Event('resize')), 350);
+            </script>
+        """.trimIndent()
+
         fun overlayPage(search: Boolean) = """
             <!doctype html><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
             <title>Landing</title>
@@ -473,14 +599,7 @@ class AutomaticSafeAreaInstrumentedTest {
                   }, 300);
                 }));
               };
-              // Open after the initial three-second fallback window has closed.
-              window.addEventListener('load', () => setTimeout(() => {
-                const rect = trigger.getBoundingClientRect();
-                document.title = 'Ready|' + JSON.stringify({
-                  x:Math.round((rect.x + rect.width / 2) * devicePixelRatio),
-                  y:Math.round((rect.y + rect.height / 2) * devicePixelRatio)
-                });
-              }, 3200));
+              $TRIGGER_READY
             </script>
         """.trimIndent()
 
