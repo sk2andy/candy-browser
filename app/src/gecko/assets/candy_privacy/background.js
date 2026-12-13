@@ -1416,14 +1416,7 @@ function connectNative() {
       Number.isSafeInteger(message.revision)
     ) {
       const latestRevision = latestPolicyRevisionByToken.get(message.token) || 0;
-      const acknowledgePolicy = () => {
-        nativePort?.postMessage({
-          type: "policy-ready",
-          protocolVersion: PROTOCOL_VERSION,
-          token: message.token,
-          revision: message.revision,
-        });
-      };
+      if (message.revision < latestRevision) return;
       let documentPoliciesReady;
       try {
         documentPoliciesReady = ensurePrivacySignalRegistration(message)
@@ -1436,22 +1429,9 @@ function connectNative() {
         });
         return;
       }
-      if (message.revision < latestRevision) {
-        documentPoliciesReady.then(acknowledgePolicy).catch((error) => {
-          nativePort?.postMessage({
-            type: "failed",
-            protocolVersion: PROTOCOL_VERSION,
-            reason: String(error).slice(0, 512),
-          });
-        });
-        return;
-      }
       latestPolicyRevisionByToken.set(message.token, message.revision);
       const publishPolicy = (readyPolicy) => {
-        if (latestPolicyRevisionByToken.get(message.token) !== message.revision) {
-          acknowledgePolicy();
-          return;
-        }
+        if (latestPolicyRevisionByToken.get(message.token) !== message.revision) return;
         policiesByToken.set(message.token, readyPolicy);
         const tabEntry = Array.from(tokenByTab.entries())
           .find(([, token]) => token === message.token);
@@ -1460,7 +1440,13 @@ function connectNative() {
           publishInlineVideoState(tabEntry[0]);
         }
         publishContentPolicy(message.token, readyPolicy);
-        acknowledgePolicy();
+        // The first acknowledgement starts the tab's one-shot bootstrap, which needs a stored policy.
+        nativePort?.postMessage({
+          type: "policy-ready",
+          protocolVersion: PROTOCOL_VERSION,
+          token: message.token,
+          revision: message.revision,
+        });
         nativeSessionBindings.policyChanged(readyPolicy);
       };
       const policyReady = documentPoliciesReady.then(async (readyPolicy) => {
@@ -1468,10 +1454,7 @@ function connectNative() {
         return readyPolicy;
       });
       policyReady.then(publishPolicy).catch((error) => {
-        if (latestPolicyRevisionByToken.get(message.token) !== message.revision) {
-          acknowledgePolicy();
-          return;
-        }
+        if (latestPolicyRevisionByToken.get(message.token) !== message.revision) return;
         nativePort?.postMessage({
           type: "failed",
           protocolVersion: PROTOCOL_VERSION,

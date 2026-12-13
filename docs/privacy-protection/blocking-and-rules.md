@@ -108,9 +108,10 @@ two acknowledgements: native first authenticates the exact extension,
 session and token generation and returns a primitive response; only after the extension page receives
 that response does its background port confirm the binding. Candy posts the real page navigation only
 after this confirmation. Navigating synchronously from the message delegate can tear down Gecko's
-extension-page actor before the native response is delivered. Policy revisions may overtake an
-in-flight bootstrap, but an authenticated older revision can only bind the same live generation; the
-external-load gate still waits for both that session binding and the latest policy acknowledgement.
+extension-page actor before the native response is delivered. The extension sends `policy-ready`
+only after storing the policy for the tab. A superseded revision cannot start the one-time bootstrap
+before a policy is available. If a newer revision arrives during bootstrap, the authenticated older
+revision can bind the same live generation. The external load still waits for the current policy.
 
 WebKit retains Candy's existing bounded cosmetic, procedural, popup, popunder, and consent handling.
 Those rules do not execute in Gecko page content.

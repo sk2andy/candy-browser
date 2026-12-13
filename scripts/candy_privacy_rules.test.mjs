@@ -515,7 +515,7 @@ test("newer privacy policy wins while older cookie rules are still loading", asy
   );
   assert.equal(headersReceivedExtraInfoSpec.join(","), "responseHeaders");
 
-  nativeMessageListener({
+  const initialPolicy = {
     type: "policy",
     protocolVersion: 2,
     token: "tab-token",
@@ -527,25 +527,26 @@ test("newer privacy policy wins while older cookie rules are still loading", asy
     globalPrivacyControlEnabled: true,
     navigationGeneration: 0,
     hideConsent: true,
-  });
+  };
+  nativeMessageListener(initialPolicy);
   nativeMessageListener({
-    type: "policy",
-    protocolVersion: 2,
-    token: "tab-token",
+    ...initialPolicy,
     revision: 2,
-    privacySignalRevision: 1,
-    animationPolicyRevision: 1,
-    animationsEnabled: true,
-    doNotTrackEnabled: true,
-    globalPrivacyControlEnabled: true,
-    navigationGeneration: 0,
     hideConsent: false,
     safeAreaLayoutQuietPeriodMillis: 5000,
     safeAreaRequiredFailureCount: 0,
   });
+  const readyRevisions = (token) => postedNativeMessages
+    .filter((message) => message.type === "policy-ready" && message.token === token)
+    .map((message) => message.revision);
+  nativeMessageListener({ ...initialPolicy, token: "waiting-tab", hideConsent: false });
+  nativeMessageListener({ ...initialPolicy, token: "waiting-tab", revision: 2 });
   await new Promise((resolve) => setImmediate(resolve));
+  assert.deepEqual(readyRevisions("waiting-tab"), []);
   resolveCookieAsset({ ok: true, text: () => Promise.resolve("") });
   await new Promise((resolve) => setImmediate(resolve));
+  assert.deepEqual(readyRevisions("waiting-tab"), [2]);
+  assert.deepEqual(readyRevisions("tab-token"), [2]);
 
   assert.equal(privacyRegistrations.length, 1);
   assert.equal(privacyRegistrationAttempts.length, 2);
@@ -557,7 +558,6 @@ test("newer privacy policy wins while older cookie rules are still loading", asy
   assert.ok(
     privacyOrdering.indexOf("register-fallback") < privacyOrdering.indexOf("policy-ready"),
   );
-  assert.ok(postedNativeMessages.some((message) => message.type === "policy-ready"));
 
   const sendRuntimeMessage = async (message, sender) => {
     for (const listener of runtimeMessageListeners) {
@@ -566,6 +566,11 @@ test("newer privacy policy wins while older cookie rules are still loading", asy
     }
     return undefined;
   };
+  const bound = await sendRuntimeMessage(
+    { type: "bind", token: "waiting-tab" },
+    { tab: { id: 8 } },
+  );
+  assert.equal(bound.revision, 2);
   await sendRuntimeMessage(
     { type: "bind", token: "tab-token" },
     { tab: { id: 7 } },
@@ -718,13 +723,7 @@ test("newer privacy policy wins while older cookie rules are still loading", asy
       assert.equal(count(), before + 1, "Current normalized host remains eligible");
     }
   }
-  assert.ok(
-    postedNativeMessages.some((message) =>
-      message.type === "policy-ready" &&
-      message.token === "tab-token" &&
-      message.revision === 1,
-    ),
-  );
+  assert.deepEqual(readyRevisions("tab-token"), [2, 3, 4]);
 
   nativeMessageListener({
     type: "policy",
