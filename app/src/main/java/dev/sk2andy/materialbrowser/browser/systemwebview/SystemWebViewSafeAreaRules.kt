@@ -1,5 +1,6 @@
 package dev.sk2andy.materialbrowser.browser.systemwebview
 
+import dev.sk2andy.materialbrowser.browser.WebContentTopInsetTransitionState
 import dev.sk2andy.materialbrowser.browser.gecko.GeckoViewInsetLayout
 import dev.sk2andy.materialbrowser.browser.gecko.GeckoViewInsets
 
@@ -12,6 +13,21 @@ internal object SystemWebViewSafeAreaRules {
             ?.toIntOrNull()
             ?.let { milestone -> milestone >= FULL_WEBVIEW_SAFE_AREA_MILESTONE }
             ?: false
+
+    fun requestedKeyboardLayout(
+        layout: GeckoViewInsetLayout,
+        keyboardBottomPx: Int,
+    ): GeckoViewInsetLayout? {
+        // Leave fullscreen, safe-drawing hosts and explicit native layouts alone.
+        val renderer = layout.rendererSafeAreaOverride ?: return null
+        if (keyboardBottomPx <= 0 || layout.topInsetTransitionState == WebContentTopInsetTransitionState.Other) {
+            return null
+        }
+        return layout.copy(
+            margins = layout.margins.copy(bottom = maxOf(layout.margins.bottom, keyboardBottomPx)),
+            rendererSafeAreaOverride = renderer.copy(bottom = 0),
+        )
+    }
 
     fun withNativeCutoutMargins(
         layout: GeckoViewInsetLayout,

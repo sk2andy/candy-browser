@@ -5,11 +5,30 @@ import dev.sk2andy.materialbrowser.browser.gecko.GeckoViewInsetLayout
 import dev.sk2andy.materialbrowser.browser.gecko.GeckoViewInsets
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class SystemWebViewSafeAreaRulesTest {
+    @Test
+    fun `content resize assigns only the lower inset to the host without stacking the navigation bar`() {
+        val layout = GeckoViewInsetLayout(
+            margins = GeckoViewInsets(left = 4, top = 96, right = 0, bottom = 48),
+            rendererSafeAreaOverride = GeckoViewInsets(left = 0, top = 0, right = 8, bottom = 48),
+            scrollableTopInsetPx = 0,
+            topInsetTransitionState = WebContentTopInsetTransitionState.WebContentHeader,
+        )
+        val resized = requireNotNull(SystemWebViewSafeAreaRules.requestedKeyboardLayout(layout, 640))
+        assertEquals(GeckoViewInsets(4, 96, 0, 640), resized.margins)
+        assertEquals(GeckoViewInsets(0, 0, 8, 0), resized.rendererSafeAreaOverride)
+        assertNull(SystemWebViewSafeAreaRules.requestedKeyboardLayout(layout, 0))
+        val excluded = layout.copy(topInsetTransitionState = WebContentTopInsetTransitionState.Other)
+        assertNull(SystemWebViewSafeAreaRules.requestedKeyboardLayout(excluded, 640))
+        val fullscreen = layout.copy(rendererSafeAreaOverride = null)
+        assertNull(SystemWebViewSafeAreaRules.requestedKeyboardLayout(fullscreen, 640))
+    }
+
     @Test
     fun `full CSS safe area starts with WebView milestone 144`() {
         assertFalse(SystemWebViewSafeAreaRules.supportsCssSafeAreaInsets("143.0.7499.1"))
