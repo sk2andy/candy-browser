@@ -11,6 +11,7 @@ Android picture-in-picture. The shorter product-level contract remains in
 | Gecko fullscreen video enters Android PiP | Selected regular Gecko tab with active, playing video | Gecko fullscreen callbacks → original browser-hosted GeckoView → Android PiP |
 | User switches tabs while Gecko fullscreen video plays | Selected regular Gecko tab | Same GeckoView stays in Candy's mini-player host |
 | Experimental Candy Player opens a video | Selected regular Gecko tab, recognized top-frame HTML video and matching persisted mode | Trusted candidate → mode-selected fullscreen, inline or automatic presentation → same GeckoView |
+| Candy Player in an external link preview | Current Gecko preview session and matching navigation | Open and close act on the preview video without creating a tab. Fullscreen hides the preview bar. Back exits fullscreen before leaving the page. Opening the preview in Candy transfers control to the regular tab. |
 
 Canvas-only players, unsupported DRM surfaces and hostile player scripts remain best-effort.
 

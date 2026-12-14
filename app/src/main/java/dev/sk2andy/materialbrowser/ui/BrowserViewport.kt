@@ -171,7 +171,7 @@ internal fun ExternalLinkPreviewScreen(
     BackHandler {
         when {
             controller.findInPageState != null -> controller.closeFindInPage()
-            state.canGoBack -> controller.goBackInExternalLinkPreview(state.sessionId)
+            state.isFullscreen || state.canGoBack -> controller.goBackInExternalLinkPreview(state.sessionId)
             controller.dismissExternalLinkPreview(state.sessionId) -> onReturnToExternalApp()
         }
     }
@@ -235,15 +235,17 @@ internal fun ExternalLinkPreviewScreen(
                     .zIndex(25f),
             )
         }
-        ExternalLinkPreviewChrome(
-            controller = controller,
-            state = state,
-            profiles = profiles,
-            backdropSource = blurTarget.asCandyChromeBackdropSource(),
-            rootBottomInWindowPx = rootBottomInWindowPx,
-            onReturnToExternalApp = onReturnToExternalApp,
-            onCommitted = onCommitted,
-        )
+        if (!state.isFullscreen) {
+            ExternalLinkPreviewChrome(
+                controller = controller,
+                state = state,
+                profiles = profiles,
+                backdropSource = blurTarget.asCandyChromeBackdropSource(),
+                rootBottomInWindowPx = rootBottomInWindowPx,
+                onReturnToExternalApp = onReturnToExternalApp,
+                onCommitted = onCommitted,
+            )
+        }
         SnackbarHost(
             hostState = feedbackSnackbarHostState,
             snackbar = { data -> BrowserFeedbackSnackbar(data) },

@@ -19,6 +19,7 @@ import dev.sk2andy.materialbrowser.R
 import dev.sk2andy.materialbrowser.browser.HttpsOnlyMode
 import dev.sk2andy.materialbrowser.browser.InlineMediaPlayerMode
 import dev.sk2andy.materialbrowser.browser.InlineMediaPlayerSeekSettings
+import dev.sk2andy.materialbrowser.browser.StartupAddressFocusMode
 import dev.sk2andy.materialbrowser.data.BrowserSessionStore
 import dev.sk2andy.materialbrowser.data.GestureOnboardingStore
 import dev.sk2andy.materialbrowser.data.ReleaseNotesStore
@@ -30,8 +31,10 @@ import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 import org.json.JSONObject
 import org.junit.After
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -51,9 +54,13 @@ class GeckoAutomaticInlinePlayerE2eInstrumentedTest {
         // Match GeckoPictureInPictureInstrumentedTest: release-note chrome must not cover
         // the first real Gecko frame or steal the trusted fixture tap.
         assertTrue(ReleaseNotesStore(context).markHandled(BuildConfig.VERSION_CODE.toLong()))
-        // Persist through same store used by Settings, before MainActivity creates controller.
-        BrowserSessionStore(context).saveHttpsOnlyMode(HttpsOnlyMode.Off)
-        BrowserSessionStore(context).saveInlineMediaPlayerMode(InlineMediaPlayerMode.Automatic)
+        BrowserSessionStore(context).apply {
+            // The local page can report its first tap target while startup chrome still covers it.
+            saveStartupAnimationEnabled(false)
+            saveStartupAddressFocusMode(StartupAddressFocusMode.Never)
+            saveHttpsOnlyMode(HttpsOnlyMode.Off)
+            saveInlineMediaPlayerMode(InlineMediaPlayerMode.Automatic)
+        }
     }
 
     @After
@@ -193,7 +200,7 @@ class GeckoAutomaticInlinePlayerE2eInstrumentedTest {
     private fun verifyDisabledPlayerJourney(startAutomatic: Boolean) {
         val initialMode = if (startAutomatic) InlineMediaPlayerMode.Automatic else InlineMediaPlayerMode.Disabled
         BrowserSessionStore(context).saveInlineMediaPlayerMode(initialMode)
-        FixtureServer(disabledMode = true).use { server ->
+        FixtureServer(nativeControls = true).use { server ->
             ActivityScenario.launch(MainActivity::class.java).use { scenario ->
                 scenario.onActivity { activity ->
                     val controller = activity.browserControllerForTesting()
@@ -226,7 +233,7 @@ class GeckoAutomaticInlinePlayerE2eInstrumentedTest {
                 val playing = server.samples.last { it.getString("phase") == "playback-tick" }
                 assertTrue("Native controls removed: $playing", playing.getBoolean("nativeControls"))
                 assertFalse("Candy overlay survived Off: $playing", playing.getBoolean("controls"))
-                assertFalse("Candy launcher survived Off: $playing", playing.getBoolean("launcher"))
+                assertFalse("Candy launcher survived Off: $playing", playing.has("action"))
                 pauseForEvidence()
                 clickSitePlayer(scenario, playing)
                 await("trusted website fullscreen") {
@@ -309,14 +316,7 @@ class GeckoAutomaticInlinePlayerE2eInstrumentedTest {
                 awaitTime(10.0)
                 pauseForEvidence()
                 SystemClock.sleep(1_100)
-                // Trusted upward free-surface swipe uses Candy's existing fullscreen gesture.
-                val sample = server.samples.last()
-                val start = fixturePoint(scenario, host, sample, "video", 0.18, 0.52)
-                val end = fixturePoint(scenario, host, sample, "video", 0.18, 0.05)
-                assertTrue(UiDevice.getInstance(instrumentation).swipe(start[0], start[1], end[0], end[1], 20))
-                await("Candy fullscreen") { server.samples.last().getBoolean("fullscreen") }
-                UiDevice.getInstance(instrumentation)
-                    .wait(Until.findObject(By.text("Got it")), 2_000)?.click()
+                swipeToFullscreen(scenario, host, server)
                 SystemClock.sleep(700)
                 doubleTap(0.18)
                 awaitTime(0.0)
@@ -394,15 +394,59 @@ class GeckoAutomaticInlinePlayerE2eInstrumentedTest {
                 updateSettings(15, 5)
                 doubleTap(0.18, 15.0)
                 doubleTap(0.82, 20.0)
-                val sample = server.samples.last()
-                val start = fixturePoint(scenario, host, sample, "video", 0.18, 0.52)
-                val end = fixturePoint(scenario, host, sample, "video", 0.18, 0.05)
-                assertTrue(device.swipe(start[0], start[1], end[0], end[1], 20))
-                await("Candy fullscreen") { server.samples.last().getBoolean("fullscreen") }
-                device.wait(Until.findObject(By.text("Got it")), 2_000)?.click()
+                swipeToFullscreen(scenario, host, server)
                 SystemClock.sleep(700)
                 doubleTap(0.18, 5.0)
                 doubleTap(0.82, 10.0)
+            }
+        }
+    }
+
+    @Test
+    fun manualCandyPlayerOpensInExternalPreviewWithoutCreatingATab() {
+        BrowserSessionStore(context).saveInlineMediaPlayerMode(InlineMediaPlayerMode.ButtonInlineAndFullscreen)
+        FixtureServer(nativeControls = true).use { server ->
+            ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+                var tabCount = 0
+                lateinit var host: View
+                scenario.onActivity { activity ->
+                    val controller = activity.browserControllerForTesting()
+                    tabCount = controller.tabs.size
+                    assertTrue(controller.openExternalLinkPreview(server.url))
+                }
+                await("preview video ready") {
+                    server.samples.any { it.getString("phase") == "paused-ready-stable" }
+                }
+                scenario.onActivity { activity ->
+                    val controller = activity.browserControllerForTesting()
+                    host = requireNotNull(controller.externalLinkPreviewEngineViewForTesting())
+                }
+                tapPoint(fixturePoint(scenario, host, server.samples.last(), "button", 0.5, 0.5))
+                await("Candy launcher on playing preview video") {
+                    server.samples.lastOrNull()?.let { it.has("action") && !it.getBoolean("paused") } == true
+                }
+                tapPoint(fixturePoint(scenario, host, server.samples.last(), "action", 0.5, 0.5))
+                await("Candy controls replace native controls in the preview", { server.samples.lastOrNull().toString() }) {
+                    server.samples.lastOrNull()?.let {
+                        it.getBoolean("controls") && !it.getBoolean("nativeControls") &&
+                            !it.getBoolean("paused") && it.getDouble("currentTime") > 0
+                    } == true
+                }
+                swipeToFullscreen(scenario, host, server)
+                scenario.onActivity { activity ->
+                    assertTrue(activity.browserControllerForTesting().externalLinkPreviewState?.isFullscreen == true)
+                }
+                assertTrue(UiDevice.getInstance(instrumentation).pressBack())
+                await("Back returns to inline Candy controls") {
+                    val sample = server.samples.last()
+                    !sample.getBoolean("fullscreen") && sample.getBoolean("controls")
+                }
+                scenario.onActivity { activity ->
+                    val controller = activity.browserControllerForTesting()
+                    assertFalse(requireNotNull(controller.externalLinkPreviewState).isFullscreen)
+                    assertSame(host, controller.externalLinkPreviewEngineViewForTesting())
+                    assertEquals(tabCount, controller.tabs.size)
+                }
             }
         }
     }
@@ -446,6 +490,16 @@ class GeckoAutomaticInlinePlayerE2eInstrumentedTest {
                 }
             }
         }
+    }
+
+    private fun swipeToFullscreen(scenario: ActivityScenario<MainActivity>, host: View, server: FixtureServer) {
+        val sample = server.samples.last()
+        val start = fixturePoint(scenario, host, sample, "video", 0.18, 0.52)
+        val end = fixturePoint(scenario, host, sample, "video", 0.18, 0.05)
+        val device = UiDevice.getInstance(instrumentation)
+        assertTrue(device.swipe(start[0], start[1], end[0], end[1], 20))
+        await("Candy fullscreen") { server.samples.last().getBoolean("fullscreen") }
+        device.wait(Until.findObject(By.text("Got it")), 2_000)?.click()
     }
 
     private fun fixturePoint(
@@ -514,7 +568,7 @@ class GeckoAutomaticInlinePlayerE2eInstrumentedTest {
     }
 
     private class FixtureServer(
-        disabledMode: Boolean = false,
+        nativeControls: Boolean = false,
         seekJourney: Boolean = false,
         seekStartSeconds: Int = 6,
         private val video: ByteArray = VIDEO,
@@ -542,9 +596,14 @@ class GeckoAutomaticInlinePlayerE2eInstrumentedTest {
             "let opened=false;",
             "let opened=false;const controlIds=new WeakMap();let nextControlId=0;const controlId=()=>{const c=document.querySelector('[data-candy-inline-video-controls]');if(!c)return 0;if(!controlIds.has(c))controlIds.set(c,++nextControlId);return controlIds.get(c)};",
         ).replace("phase,at:Date.now(),", "phase,at:Date.now(),duration:v.duration,seekable:Array.from({length:v.seekable.length},(_,i)=>[v.seekable.start(i),v.seekable.end(i)]),controlsIdentity:controlId(),")
-        private val servedHtml = (if (disabledMode) {
+        private val servedHtml = (if (nativeControls) {
             identityHtml.replace("<video playsinline muted>", "<video playsinline muted controls loop>")
-                .replace("controls:!!document.querySelector", "nativeControls:v.controls,launcher:!!document.querySelector('[data-candy-inline-video-action]'),controls:!!document.querySelector")
+                .replace(
+                    "controls:!!document.querySelector",
+                    "nativeControls:v.controls," +
+                        "action:Array.from(document.querySelectorAll('[data-candy-inline-video-action]'),r)[0]," +
+                        "controls:!!document.querySelector",
+                )
                 .replace("b.onclick=()=>{send('site-click');v.play()", "b.onclick=()=>{if(!v.paused){v.requestFullscreen().then(()=>send('site-fullscreen'));return}send('site-click');v.play()")
                 .replace("v.addEventListener('error'", "const status=document.createElement('p');status.style='color:white;font:18px sans-serif;padding:16px';document.body.append(status);setInterval(()=>{status.textContent='Website player: '+v.currentTime.toFixed(1)+'s';send('playback-tick')},200);v.addEventListener('error'")
         } else {

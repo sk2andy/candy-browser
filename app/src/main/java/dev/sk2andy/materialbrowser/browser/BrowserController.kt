@@ -4713,6 +4713,10 @@ class BrowserController(
             ?.takeIf { it.sessionId == sessionId }
             ?: return false
         runtime.geckoBinding.let { binding ->
+            if (externalLinkPreviewState?.isFullscreen == true) {
+                binding.session.exitFullscreen()
+                return true
+            }
             if (externalLinkPreviewState?.canGoBack != true) return false
             clearExternalNavigationAuthorization(runtime.policyTab.id)
             runtime.downloadGrant = null
@@ -5073,6 +5077,28 @@ class BrowserController(
             ) ?: return@setDownloadResponseListener response.close()
             onExternalPreviewDownloadResponse(runtime, response)
         }
+        session.setFullscreenStateListener { fullscreen ->
+            mainHandler.post {
+                currentExternalLinkPreviewGeckoRuntime(state.sessionId, state.generation, session)
+                    ?: return@post
+                externalLinkPreviewState = externalLinkPreviewState?.copy(isFullscreen = fullscreen)
+            }
+        }
+        session.setInlineVideoOpenRequestListener { request ->
+            mainHandler.post {
+                val runtime = currentExternalLinkPreviewGeckoRuntime(
+                    sessionId = state.sessionId,
+                    generation = state.generation,
+                    session = session,
+                ) ?: return@post
+                if (request.navigationGeneration != runtime.safeAreaNavigationGeneration) return@post
+                session.setInlineVideoPresentation(
+                    identity = request.identity.takeIf { request.expected },
+                    expected = request.expected,
+                    onResult = {},
+                )
+            }
+        }
         session.setVideoAutoplayBlocked(isVideoAutoplayBlocked)
         session.setHttpPasswordManagerSelectionEnabled(isHttpPasswordAutofillEnabled)
         session.setAudioMuted(isTabAudioMuted(policyTab, state.currentUrl))
@@ -5089,7 +5115,7 @@ class BrowserController(
             ),
         )
         externalLinkPreviewRuntime = runtime
-        externalLinkPreviewState = state.copy(isContentReady = true)
+        externalLinkPreviewState = state.copy(isContentReady = true, isFullscreen = false)
         view.doOnAttach { startExternalLinkPreviewIfReady(runtime) }
     }
 
@@ -5231,6 +5257,7 @@ class BrowserController(
                 currentUrl = safeUrl ?: state.currentUrl,
                 progress = 0,
                 isLoading = true,
+                isFullscreen = false,
                 canGoBack = event.canGoBack,
                 error = null,
                 failureKind = null,
@@ -5263,6 +5290,7 @@ class BrowserController(
                 progress = 100,
                 isLoading = false,
                 isContentReady = false,
+                isFullscreen = false,
                 canGoBack = false,
             )
         }

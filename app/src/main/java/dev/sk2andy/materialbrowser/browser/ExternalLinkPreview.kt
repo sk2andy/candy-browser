@@ -13,6 +13,7 @@ data class ExternalLinkPreviewState(
     val progress: Int = 0,
     val isLoading: Boolean = true,
     val canGoBack: Boolean = false,
+    val isFullscreen: Boolean = false,
     val error: String? = null,
     val failureKind: BrowserEngineFailureKind? = null,
 )
