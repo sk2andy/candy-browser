@@ -1328,6 +1328,16 @@ button.external-menu-action:focus-visible {
   ["pointerdown", "pointerup", "click"].forEach((eventName) => {
     controls.addEventListener(eventName, (event) => event.stopPropagation());
   });
+  // The closed shadow root retargets these taps to our host; it does not stop
+  // a page's delegated player handlers from acting on the same seek.
+  const isolatePlayerTap = (event) => {
+    if (event.isTrusted && ownsPresentation()) event.stopPropagation();
+  };
+  for (const type of [
+    "pointerdown", "pointerup", "touchstart", "touchend", "mousedown", "mouseup", "click", "dblclick",
+  ]) {
+    fullscreenGesture.addEventListener(type, isolatePlayerTap, { passive: true });
+  }
   const finishFullscreenGesture = (stopHaptic = true) => {
     const gesture = activeFullscreenGesture;
     activeFullscreenGesture = null;

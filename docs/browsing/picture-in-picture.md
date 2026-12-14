@@ -222,7 +222,10 @@ replacing the video or pausing playback. Native pointer timestamps measure the i
 touch suspends the pending single-tap timer until its release is validated. Seeking clamps to the current seekable interval and finite media
 duration; unseekable media or media without a finite duration ignores double-tap seeking. A badge shows the
 actual clamped amount and announces it with localized live-status semantics. Double taps preserve
-playback and control visibility. Pending taps and feedback timers belong to the exact overlay/video
+playback and control visibility. The active free surface stops trusted tap events (pointer, touch,
+compatibility mouse, click and double-click) from bubbling to a second, website-owned player handler.
+This does not cancel native defaults, block capture-phase listeners, or intercept context menus.
+Embedded players retain vertical panning. Pending taps and feedback timers belong to the exact overlay/video
 and are cancelled when its presentation closes, changes or enters PiP. Transport actions and drags
 cancel pending single taps; controls, seek, mouse, pen, empty-pointer, long-press, drag/swipe, cancelled and
 untrusted gestures never toggle them. Visibility is presentation-local and survives PiP entry,

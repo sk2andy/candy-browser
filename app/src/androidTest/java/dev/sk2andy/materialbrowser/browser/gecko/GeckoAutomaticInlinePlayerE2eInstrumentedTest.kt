@@ -305,33 +305,58 @@ class GeckoAutomaticInlinePlayerE2eInstrumentedTest {
                     SystemClock.sleep(60)
                     tapPoint(point)
                 }
-                fun awaitTime(expected: Double) = await("video time $expected; ${server.samples.takeLast(3)}") {
+                fun awaitTime(expected: Double) = await("video time $expected", { server.samples.last().toString() }) {
                     server.samples.last().getDouble("currentTime").let { kotlin.math.abs(it - expected) < 0.3 }
+                }
+                var initialLongPressNonce = 0
+                scenario.onActivity { activity ->
+                    initialLongPressNonce = activity.browserControllerForTesting().contentActions.longPressActionHapticNonce
+                }
+                fun assertNoContentMenu() {
+                    val sample = server.samples.last()
+                    assertEquals("Website gesture handler saw Candy input", "", sample.getString("leaked"))
+                    assertEquals("Double tap unexpectedly reloaded the page", 1, server.requests.count { it == "/" })
+                    scenario.onActivity { activity ->
+                        val actions = activity.browserControllerForTesting().contentActions
+                        assertFalse("Double tap to seek opened the browser context menu", actions.isVisible)
+                        assertEquals(
+                            "Double tap to seek was dispatched as a browser long press",
+                            initialLongPressNonce,
+                            actions.longPressActionHapticNonce,
+                        )
+                    }
                 }
                 doubleTap(0.18)
                 awaitTime(0.0)
                 pauseForEvidence()
                 SystemClock.sleep(1_100)
+                assertNoContentMenu()
                 doubleTap(0.82)
                 awaitTime(10.0)
                 pauseForEvidence()
                 SystemClock.sleep(1_100)
+                assertNoContentMenu()
+                tapPoint(fixturePoint(scenario, host, server.samples.last(), "header", 0.5, 0.75))
+                await("website click outside Candy Player") { server.samples.last().getInt("headerClicks") == 1 }
                 swipeToFullscreen(scenario, host, server)
                 SystemClock.sleep(700)
                 doubleTap(0.18)
                 awaitTime(0.0)
                 pauseForEvidence()
                 SystemClock.sleep(1_100)
+                assertNoContentMenu()
                 doubleTap(0.82)
                 awaitTime(10.0)
                 pauseForEvidence()
                 SystemClock.sleep(1_100)
+                assertNoContentMenu()
                 assertTrue("Double tap unexpectedly resumed playback", server.samples.last().getBoolean("paused"))
                 assertTrue("Candy controls disappeared", server.samples.last().getBoolean("controls"))
                 doubleTap(0.82)
                 awaitTime(12.0)
                 pauseForEvidence()
                 SystemClock.sleep(1_100)
+                assertNoContentMenu()
                 assertTrue("Seeking to the end unexpectedly resumed playback", server.samples.last().getBoolean("paused"))
             }
         }
@@ -592,7 +617,29 @@ class GeckoAutomaticInlinePlayerE2eInstrumentedTest {
                 "if(c&&!opened){opened=true;send('automatic-open');setTimeout(()=>{v.pause();v.currentTime=$seekStartSeconds;send('seek-ready');setInterval(()=>send('seek-sample'),100)},1000)}",
             )
         }
-        private val identityHtml = if (seekStartSeconds == 6) html else html.replace(
+        private val gestureHtml = if (!seekJourney || seekStartSeconds != 6) html else html.replace(
+            "let opened=false;",
+            """
+                let headerClicks = 0, leaked = "";
+                const touches = [];
+                for (const type of ["pointerdown", "pointerup", "pointercancel"]) {
+                    document.addEventListener(type, event => {
+                        touches.push([type, event.timeStamp, event.clientX, event.clientY,
+                            event.target.matches("[data-candy-inline-video-controls]")]);
+                    }, true);
+                }
+                document.addEventListener("click", event => { if (event.target === h) headerClicks++; });
+                for (const type of [
+                    "pointerdown", "pointerup", "touchstart", "touchend", "mousedown", "mouseup", "click", "dblclick", "contextmenu",
+                ]) {
+                    document.addEventListener(type, event => {
+                        if (event.target.matches("[data-candy-inline-video-controls]")) leaked += type + " ";
+                    });
+                }
+                let opened=false;
+            """.trimIndent(),
+        ).replace("phase,at:Date.now(),", "phase,at:Date.now(),headerClicks,leaked,touches,")
+        private val identityHtml = if (seekStartSeconds == 6) gestureHtml else html.replace(
             "let opened=false;",
             "let opened=false;const controlIds=new WeakMap();let nextControlId=0;const controlId=()=>{const c=document.querySelector('[data-candy-inline-video-controls]');if(!c)return 0;if(!controlIds.has(c))controlIds.set(c,++nextControlId);return controlIds.get(c)};",
         ).replace("phase,at:Date.now(),", "phase,at:Date.now(),duration:v.duration,seekable:Array.from({length:v.seekable.length},(_,i)=>[v.seekable.start(i),v.seekable.end(i)]),controlsIdentity:controlId(),")

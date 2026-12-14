@@ -2472,6 +2472,49 @@ for (const fullscreen of [false, true]) {
   });
 }
 
+test("Candy seeks isolate touch and compatibility taps but retain genuine context menus", () => {
+  const h = inlineControlsHarness();
+  const surface = h.element("fullscreen-gesture");
+  const bubbled = [];
+  const tapEvents = ["pointerdown", "touchstart", "pointerup", "touchend", "mousedown", "mouseup", "click"];
+  for (const type of [...tapEvents, "dblclick", "contextmenu"]) {
+    h.document.documentElement.addEventListener(type, () => bubbled.push(type));
+  }
+  for (let count = 1; count <= 2; count++) {
+    for (const type of tapEvents) {
+      const event = h.dispatch(surface, type, { clientX: 330, detail: count });
+      assert.equal(event.defaultPrevented, false, type);
+    }
+    h.advance(60);
+  }
+  h.dispatch(surface, "dblclick", { clientX: 330, detail: 2 });
+  assert.equal(h.video.currentTime, 30);
+  assert.deepEqual(bubbled, []);
+  const button = h.document.createElement("button");
+  h.document.documentElement.append(button);
+  h.dispatch(button, "click");
+  assert.deepEqual(bubbled, ["click"]);
+  bubbled.length = 0;
+  h.dispatch(surface, "contextmenu");
+  h.dispatch(surface, "click", { isTrusted: false });
+  h.state.presentedVideo = h.newVideo();
+  h.dispatch(surface, "pointerdown");
+  assert.deepEqual(bubbled, ["contextmenu", "click", "pointerdown"]);
+});
+
+test("embedded Candy gestures leave native vertical panning available", () => {
+  const h = inlineControlsHarness();
+  h.context.removeCandyInlineVideoControlsOverlay();
+  h.state.embeddedInlineVideo = { isCurrent: () => true };
+  h.context.createCandyInlineVideoControlsOverlay(h.video);
+  const surface = h.element("fullscreen-gesture");
+  assert.equal(surface.style.touchAction, "pan-y");
+  for (const type of ["pointerdown", "touchstart", "pointermove", "touchmove", "pointercancel", "touchend"]) {
+    assert.equal(h.dispatch(surface, type, { clientY: type.endsWith("move") ? 50 : 180 }).defaultPrevented, false);
+  }
+  assert.deepEqual(h.requests, []);
+});
+
 test("actual overlay AT and keyboard activation toggles visibility with localized labels", () => {
   const h = inlineControlsHarness();
   h.policy("button_inline_and_fullscreen", {
