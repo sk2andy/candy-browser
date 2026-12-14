@@ -525,6 +525,9 @@
     <string name="settings_external_app_links_summary">Upravlja, ali Candy takoj odpre podprte povezave v drugih aplikacijah ali najprej vpraša.</string>
     <string name="settings_external_app_links_automatic">Samodejno</string>
     <string name="settings_external_app_links_ask_every_time">Vedno vprašaj.</string>
+    <string name="settings_external_app_links_never">Nikoli</string>
+    <string name="settings_external_app_links_never_summary">Spletne povezave ostanejo v Candyju. Še vedno lahko ročno izberete »Odpri v aplikaciji«.</string>
+    <string name="toast_external_app_link_blocked">Povezava ni bila odprta: odpiranje povezav v aplikacijah je nastavljeno na »Nikoli«.</string>
     <string name="external_app_prompt_title">Odprta v drugi aplikaciji?</string>
     <string name="external_app_prompt_message">Ta povezava želi odpreti %1$s v drugi aplikaciji.</string>
     <string name="external_app_prompt_confirm">Odpri</string>

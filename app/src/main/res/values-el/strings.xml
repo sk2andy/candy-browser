@@ -511,6 +511,9 @@
     <string name="settings_external_app_links_summary">Ελέγχει αν Candy ανοίγει τους υποστηριζόμενους συνδέσμους σε άλλες εφαρμογές αμέσως ή αν ρωτήσει πρώτα.</string>
     <string name="settings_external_app_links_automatic">Αυτόματα</string>
     <string name="settings_external_app_links_ask_every_time">Πάντα να ρωτάς.</string>
+    <string name="settings_external_app_links_never">Ποτέ</string>
+    <string name="settings_external_app_links_never_summary">Οι σύνδεσμοι ιστού παραμένουν στο Candy. Μπορείτε ακόμα να επιλέξετε χειροκίνητα «Άνοιγμα σε εφαρμογή».</string>
+    <string name="toast_external_app_link_blocked">Ο σύνδεσμος δεν άνοιξε: το άνοιγμα σε εφαρμογές έχει οριστεί σε «Ποτέ».</string>
     <string name="external_app_prompt_title">Ανοίγεις σε άλλη εφαρμογή;</string>
     <string name="external_app_prompt_message">Αυτός ο σύνδεσμος θέλει να ανοίξει %1$s σε μια άλλη εφαρμογή.</string>
     <string name="external_app_prompt_confirm">Άνοιγμα</string>

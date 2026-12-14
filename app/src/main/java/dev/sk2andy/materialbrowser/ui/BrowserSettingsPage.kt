@@ -373,6 +373,8 @@ internal fun ExternalAppLinkHandling.displayName(): String = when (this) {
         stringResource(R.string.settings_external_app_links_automatic)
     ExternalAppLinkHandling.AskEveryTime ->
         stringResource(R.string.settings_external_app_links_ask_every_time)
+    ExternalAppLinkHandling.Never ->
+        stringResource(R.string.settings_external_app_links_never)
 }
 
 @Composable

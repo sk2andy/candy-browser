@@ -260,7 +260,11 @@
   of the app chooser; unavailable app links continue in Candy. A same-registrable-site
   redirector such as a search result's intermediate URL also stays in that session; its bounded
   user-navigation grant remains available to the cross-site server redirect that follows.
-- Persist the browser-wide external-app handling mode as `Automatic` by default or `Always ask`.
+- Persist the browser-wide external-app handling mode: `Automatic` (default), `Always ask`, or
+  `Never`. Never keeps HTTP(S) links inside Candy without looking for another app, including
+  Play Store web links, redirects, new tabs and preview navigation. Eligible intent URLs use a
+  validated HTTP(S) fallback or web target; app-only URLs are not handed off. The explicit
+  **Open in app** action remains available. Android links not passed to Candy are outside this policy.
   In ask mode, resolve HTTP(S) app-link availability without launching, show one current-source-bound
   confirmation, and never launch before confirmation. Cancellation leaves the source in place;
   links without a direct app handler continue in Candy without a misleading prompt.

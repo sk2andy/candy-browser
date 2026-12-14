@@ -3610,6 +3610,57 @@ class BrowserControllerGeckoViewBindingInstrumentedTest {
     }
 
     @Test
+    fun neverModeKeepsTypedAppLinksAndIntentFallbackInCandy() {
+        var lookupCount = 0
+        val fixture = composeRule.runOnIdle { createAddressAppFixture(onLookup = { lookupCount++ }) }
+        composeRule.runOnIdle {
+            fixture.browser.updateExternalAppLinkHandling(ExternalAppLinkHandling.Never)
+            fixture.browser.submitAddressFromAddressBar("https://play.google.com/store/apps/details?id=com.github.android")
+            assertEquals(
+                "https://play.google.com/store/apps/details?id=com.github.android",
+                fixture.browser.selectedTab.url,
+            )
+            fixture.browser.submitAddressFromAddressBar(
+                "intent://item#Intent;scheme=example;package=com.github.android;" +
+                    "S.browser_fallback_url=https%3A%2F%2Fgithub.com%2Ffallback;end",
+            )
+            assertEquals("https://github.com/fallback", fixture.browser.selectedTab.url)
+            fixture.browser.submitAddressFromAddressBar("tel:+1234")
+            assertEquals("https://github.com/fallback", fixture.browser.selectedTab.url)
+            assertEquals(ExternalAppLinkHandling.Never, BrowserSessionStore(composeRule.activity).loadExternalAppLinkHandling())
+            assertNull(fixture.browser.externalAppPrompt)
+            assertTrue(fixture.context.launchedIntents.isEmpty())
+            assertEquals(0, lookupCount)
+        }
+    }
+
+    @Test
+    fun neverModeKeepsAppLinkClicksAndPopupsInGecko() {
+        var lookupCount = 0
+        val fixture = composeRule.runOnIdle { createAddressAppFixture(onLookup = { lookupCount++ }) }
+        composeRule.runOnIdle {
+            fixture.browser.updateExternalAppLinkHandling(ExternalAppLinkHandling.Never)
+            for (target in listOf(BrowserEngineNavigationTarget.Current, BrowserEngineNavigationTarget.New)) {
+                assertEquals(
+                    GeckoNavigationRequestDecision.Allow,
+                    fixture.browser.dispatchSelectedGeckoNavigationRequestForTesting(
+                        GeckoMainFrameNavigationRequest(
+                            url = "https://github.com/sk2andy",
+                            isRedirect = false,
+                            hasUserGesture = true,
+                            isDirectNavigation = false,
+                            target = target,
+                        ),
+                    ),
+                )
+            }
+            assertNull(fixture.browser.externalAppPrompt)
+            assertTrue(fixture.context.launchedIntents.isEmpty())
+            assertEquals(0, lookupCount)
+        }
+    }
+
+    @Test
     fun addressBarSearchDoesNotLookUpOrLaunchAppsForSearchUrl() {
         var lookupCount = 0
         val fixture = composeRule.runOnIdle {
@@ -4002,7 +4053,7 @@ class BrowserControllerGeckoViewBindingInstrumentedTest {
     }
 
     @Test
-    fun confirmedSitePreferenceCoversSubdomainsAndPathsInBothAppLinkModes() {
+    fun confirmedSitePreferenceCoversSubdomainsAndPathsInAllAppLinkModes() {
         var lookupCount = 0
         val fixture = composeRule.runOnIdle { createAddressAppFixture(onLookup = { lookupCount++ }) }
         val opened = launchAddressAppFeedback(fixture, "https://github.com/sk2andy/candy-browser")
@@ -4028,6 +4079,7 @@ class BrowserControllerGeckoViewBindingInstrumentedTest {
                     "https://github.com/sk2andy/candy-browser",
                     "https://gist.github.com/sk2andy/Automatic?view=all#content",
                     "https://gist.github.com/sk2andy/AskEveryTime?view=all#content",
+                    "https://gist.github.com/sk2andy/Never?view=all#content",
                 ),
                 requireNotNull(fixture.session).commands
                     .filter { it.type == BrowserEngineCommandType.Load }.map { it.address },

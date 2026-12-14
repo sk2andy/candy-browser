@@ -494,6 +494,9 @@
     <string name="settings_external_app_links_summary">Controla si Candy abre inmediatamente los enlaces compatibles en otras aplicaciones o pregunta antes.</string>
     <string name="settings_external_app_links_automatic">Automáticamente</string>
     <string name="settings_external_app_links_ask_every_time">Preguntar siempre</string>
+    <string name="settings_external_app_links_never">Nunca</string>
+    <string name="settings_external_app_links_never_summary">Los enlaces web se quedan en Candy. Puedes seguir eligiendo «Abrir en la aplicación» manualmente.</string>
+    <string name="toast_external_app_link_blocked">No se abrió el enlace porque la apertura en aplicaciones está configurada como «Nunca».</string>
     <string name="external_app_prompt_title">¿Abrir en otra aplicación?</string>
     <string name="external_app_prompt_message">Este enlace quiere abrir %1$s en otra aplicación.</string>
     <string name="external_app_prompt_confirm">Abrir</string>

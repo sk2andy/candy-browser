@@ -76,6 +76,13 @@ class ExternalAppLauncher(
         return BrowserUriPolicy.normalizeHttpUrl(parsed.dataString)
     }
 
+    internal fun browserOnlyIntentTarget(uri: Uri): String? {
+        if (!uri.scheme.equals("intent", ignoreCase = true)) return null
+        val parsed = parseIntentUri(uri) ?: return null
+        return BrowserUriPolicy.normalizeHttpUrl(parsed.getStringExtra("browser_fallback_url"))
+            ?: BrowserUriPolicy.normalizeHttpUrl(parsed.dataString)
+    }
+
     fun openWebUrlExternally(url: String): ExternalLaunchResult {
         val normalized = BrowserUriPolicy.normalizeHttpUrl(url)
             ?: return ExternalLaunchResult.Unsupported

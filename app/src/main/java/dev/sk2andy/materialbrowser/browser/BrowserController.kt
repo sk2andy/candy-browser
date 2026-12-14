@@ -5727,6 +5727,12 @@ class BrowserController(
         val externalUri = BrowserUriPolicy.normalizeExternalUri(input)?.let(Uri::parse)
         var externalSource: ExternalAppHandoffSource? = null
         val externalResult = externalUri?.let { uri ->
+            if (externalAppLinkHandling == ExternalAppLinkHandling.Never) {
+                val webTarget = externalApps.browserOnlyIntentTarget(uri)
+                if (webTarget != null) return@let ExternalLaunchResult.OpenInBrowser(webTarget)
+                Toast.makeText(activity, R.string.toast_external_app_link_blocked, Toast.LENGTH_SHORT).show()
+                return
+            }
             val tab = selectedTab
             val source = (browserEngineSessions[tab.id]
                 ?: externalApps.webTargetUrl(uri)?.let { browserEngineSessionFor(tab.id) })?.let { session ->
@@ -8332,10 +8338,14 @@ class BrowserController(
         grant: ExternalNavigationGrant?,
         isRedirect: Boolean,
     ): ExternalAppNavigationHandling {
-        if (shouldKeepExternalAppInCandy(webTargetUrl, source)) {
+        val never = externalAppLinkHandling == ExternalAppLinkHandling.Never
+        if (never || shouldKeepExternalAppInCandy(webTargetUrl, source)) {
             if (safeHttpUrl != null) return ExternalAppNavigationHandling.Unavailable
-            val safeTarget = BrowserUriPolicy.normalizeHttpUrl(webTargetUrl)
-                ?: return ExternalAppNavigationHandling.Unavailable
+            val safeTarget = if (never) {
+                externalApps.browserOnlyIntentTarget(Uri.parse(requestUrl))
+            } else {
+                BrowserUriPolicy.normalizeHttpUrl(webTargetUrl)
+            } ?: return ExternalAppNavigationHandling.Unavailable
             val documentGeneration = browserEngineDocumentGenerations.getOrDefault(source.policyTabId(), 0L)
             val requestGeneration = when (source) {
                 is ExternalAppHandoffSource.Tab ->

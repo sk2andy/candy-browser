@@ -511,6 +511,9 @@
     <string name="settings_external_app_links_summary">Контролира дали Candy веднаш ги отвора поддржуваните линкови во другите апликации или прво бара.</string>
     <string name="settings_external_app_links_automatic">Автоматски</string>
     <string name="settings_external_app_links_ask_every_time">Секогаш прашувај.</string>
+    <string name="settings_external_app_links_never">Никогаш</string>
+    <string name="settings_external_app_links_never_summary">Веб-врските остануваат во Candy. Сè уште можете рачно да изберете „Отвори во апликација“.</string>
+    <string name="toast_external_app_link_blocked">Врската не е отворена: отворањето во апликации е поставено на „Никогаш“.</string>
     <string name="external_app_prompt_title">Отворена во друга апликација?</string>
     <string name="external_app_prompt_message">Оваа врска сака да се отвори %1$s во друга апликација.</string>
     <string name="external_app_prompt_confirm">Отвори</string>

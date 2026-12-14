@@ -511,6 +511,9 @@
     <string name="settings_external_app_links_summary">Kontrolléiert ob Candy ënnerstëtzt Links an anere Apps direkt opmécht oder als éischt freet.</string>
     <string name="settings_external_app_links_automatic">Automatesch</string>
     <string name="settings_external_app_links_ask_every_time">Frot ëmmer</string>
+    <string name="settings_external_app_links_never">Ni</string>
+    <string name="settings_external_app_links_never_summary">Weblinke bleiwen a Candy. Dir kënnt ëmmer nach manuell „An der App opmaachen“ wielen.</string>
+    <string name="toast_external_app_link_blocked">De Link gouf net opgemaach: Linken an Apps opmaache steet op „Ni“.</string>
     <string name="external_app_prompt_title">Opgemaach an enger anerer App?</string>
     <string name="external_app_prompt_message">Dëse Link wëll %1$s an enger anerer App opmaachen.</string>
     <string name="external_app_prompt_confirm">Opgemaach</string>

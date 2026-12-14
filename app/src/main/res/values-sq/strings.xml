@@ -511,6 +511,9 @@
     <string name="settings_external_app_links_summary">Kontrollon nëse Candy hap lidhjet e mbështetura në aplikacione të tjera menjëherë ose pyet më parë.</string>
     <string name="settings_external_app_links_automatic">Automatikisht</string>
     <string name="settings_external_app_links_ask_every_time">Gjithmonë pyes.</string>
+    <string name="settings_external_app_links_never">Asnjëherë</string>
+    <string name="settings_external_app_links_never_summary">Lidhjet e uebit qëndrojnë në Candy. Mund të zgjidhni ende manualisht «Hap në aplikacion».</string>
+    <string name="toast_external_app_link_blocked">Lidhja nuk u hap: hapja e lidhjeve në aplikacione është caktuar te «Asnjëherë».</string>
     <string name="external_app_prompt_title">I hapur në një aplikacion tjetër?</string>
     <string name="external_app_prompt_message">Ky lidhje dëshiron të hapet %1$s në një aplikacion tjetër.</string>
     <string name="external_app_prompt_confirm">Hap</string>

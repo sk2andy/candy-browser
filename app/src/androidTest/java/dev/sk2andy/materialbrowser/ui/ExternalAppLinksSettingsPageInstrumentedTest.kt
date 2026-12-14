@@ -47,6 +47,9 @@ class ExternalAppLinksSettingsPageInstrumentedTest {
         composeRule.onNodeWithText(context.getString(R.string.settings_external_app_links_ask_every_time))
             .performScrollTo().performClick().assertIsSelected()
         composeRule.runOnIdle { assertEquals(ExternalAppLinkHandling.AskEveryTime, handling) }
+        composeRule.onNodeWithText(context.getString(R.string.settings_external_app_links_never))
+            .performScrollTo().performClick().assertIsSelected()
+        composeRule.runOnIdle { assertEquals(ExternalAppLinkHandling.Never, handling) }
         composeRule.onNodeWithText("github.com").performScrollTo().assertIsDisplayed()
     }
 

@@ -527,6 +527,9 @@
     <string name="settings_external_app_links_summary">Определяет, открывает ли Candy поддерживаемые ссылки в других приложениях сразу или сначала спрашивает.</string>
     <string name="settings_external_app_links_automatic">Автоматически</string>
     <string name="settings_external_app_links_ask_every_time">Всегда спрашивать</string>
+    <string name="settings_external_app_links_never">Никогда</string>
+    <string name="settings_external_app_links_never_summary">Веб-ссылки остаются в Candy. Команду «Открыть в приложении» по-прежнему можно выбрать вручную.</string>
+    <string name="toast_external_app_link_blocked">Ссылка не открыта: для открытия ссылок в приложениях выбрано «Никогда».</string>
     <string name="external_app_prompt_title">Открыть в другом приложении?</string>
     <string name="external_app_prompt_message">Эта ссылка запрашивает открытие %1$s в другом приложении.</string>
     <string name="external_app_prompt_confirm">Открыть</string>

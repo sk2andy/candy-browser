@@ -503,6 +503,9 @@
     <string name="settings_external_app_links_summary">ควบคุมว่า Candy จะเปิดลิงค์ที่ได้รับการสนับสนุนในแอพอื่น ๆ ทันทีหรือถามก่อน</string>
     <string name="settings_external_app_links_automatic">อัตโนมัติ</string>
     <string name="settings_external_app_links_ask_every_time">ถามเสมอ</string>
+    <string name="settings_external_app_links_never">ไม่เปิดเลย</string>
+    <string name="settings_external_app_links_never_summary">ลิงก์เว็บจะเปิดอยู่ใน Candy แต่คุณยังเลือก “เปิดในแอป” เองได้</string>
+    <string name="toast_external_app_link_blocked">ไม่ได้เปิดลิงก์ เนื่องจากตั้งค่าให้ไม่เปิดลิงก์ในแอป</string>
     <string name="external_app_prompt_title">เปิดในแอพอื่นเหรอ?</string>
     <string name="external_app_prompt_message">ลิงค์นี้ต้องการเปิด %1$s ในแอพอื่น</string>
     <string name="external_app_prompt_confirm">เปิด</string>

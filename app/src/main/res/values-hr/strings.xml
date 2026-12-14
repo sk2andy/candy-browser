@@ -518,6 +518,9 @@
     <string name="settings_external_app_links_summary">Kontrolira da li Candy odmah otvara podržane poveznice u drugim aplikacijama ili prvo pita.</string>
     <string name="settings_external_app_links_automatic">Automatski</string>
     <string name="settings_external_app_links_ask_every_time">Uvijek pitaj.</string>
+    <string name="settings_external_app_links_never">Nikad</string>
+    <string name="settings_external_app_links_never_summary">Web-veze ostaju u Candyju. I dalje možete ručno odabrati „Otvori u aplikaciji“.</string>
+    <string name="toast_external_app_link_blocked">Veza nije otvorena: otvaranje u aplikacijama postavljeno je na „Nikad“.</string>
     <string name="external_app_prompt_title">Otvoreno u drugoj aplikaciji?</string>
     <string name="external_app_prompt_message">Ova veza želi otvoriti %1$s u drugoj aplikaciji.</string>
     <string name="external_app_prompt_confirm">Otvori</string>

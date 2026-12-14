@@ -59,7 +59,13 @@ internal fun ExternalAppLinksSettingsPage(
                 modifier = Modifier.testTag(ExternalAppLinksSettingsTestTags.Handling),
             )
             Text(
-                text = stringResource(R.string.settings_external_app_links_summary),
+                text = stringResource(
+                    if (externalAppLinkHandling == ExternalAppLinkHandling.Never) {
+                        R.string.settings_external_app_links_never_summary
+                    } else {
+                        R.string.settings_external_app_links_summary
+                    },
+                ),
                 modifier = Modifier.padding(start = 18.dp, top = 8.dp, end = 18.dp, bottom = 14.dp),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,

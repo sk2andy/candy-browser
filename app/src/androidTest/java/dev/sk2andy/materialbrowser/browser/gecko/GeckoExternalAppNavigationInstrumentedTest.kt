@@ -128,6 +128,18 @@ class GeckoExternalAppNavigationInstrumentedTest {
     }
 
     @Test
+    fun neverModeCrossSiteLinkNavigatesInCandy() {
+        composeRule.runOnIdle { controller.updateExternalAppLinkHandling(ExternalAppLinkHandling.Never) }
+        verifyCrossSiteNavigation(delayLookup = false, openNewWindow = false)
+    }
+
+    @Test
+    fun neverModeCrossSiteNewWindowNavigatesInCandy() {
+        composeRule.runOnIdle { controller.updateExternalAppLinkHandling(ExternalAppLinkHandling.Never) }
+        verifyCrossSiteNavigation(delayLookup = false, openNewWindow = true)
+    }
+
+    @Test
     fun automaticCrossSiteLinkWithoutAppNavigatesAfterTap() {
         verifyCrossSiteNavigation(delayLookup = false, openNewWindow = false)
     }

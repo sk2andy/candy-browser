@@ -589,6 +589,9 @@
     <string name="settings_external_app_links_summary">Controls whether Candy opens supported links in other apps immediately or asks first.</string>
     <string name="settings_external_app_links_automatic">Automatically</string>
     <string name="settings_external_app_links_ask_every_time">Always ask</string>
+    <string name="settings_external_app_links_never">Never</string>
+    <string name="settings_external_app_links_never_summary">Keep web links in Candy. You can still choose Open in app manually.</string>
+    <string name="toast_external_app_link_blocked">Link not opened because app links are set to Never.</string>
     <string name="external_app_prompt_title">Open in another app?</string>
     <string name="external_app_prompt_message">This link wants to open %1$s in another app.</string>
     <string name="external_app_prompt_confirm">Open</string>

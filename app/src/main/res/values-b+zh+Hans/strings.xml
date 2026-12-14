@@ -503,6 +503,9 @@
     <string name="settings_external_app_links_summary">控制Candy是否立即在其他应用程序中打开支持链接或首先询问.</string>
     <string name="settings_external_app_links_automatic">自动进行</string>
     <string name="settings_external_app_links_ask_every_time">总是问</string>
+    <string name="settings_external_app_links_never">从不</string>
+    <string name="settings_external_app_links_never_summary">网页链接会留在 Candy 中。你仍然可以手动选择“在应用中打开”。</string>
+    <string name="toast_external_app_link_blocked">未打开链接：在应用中打开链接的设置为“从不”。</string>
     <string name="external_app_prompt_title">在另一个应用程序中开放?</string>
     <string name="external_app_prompt_message">这个链接想在另一个应用程序中打开 %1$s.</string>
     <string name="external_app_prompt_confirm">打开</string>

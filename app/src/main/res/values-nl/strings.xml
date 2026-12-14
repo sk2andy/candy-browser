@@ -511,6 +511,9 @@
     <string name="settings_external_app_links_summary">Bepaalt of Candy ondersteunde koppelingen direct in andere apps opent of eerst vraagt.</string>
     <string name="settings_external_app_links_automatic">Automatisch</string>
     <string name="settings_external_app_links_ask_every_time">Altijd vragen</string>
+    <string name="settings_external_app_links_never">Nooit</string>
+    <string name="settings_external_app_links_never_summary">Weblinks blijven in Candy. Je kunt nog steeds handmatig ‘Openen in app’ kiezen.</string>
+    <string name="toast_external_app_link_blocked">Link niet geopend: links openen in apps staat op ‘Nooit’.</string>
     <string name="external_app_prompt_title">Openen in een andere app?</string>
     <string name="external_app_prompt_message">Deze link wil %1$s openen in een andere app.</string>
     <string name="external_app_prompt_confirm">Openen</string>

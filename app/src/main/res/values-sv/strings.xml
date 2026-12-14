@@ -511,6 +511,9 @@
     <string name="settings_external_app_links_summary">Kontrollerar om Candy öppnar stödda länkar i andra appar omedelbart eller frågar först.</string>
     <string name="settings_external_app_links_automatic">Automatiskt</string>
     <string name="settings_external_app_links_ask_every_time">Fråga alltid</string>
+    <string name="settings_external_app_links_never">Aldrig</string>
+    <string name="settings_external_app_links_never_summary">Webblänkar stannar i Candy. Du kan fortfarande välja ”Öppna i app” manuellt.</string>
+    <string name="toast_external_app_link_blocked">Länken öppnades inte eftersom öppning i appar är inställt på ”Aldrig”.</string>
     <string name="external_app_prompt_title">Öppna i en annan app?</string>
     <string name="external_app_prompt_message">Denna länk vill öppna %1$s i en annan app.</string>
     <string name="external_app_prompt_confirm">Öppna</string>

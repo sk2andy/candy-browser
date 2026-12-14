@@ -524,6 +524,9 @@
     <string name="settings_external_app_links_summary">Určuje, zda Candy otevírá podporované odkazy v jiných aplikacích ihned, nebo se nejprve zeptá.</string>
     <string name="settings_external_app_links_automatic">Automaticky</string>
     <string name="settings_external_app_links_ask_every_time">Vždy se zeptat</string>
+    <string name="settings_external_app_links_never">Nikdy</string>
+    <string name="settings_external_app_links_never_summary">Webové odkazy zůstanou v Candy. Stále můžete ručně zvolit „Otevřít v aplikaci“.</string>
+    <string name="toast_external_app_link_blocked">Odkaz se neotevřel: otevírání odkazů v aplikacích je nastaveno na „Nikdy“.</string>
     <string name="external_app_prompt_title">Otevřít v jiné aplikaci?</string>
     <string name="external_app_prompt_message">Tento odkaz chce otevřít %1$s v jiné aplikaci.</string>
     <string name="external_app_prompt_confirm">Otevřít</string>

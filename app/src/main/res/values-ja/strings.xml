@@ -503,6 +503,9 @@
     <string name="settings_external_app_links_summary">Candy が他のアプリでサポートされているリンクをすぐに開けるか,まず尋ねるかを制御します.</string>
     <string name="settings_external_app_links_automatic">自動的に</string>
     <string name="settings_external_app_links_ask_every_time">いつも尋ねる</string>
+    <string name="settings_external_app_links_never">開かない</string>
+    <string name="settings_external_app_links_never_summary">ウェブリンクは Candy で開きます。手動で「アプリで開く」を選ぶことはできます。</string>
+    <string name="toast_external_app_link_blocked">アプリでリンクを開かない設定のため、リンクを開きませんでした。</string>
     <string name="external_app_prompt_title">別のアプリで開いてる?</string>
     <string name="external_app_prompt_message">このリンクは別のアプリで %1$s を開きたいと思います.</string>
     <string name="external_app_prompt_confirm">開く</string>

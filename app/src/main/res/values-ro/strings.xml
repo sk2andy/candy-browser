@@ -518,6 +518,9 @@
     <string name="settings_external_app_links_summary">Controlă dacă Candy deschide imediat legăturile susținute în alte aplicații sau întreabă mai întâi.</string>
     <string name="settings_external_app_links_automatic">Automatic</string>
     <string name="settings_external_app_links_ask_every_time">Întreabă mereu.</string>
+    <string name="settings_external_app_links_never">Niciodată</string>
+    <string name="settings_external_app_links_never_summary">Linkurile web rămân în Candy. Poți alege în continuare manual „Deschide în aplicație“.</string>
+    <string name="toast_external_app_link_blocked">Linkul nu a fost deschis: deschiderea linkurilor în aplicații este setată la „Niciodată“.</string>
     <string name="external_app_prompt_title">Deschisă într-o altă aplicaţie?</string>
     <string name="external_app_prompt_message">Acest link vrea să deschidă %1$s într-o altă aplicație.</string>
     <string name="external_app_prompt_confirm">Deschide</string>

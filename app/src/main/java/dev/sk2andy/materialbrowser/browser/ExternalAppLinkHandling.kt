@@ -3,6 +3,7 @@ package dev.sk2andy.materialbrowser.browser
 enum class ExternalAppLinkHandling(val stableId: String) {
     Automatic("automatic"),
     AskEveryTime("ask_every_time"),
+    Never("never"),
     ;
 
     companion object {

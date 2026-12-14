@@ -511,6 +511,9 @@
     <string name="settings_external_app_links_summary">Styrer om Candy åpner støttede lenker i andre programmer med en gang, eller spør først.</string>
     <string name="settings_external_app_links_automatic">Automatisk</string>
     <string name="settings_external_app_links_ask_every_time">Spør alltid</string>
+    <string name="settings_external_app_links_never">Aldri</string>
+    <string name="settings_external_app_links_never_summary">Nettlenker blir i Candy. Du kan fortsatt velge «Åpne i app» manuelt.</string>
+    <string name="toast_external_app_link_blocked">Lenken ble ikke åpnet fordi åpning i apper er satt til «Aldri».</string>
     <string name="external_app_prompt_title">Åpne i et annet program?</string>
     <string name="external_app_prompt_message">Denne lenka vil åpne %1$s i et annet program.</string>
     <string name="external_app_prompt_confirm">Åpne</string>

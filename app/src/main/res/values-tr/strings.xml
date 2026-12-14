@@ -511,6 +511,9 @@
     <string name="settings_external_app_links_summary">Candy\'un diğer uygulamalarda desteklenen bağlantıları hemen açıp açmadığını veya önce sorup sormadığını kontrol eder.</string>
     <string name="settings_external_app_links_automatic">Otomatik olarak</string>
     <string name="settings_external_app_links_ask_every_time">Her zaman sor.</string>
+    <string name="settings_external_app_links_never">Asla</string>
+    <string name="settings_external_app_links_never_summary">Web bağlantıları Candy’de kalır. İsterseniz elle “Uygulamada aç” seçeneğini kullanabilirsiniz.</string>
+    <string name="toast_external_app_link_blocked">Bağlantı açılmadı: uygulamalarda bağlantı açma ayarı “Asla” olarak seçili.</string>
     <string name="external_app_prompt_title">Başka bir uygulamada açık mı?</string>
     <string name="external_app_prompt_message">Bu bağlantı başka bir uygulamada %1$s açmak istiyor.</string>
     <string name="external_app_prompt_confirm">Açık .</string>

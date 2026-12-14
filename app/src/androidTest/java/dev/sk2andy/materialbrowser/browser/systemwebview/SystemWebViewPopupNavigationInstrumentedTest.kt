@@ -122,6 +122,11 @@ class SystemWebViewPopupNavigationInstrumentedTest {
     }
 
     @Test
+    fun crossSiteTargetBlankLoadsInCandyInNeverMode() {
+        verifyOrdinaryTargetBlank(ExternalAppLinkHandling.Never, crossSite = true)
+    }
+
+    @Test
     fun targetBlankWebLinkCreatesStackWithUngroupedOpenerWhenEnabled() {
         PopupFixtureServer().use { server ->
             openPage(server.url("/ordinary-anchor"), "Ordinary anchor")
@@ -137,10 +142,12 @@ class SystemWebViewPopupNavigationInstrumentedTest {
         }
     }
 
-    private fun verifyOrdinaryTargetBlank(mode: ExternalAppLinkHandling) {
+    private fun verifyOrdinaryTargetBlank(mode: ExternalAppLinkHandling, crossSite: Boolean = false) {
         composeRule.runOnIdle { controller.updateExternalAppLinkHandling(mode) }
         PopupFixtureServer().use { server ->
-            openPage(server.url("/ordinary-anchor"), "Ordinary anchor")
+            val openerUrl = server.url(if (crossSite) "/cross-site-anchor" else "/ordinary-anchor")
+            val sourceUrl = if (crossSite) openerUrl.replace("127.0.0.1", "localhost") else openerUrl
+            openPage(sourceUrl, "Ordinary anchor")
             val openerId = composeRule.runOnIdle { controller.selectedTabId }
             val popupId = openPopup(openerId, server.url("/ordinary-result"), "Ordinary destination")
             composeRule.runOnIdle {
@@ -628,6 +635,10 @@ class SystemWebViewPopupNavigationInstrumentedTest {
             "/ordinary-anchor" -> page(
                 "Ordinary anchor",
                 "<a style='position:fixed;inset:0' href='/ordinary-result' target='_blank'>Open link</a>",
+            )
+            "/cross-site-anchor" -> page(
+                "Ordinary anchor",
+                "<a style='position:fixed;inset:0' href='${url("/ordinary-result")}' target='_blank'>Open link</a>",
             )
             "/ordinary-result" -> page("Ordinary destination", "Destination")
             "/oauth-opener" -> oauthOpener(

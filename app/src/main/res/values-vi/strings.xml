@@ -503,6 +503,9 @@
     <string name="settings_external_app_links_summary">Kiểm soát xem Candy mở liên kết được hỗ trợ trong các ứng dụng khác ngay lập tức hay hỏi trước.</string>
     <string name="settings_external_app_links_automatic">Tự động</string>
     <string name="settings_external_app_links_ask_every_time">Luôn hỏi.</string>
+    <string name="settings_external_app_links_never">Không bao giờ</string>
+    <string name="settings_external_app_links_never_summary">Đường liên kết web vẫn mở trong Candy. Bạn vẫn có thể chọn “Mở trong ứng dụng” theo cách thủ công.</string>
+    <string name="toast_external_app_link_blocked">Liên kết không được mở vì chế độ mở liên kết trong ứng dụng đang đặt là “Không bao giờ”.</string>
     <string name="external_app_prompt_title">Mở trong một ứng dụng khác?</string>
     <string name="external_app_prompt_message">Liên kết này muốn mở %1$s trong một ứng dụng khác.</string>
     <string name="external_app_prompt_confirm">Mở</string>
