@@ -14950,6 +14950,8 @@ class BrowserController(
                 activity.getString(R.string.cd_expand_fullscreen_video),
             inlineMediaPlayerExitFullscreenLabel =
                 activity.getString(R.string.cd_minimize_fullscreen_video),
+            inlineMediaPlayerZoomInLabel = activity.getString(R.string.cd_zoom_in),
+            inlineMediaPlayerZoomOutLabel = activity.getString(R.string.cd_zoom_out),
             inlineMediaPlayerCloseLabel =
                 activity.getString(R.string.cd_close_fullscreen_video),
             inlineMediaPlayerShowControlsLabel =

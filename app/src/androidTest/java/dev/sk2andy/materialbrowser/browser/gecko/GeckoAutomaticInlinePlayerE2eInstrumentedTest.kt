@@ -1,6 +1,7 @@
 package dev.sk2andy.materialbrowser.browser.gecko
 
 import android.content.Context
+import android.media.AudioManager
 import android.os.SystemClock
 import android.view.InputDevice
 import android.view.MotionEvent
@@ -243,6 +244,27 @@ class GeckoAutomaticInlinePlayerE2eInstrumentedTest {
                 assertTrue(fullscreen.getBoolean("fullscreen"))
                 assertTrue(fullscreen.getBoolean("nativeControls"))
                 assertFalse(fullscreen.getBoolean("controls"))
+                if (!startAutomatic) {
+                    val device = UiDevice.getInstance(instrumentation)
+                    device.wait(Until.findObject(By.text("Got it")), 2_000)?.click()
+                    lateinit var host: View
+                    scenario.onActivity { activity ->
+                        host = requireNotNull(activity.browserControllerForTesting().selectedGeckoViewForTesting())
+                    }
+                    val brightness = windowBrightness(scenario)
+                    val audio = requireNotNull(context.getSystemService(AudioManager::class.java))
+                    val volume = audio.getStreamVolume(AudioManager.STREAM_MUSIC)
+                    try {
+                        swipeFullscreen(scenario, host, server, 0.18, down = true)
+                        swipeFullscreen(scenario, host, server, 0.82, down = true)
+                        assertEquals(brightness, windowBrightness(scenario), 0.01f)
+                        assertEquals(volume, audio.getStreamVolume(AudioManager.STREAM_MUSIC))
+                    } finally {
+                        if (audio.getStreamVolume(AudioManager.STREAM_MUSIC) != volume) {
+                            audio.setStreamVolume(AudioManager.STREAM_MUSIC, volume, 0)
+                        }
+                    }
+                }
                 pauseForEvidence()
                 scenario.onActivity { activity ->
                     assertTrue(activity.browserControllerForTesting().exitSelectedWebContentFullscreen())
@@ -274,6 +296,91 @@ class GeckoAutomaticInlinePlayerE2eInstrumentedTest {
             point[1] += ((button.getDouble(1) + button.getDouble(3) / 2) * scale).toInt()
         }
         assertTrue(UiDevice.getInstance(instrumentation).click(point[0], point[1]))
+    }
+
+    @Test
+    fun fullscreenSideSwipesAdjustBrightnessAndVolumeWithoutSeekingOrExiting() {
+        val audio = requireNotNull(context.getSystemService(AudioManager::class.java))
+        val initialVolume = audio.getStreamVolume(AudioManager.STREAM_MUSIC)
+        FixtureServer(seekJourney = true).use { server ->
+            ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+                lateinit var host: View
+                var initialBrightness = 0f
+                scenario.onActivity { activity ->
+                    initialBrightness = activity.window.attributes.screenBrightness
+                    assertTrue(activity.browserControllerForTesting().openUrl(server.url))
+                }
+                await("decoded thumbnail") {
+                    server.samples.any { it.getString("phase") == "paused-ready-stable" }
+                }
+                scenario.onActivity { activity ->
+                    host = requireNotNull(activity.browserControllerForTesting().selectedGeckoViewForTesting())
+                }
+                clickSitePlayer(scenario, server.samples.last())
+                await("paused Candy Player", { server.samples.takeLast(3).toString() }) {
+                    val sample = server.samples.last()
+                    sample.optString("phase") == "seek-sample" && sample.getBoolean("paused") &&
+                        kotlin.math.abs(sample.getDouble("currentTime") - 6.0) < 0.3
+                }
+                val initialFit = server.samples.last().getString("fit")
+                swipeToFullscreen(scenario, host, server)
+                await("fullscreen Candy controls and fitted video") {
+                    with(server.samples.last()) {
+                        getBoolean("controls") && getBoolean("fullscreen") && getString("fit") == "contain"
+                    }
+                }
+                fun drag(x: Double, down: Boolean) = swipeFullscreen(scenario, host, server, x, down)
+                fun brightness(): Float = windowBrightness(scenario)
+                drag(0.18, down = true)
+                val dimmed = brightness()
+                assertTrue("No brightness override: $dimmed", dimmed in 0f..1f)
+                drag(0.18, down = false)
+                val brighter = brightness()
+                assertTrue("Expected brightness to rise: $dimmed -> $brighter", brighter > dimmed)
+                assertEquals(initialVolume, audio.getStreamVolume(AudioManager.STREAM_MUSIC))
+                try {
+                    val lower = initialVolume > audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC) / 2
+                    drag(0.82, down = lower)
+                    val volume = audio.getStreamVolume(AudioManager.STREAM_MUSIC)
+                    assertTrue(
+                        "Expected volume change: $initialVolume -> $volume",
+                        if (lower) volume < initialVolume else volume > initialVolume,
+                    )
+                    assertEquals(brighter, brightness(), 0.01f)
+                } finally {
+                    audio.setStreamVolume(AudioManager.STREAM_MUSIC, initialVolume, 0)
+                }
+                val sample = server.samples.last()
+                assertTrue(sample.getBoolean("fullscreen"))
+                assertTrue(sample.getBoolean("paused"))
+                assertEquals(6.0, sample.getDouble("currentTime"), 0.3)
+                val box = sample.getJSONArray("video")
+                val zoom = fixturePoint(
+                    scenario, host, sample, "video",
+                    1.0 - 32.0 / box.getDouble(2),
+                    32.0 / box.getDouble(3),
+                )
+                for (target in listOf("cover", "contain", "cover")) {
+                    tapPoint(zoom)
+                    await("video scaling: $target", { server.samples.last().toString() }) {
+                        server.samples.last().getString("fit") == target
+                    }
+                    val scaled = server.samples.last()
+                    assertEquals(box.toString(), scaled.getJSONArray("video").toString())
+                    for (i in 0..3) {
+                        assertEquals(box.getDouble(i), scaled.getJSONArray("overlay").getDouble(i), 1.0)
+                    }
+                    assertTrue(scaled.getBoolean("paused"))
+                    assertEquals(6.0, scaled.getDouble("currentTime"), 0.3)
+                    pauseForEvidence()
+                }
+                drag(0.5, down = true)
+                await("dismissed fullscreen and restored original window brightness") {
+                    !server.samples.last().getBoolean("fullscreen") &&
+                        server.samples.last().getString("fit") == initialFit && brightness() == initialBrightness
+                }
+            }
+        }
     }
 
     @Test
@@ -517,6 +624,28 @@ class GeckoAutomaticInlinePlayerE2eInstrumentedTest {
         }
     }
 
+    private fun windowBrightness(scenario: ActivityScenario<MainActivity>): Float {
+        var value = 0f
+        scenario.onActivity { value = it.window.attributes.screenBrightness }
+        return value
+    }
+
+    private fun swipeFullscreen(
+        scenario: ActivityScenario<MainActivity>,
+        host: View,
+        server: FixtureServer,
+        x: Double,
+        down: Boolean,
+    ) {
+        val sample = server.samples.last()
+        val high = fixturePoint(scenario, host, sample, "video", x, 0.18)
+        val low = fixturePoint(scenario, host, sample, "video", x, 0.63)
+        val start = if (down) high else low
+        val end = if (down) low else high
+        val device = UiDevice.getInstance(instrumentation)
+        assertTrue(device.swipe(start[0], start[1], end[0], end[1], 28))
+    }
+
     private fun swipeToFullscreen(scenario: ActivityScenario<MainActivity>, host: View, server: FixtureServer) {
         val sample = server.samples.last()
         val start = fixturePoint(scenario, host, sample, "video", 0.18, 0.52)
@@ -613,6 +742,10 @@ class GeckoAutomaticInlinePlayerE2eInstrumentedTest {
             "watch();v.src='/video.webm';v.load();send('thumbnail');v.addEventListener('loadeddata',()=>{send('paused-ready');requestAnimationFrame(()=>requestAnimationFrame(()=>setTimeout(()=>send('paused-ready-stable'),400)))},{once:true});b.onpointerdown=()=>send('site-pointerdown');b.onclick=()=>{send('site-click');v.play().then(()=>send('play-resolved')).catch(e=>{playError=String(e);send('play-error')})};",
         ).let { page ->
             if (!seekJourney) page else page.replace(
+                "video:r(v),",
+                "video:r(v),fit:getComputedStyle(v).objectFit," +
+                    "overlay:Array.from(document.querySelectorAll('[data-candy-inline-video-controls]'),r)[0],",
+            ).replace(
                 "if(c&&!opened){opened=true;send('automatic-open')}",
                 "if(c&&!opened){opened=true;send('automatic-open');setTimeout(()=>{v.pause();v.currentTime=$seekStartSeconds;send('seek-ready');setInterval(()=>send('seek-sample'),100)},1000)}",
             )

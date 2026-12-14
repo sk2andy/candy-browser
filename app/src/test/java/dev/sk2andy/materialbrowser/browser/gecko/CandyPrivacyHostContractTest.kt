@@ -166,6 +166,8 @@ class CandyPrivacyHostContractTest {
             inlineMediaPlayerSeekForwardLabel = "{seconds} Sekunden vorspulen",
             inlineMediaPlayerEnterFullscreenLabel = "Video vergrößern",
             inlineMediaPlayerExitFullscreenLabel = "Video minimieren",
+            inlineMediaPlayerZoomInLabel = "Vergrößern",
+            inlineMediaPlayerZoomOutLabel = "Verkleinern",
             inlineMediaPlayerShowControlsLabel = "Steuerelemente anzeigen",
             inlineMediaPlayerHideControlsLabel = "Steuerelemente ausblenden",
             safeAreaLayoutQuietPeriodMillis = 250,
@@ -201,6 +203,9 @@ class CandyPrivacyHostContractTest {
         )
         assertEquals("Video vergrößern", policy.inlineMediaPlayerEnterFullscreenLabel)
         assertEquals("Video minimieren", policy.inlineMediaPlayerExitFullscreenLabel)
+        val message = policy.toMessage("session-token", 1)
+        assertEquals("Vergrößern", message.getString("inlineMediaPlayerZoomInLabel"))
+        assertEquals("Verkleinern", message.getString("inlineMediaPlayerZoomOutLabel"))
         assertEquals("Steuerelemente anzeigen", policy.inlineMediaPlayerShowControlsLabel)
         assertEquals("Steuerelemente ausblenden", policy.inlineMediaPlayerHideControlsLabel)
         assertEquals(

@@ -101,6 +101,8 @@ internal data class GeckoPrivacyPolicy(
     val inlineMediaPlayerSeekLabel: String = "Seek",
     val inlineMediaPlayerEnterFullscreenLabel: String = "Enter fullscreen",
     val inlineMediaPlayerExitFullscreenLabel: String = "Exit fullscreen",
+    val inlineMediaPlayerZoomInLabel: String = "Zoom in",
+    val inlineMediaPlayerZoomOutLabel: String = "Zoom out",
     val inlineMediaPlayerCloseLabel: String = "Close Candy Player",
     val inlineMediaPlayerShowControlsLabel: String = "Show controls",
     val inlineMediaPlayerHideControlsLabel: String = "Hide controls",
@@ -157,6 +159,8 @@ internal object GeckoPrivacyPolicyRules {
         inlineMediaPlayerSeekLabel: String = "Seek",
         inlineMediaPlayerEnterFullscreenLabel: String = "Enter fullscreen",
         inlineMediaPlayerExitFullscreenLabel: String = "Exit fullscreen",
+        inlineMediaPlayerZoomInLabel: String = "Zoom in",
+        inlineMediaPlayerZoomOutLabel: String = "Zoom out",
         inlineMediaPlayerCloseLabel: String = "Close Candy Player",
         inlineMediaPlayerShowControlsLabel: String = "Show controls",
         inlineMediaPlayerHideControlsLabel: String = "Hide controls",
@@ -207,6 +211,8 @@ internal object GeckoPrivacyPolicyRules {
                 inlineMediaPlayerEnterFullscreenLabel.take(80),
             inlineMediaPlayerExitFullscreenLabel =
                 inlineMediaPlayerExitFullscreenLabel.take(80),
+            inlineMediaPlayerZoomInLabel = inlineMediaPlayerZoomInLabel.take(80),
+            inlineMediaPlayerZoomOutLabel = inlineMediaPlayerZoomOutLabel.take(80),
             inlineMediaPlayerCloseLabel = inlineMediaPlayerCloseLabel.take(80),
             inlineMediaPlayerShowControlsLabel = inlineMediaPlayerShowControlsLabel.take(80),
             inlineMediaPlayerHideControlsLabel = inlineMediaPlayerHideControlsLabel.take(80),
@@ -278,6 +284,8 @@ internal fun GeckoPrivacyPolicy.toMessage(token: String, revision: Long): JSONOb
     .put("inlineMediaPlayerSeekLabel", inlineMediaPlayerSeekLabel)
     .put("inlineMediaPlayerEnterFullscreenLabel", inlineMediaPlayerEnterFullscreenLabel)
     .put("inlineMediaPlayerExitFullscreenLabel", inlineMediaPlayerExitFullscreenLabel)
+    .put("inlineMediaPlayerZoomInLabel", inlineMediaPlayerZoomInLabel)
+    .put("inlineMediaPlayerZoomOutLabel", inlineMediaPlayerZoomOutLabel)
     .put("inlineMediaPlayerCloseLabel", inlineMediaPlayerCloseLabel)
     .put("inlineMediaPlayerShowControlsLabel", inlineMediaPlayerShowControlsLabel)
     .put("inlineMediaPlayerHideControlsLabel", inlineMediaPlayerHideControlsLabel)

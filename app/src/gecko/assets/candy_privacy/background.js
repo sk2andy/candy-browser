@@ -475,6 +475,10 @@ function contentPolicy(policy) {
     inlineMediaPlayerEnterFullscreenLabel:
       typeof policy?.inlineMediaPlayerEnterFullscreenLabel === "string" ?
         policy.inlineMediaPlayerEnterFullscreenLabel.slice(0, 80) : "Enter fullscreen",
+    inlineMediaPlayerZoomInLabel: typeof policy?.inlineMediaPlayerZoomInLabel === "string" ?
+      policy.inlineMediaPlayerZoomInLabel.slice(0, 80) : "Zoom in",
+    inlineMediaPlayerZoomOutLabel: typeof policy?.inlineMediaPlayerZoomOutLabel === "string" ?
+      policy.inlineMediaPlayerZoomOutLabel.slice(0, 80) : "Zoom out",
     inlineMediaPlayerExitFullscreenLabel:
       typeof policy?.inlineMediaPlayerExitFullscreenLabel === "string" ?
         policy.inlineMediaPlayerExitFullscreenLabel.slice(0, 80) : "Exit fullscreen",

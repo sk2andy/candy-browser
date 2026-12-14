@@ -700,6 +700,38 @@ function createCandyInlineVideoCaptionSelector(video, ownsPresentation) {
   };
 }
 
+function createCandyFullscreenZoom(video, ownsPresentation) {
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = "fullscreen-zoom";
+  const state = candyPictureInPicturePlayback;
+  const canZoom = () => !state.expected && !state.embeddedInlineVideo &&
+    document.fullscreenElement?.contains(video) && document.fullscreenElement !== video;
+  const release = () => video.removeAttribute("data-candy-video-zoom");
+  const update = () => {
+    const available = canZoom();
+    if (!available) release();
+    button.hidden = !available || !state.inlineControlsVisible;
+    const zoomed = video.getAttribute("data-candy-video-zoom") === "cover";
+    button.setAttribute("aria-label", zoomed ?
+      state.inlineMediaPlayerZoomOutLabel || "Zoom out" :
+      state.inlineMediaPlayerZoomInLabel || "Zoom in");
+    button.dataset.zoomed = String(zoomed);
+  };
+  button.addEventListener("click", (event) => {
+    event.stopPropagation();
+    if (!event.isTrusted || !ownsPresentation() || !canZoom() || !state.inlineControlsVisible) return;
+    if (video.getAttribute("data-candy-video-zoom") === "cover") release();
+    else video.setAttribute("data-candy-video-zoom", "cover");
+    update();
+  });
+  const reset = () => {
+    release();
+    update();
+  };
+  return { button, update, release, reset };
+}
+
 function createCandyInlineVideoControlsOverlay(video) {
   removeCandyInlineVideoControlsOverlay();
   if (!document.documentElement || candyPictureInPicturePlayback.expected) return;
@@ -1018,6 +1050,28 @@ button.external-menu-action:focus-visible {
   }
   .actions .pill { gap: 0; }
 }
+.fullscreen-zoom {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  z-index: 2;
+  background: rgba(37, 30, 35, .9);
+}
+.fullscreen-zoom[hidden] { display: none; }
+.fullscreen-zoom::before {
+  content: "";
+  width: 20px;
+  height: 14px;
+  border: 2px solid currentColor;
+  border-radius: 4px;
+}
+.fullscreen-zoom::after {
+  content: "+";
+  position: absolute;
+  font: 700 16px/1 system-ui;
+}
+.fullscreen-zoom[data-zoomed="true"] { background: var(--player-accent); color: #21005d; }
+.fullscreen-zoom[data-zoomed="true"]::after { content: "−"; }
 .fullscreen { font-size: 21px; }
 .close { font-size: 24px; font-weight: 500; }
 .hero-play {
@@ -1160,6 +1214,7 @@ button.external-menu-action:focus-visible {
     candyPictureInPicturePlayback.presentedVideo === video &&
     candyPictureInPicturePlayback.inlineControlsHost === host && (!embedded || embedded.isCurrent());
   const embedded = candyPictureInPicturePlayback.embeddedInlineVideo;
+  const zoom = embedded ? null : createCandyFullscreenZoom(video, ownsPresentation);
   const externalMenu = embedded ? null : createCandyExternalVideoMenu(video, ownsPresentation);
   if (embedded) fullscreenGesture.style.touchAction = "pan-y";
   const captions = createCandyInlineVideoCaptionSelector(video, ownsPresentation);
@@ -1223,6 +1278,7 @@ button.external-menu-action:focus-visible {
     updateControlsVisibility();
   };
   const updateControlsVisibility = () => {
+    zoom?.update();
     externalMenu?.update();
     const hidden = !candyPictureInPicturePlayback.inlineControlsVisible;
     controls.hidden = hidden;
@@ -1498,6 +1554,11 @@ button.external-menu-action:focus-visible {
   if (externalMenu) externalSourceEvents.forEach((eventName) => video.addEventListener(eventName, externalMenu.update));
   mediaEvents.forEach((eventName) => video.addEventListener(eventName, update));
   document.addEventListener("fullscreenchange", update);
+  if (zoom) {
+    zoom.button.addEventListener("pointerdown", cancelPendingTap);
+    document.addEventListener("fullscreenchange", zoom.update);
+    video.addEventListener("emptied", zoom.reset);
+  }
   candyPictureInPicturePlayback.inlineControlsCleanup = () => {
     if (heroActivationTimer !== null) clearTimeout(heroActivationTimer);
     cancelPendingTap();
@@ -1505,6 +1566,11 @@ button.external-menu-action:focus-visible {
     finishFullscreenGesture();
     mediaEvents.forEach((eventName) => video.removeEventListener(eventName, update));
     document.removeEventListener("fullscreenchange", update);
+    if (zoom) {
+      document.removeEventListener("fullscreenchange", zoom.update);
+      video.removeEventListener("emptied", zoom.reset);
+      zoom.release();
+    }
     if (externalMenu) externalSourceEvents.forEach((eventName) => video.removeEventListener(eventName, externalMenu.update));
     captions?.release();
   };
@@ -1522,6 +1588,7 @@ button.external-menu-action:focus-visible {
   }
   controls.append(timeline, actions);
   stage.append(fullscreenGesture, heroPlay, seekFeedback, controls);
+  if (zoom) stage.append(zoom.button);
   shadow.append(style, stage);
   candyInlineVideoControlsParent(video)?.appendChild(host);
   candyPictureInPicturePlayback.inlineControlsHost = host;
@@ -1835,6 +1902,9 @@ function updateCandyFullscreenVideoLayout() {
   translate: none !important;
   scale: none !important;
   object-fit: contain !important;
+}
+[${CANDY_FULLSCREEN_VIDEO_ROOT_ATTRIBUTE}]:fullscreen video[${CANDY_FULLSCREEN_VIDEO_ATTRIBUTE}][data-candy-video-zoom="cover"] {
+  object-fit: cover !important;
 }
 `;
   document.documentElement.appendChild(style);
@@ -2680,6 +2750,8 @@ function normalizedCandyInlineVideoSeekSeconds(value) {
 }
 
 function updateCandyInlineMediaPlayerPolicy(policy) {
+  candyPictureInPicturePlayback.inlineMediaPlayerZoomInLabel = policy?.inlineMediaPlayerZoomInLabel;
+  candyPictureInPicturePlayback.inlineMediaPlayerZoomOutLabel = policy?.inlineMediaPlayerZoomOutLabel;
   candyPictureInPicturePlayback.externalVideoPlayerLabel = policy?.externalVideoPlayerLabel || "";
   candyPictureInPicturePlayback.externalVideoMoreLabel = policy?.externalVideoMoreLabel || "";
   updateCandyInlineMediaPlayerEnabled(

@@ -2262,7 +2262,7 @@ function inlineControlsHarness({ fullscreen = false, paused = true, textTracks }
     "candyInlineVideoTime", "candyWobblyProgressPath", "candyInlineVideoControlsParent",
     "setCandyInlineFullscreenGestureOffset", "clearCandyInlineFullscreenGestureOffset",
     "removeCandyInlineVideoControlsOverlay", "resetCandyInlineVideoControlsVisibility",
-    "positionCandyInlineVideoControls", "createCandyInlineVideoControlsOverlay",
+    "positionCandyInlineVideoControls", "createCandyFullscreenZoom", "createCandyInlineVideoControlsOverlay",
     "candyExternalVideoSource", "createCandyExternalVideoMenu", "createCandyInlineVideoCaptionSelector",
     "updateCandyInlineVideoControlsOverlay", "updateCandyInlineMediaPlayerPolicy",
     "updateCandyInlineMediaPlayerEnabled", "clearCandyInlineVideoControls",
@@ -3722,4 +3722,52 @@ test("embedded inline candidates require the exact active, unsandboxed, direct s
   deny(() => { top.location.origin = "https://other.test"; }, () => { top.location.origin = context.location.origin; });
   deny(() => { context.window.frameElement = null; }, () => { context.window.frameElement = frame; });
   assert.equal(context.candyEmbeddedFrame(), frame);
+});
+
+test("fullscreen zoom toggles only the owned video and restores fit on exit, PiP and release", () => {
+  const h = inlineControlsHarness();
+  const attr = "data-candy-video-zoom";
+  const zoom = h.element("fullscreen-zoom");
+  assert.equal(zoom.hidden, true);
+  h.dispatch(zoom, "click");
+  assert.equal(h.video.getAttribute(attr), null);
+  h.document.fullscreenElement = h.document.documentElement;
+  h.document.dispatchEvent(new Event("fullscreenchange"));
+  assert.equal(zoom.hidden, false);
+  assert.equal(zoom.getAttribute("aria-label"), "Zoom in");
+  h.dispatch(zoom, "click", { isTrusted: false });
+  assert.equal(h.video.getAttribute(attr), null);
+  h.dispatch(zoom, "click");
+  assert.equal(h.video.getAttribute(attr), "cover");
+  h.policy("automatic", { inlineMediaPlayerZoomInLabel: "Vergrößern", inlineMediaPlayerZoomOutLabel: "Verkleinern" });
+  assert.equal(zoom.getAttribute("aria-label"), "Verkleinern");
+  h.video.dispatchEvent(new Event("emptied"));
+  assert.equal(h.video.getAttribute(attr), null);
+  assert.equal(zoom.getAttribute("aria-label"), "Vergrößern");
+  h.dispatch(zoom, "click");
+  h.tap();
+  assert.equal(zoom.hidden, true);
+  assert.equal(h.video.getAttribute(attr), "cover");
+  h.tap();
+  h.dispatch(zoom, "click");
+  assert.equal(zoom.getAttribute("aria-label"), "Vergrößern");
+  assert.equal(h.video.getAttribute(attr), null);
+  h.dispatch(zoom, "click");
+  h.document.fullscreenElement = null;
+  h.document.dispatchEvent(new Event("fullscreenchange"));
+  assert.equal(h.video.getAttribute(attr), null);
+  assert.equal(zoom.hidden, true);
+  h.document.fullscreenElement = h.document.documentElement;
+  h.document.dispatchEvent(new Event("fullscreenchange"));
+  h.dispatch(zoom, "click");
+  assert.equal(h.video.getAttribute(attr), "cover");
+  h.state.expected = true;
+  h.context.updateCandyInlineVideoControlsOverlay(h.video);
+  assert.equal(h.video.getAttribute(attr), null);
+  h.state.expected = false;
+  h.dispatch(zoom, "click");
+  assert.equal(h.video.getAttribute(attr), null);
+  assert.deepEqual(h.playbackCommands, []);
+  assert.equal(h.video.currentTime, 20);
+  assert.deepEqual(h.requests, []);
 });

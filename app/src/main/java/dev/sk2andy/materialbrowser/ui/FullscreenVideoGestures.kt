@@ -7,7 +7,8 @@ import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
-import androidx.compose.foundation.gestures.detectVerticalDragGestures
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -35,6 +36,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.PointerType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.platform.LocalView
@@ -44,6 +47,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlin.math.abs
 import kotlin.math.roundToInt
 
 internal data class FullscreenVideoLevelIndicator(
@@ -343,21 +347,42 @@ internal fun Modifier.fullscreenVideoGestures(
 ): Modifier {
     if (state == null) return this
     return pointerInput(state) {
-        detectVerticalDragGestures(
-            onDragStart = { offset ->
-                state.begin(
-                    pointerX = offset.x,
-                    width = size.width.toFloat(),
-                    height = size.height.toFloat(),
-                )
-            },
-            onDragCancel = state::cancel,
-            onDragEnd = state::end,
-            onVerticalDrag = { change, dragAmount ->
-                change.consume()
-                state.drag(dragAmount)
-            },
-        )
+        // Gecko consumes DOWN and can disallow parent interception. Observe before the
+        // AndroidView, but leave taps, horizontal seeking and multi-touch to the player.
+        awaitEachGesture {
+            val down = awaitFirstDown(pass = PointerEventPass.Initial)
+            if (down.type != PointerType.Touch) return@awaitEachGesture
+            var dragging = false
+            try {
+                while (true) {
+                    val change = awaitPointerEvent(PointerEventPass.Initial).changes.singleOrNull() ?: break
+                    if (change.id != down.id || change.isConsumed) break
+                    if (!change.pressed) {
+                        if (dragging) {
+                            change.consume()
+                            dragging = false
+                            state.end()
+                        }
+                        break
+                    }
+                    if (!dragging) {
+                        val delta = change.position - down.position
+                        if (delta.getDistance() < viewConfiguration.touchSlop) continue
+                        if (abs(delta.x) >= abs(delta.y)) break
+                        state.begin(
+                            pointerX = down.position.x,
+                            width = size.width.toFloat(),
+                            height = size.height.toFloat(),
+                        )
+                        dragging = true
+                    }
+                    change.consume()
+                    state.drag(change.position.y - change.previousPosition.y)
+                }
+            } finally {
+                if (dragging) state.cancel()
+            }
+        }
     }
 }
 

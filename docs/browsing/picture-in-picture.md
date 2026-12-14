@@ -291,8 +291,19 @@ cannot outlive the bounded return polling window.
 When Button fullscreen preserves an origin before its fullscreen request, first acknowledgement
 of that same video and its following PiP cycle retain both snapshots; a different video still
 releases them.
-While the Candy presentation is expanded, vertical gestures use three stable screen regions: the
-left region adjusts a per-window brightness override, the center drags the live video down to leave
+In **Settings → Player**, use an enabled Candy Player mode on Gecko. In button modes open
+the Candy launcher first. From inline Candy controls, swipe up on the video or tap the fullscreen
+icon. The **+/−** button at the top right of the fullscreen video alternates between fitting the
+entire frame (default) and filling the viewport (crops the edges, never stretches). This only
+changes object-fit on the presented video, not the controls, seek coordinates or the site's
+inline styling. Leaving fullscreen, replacing the source or releasing the overlay clears zoom.
+There is no fullscreen zoom control in embedded inline players, native video-only fullscreen,
+Android PiP or the website player.
+
+In Candy fullscreen only, swipe up to raise or down to lower a level. Compose observes the
+initial pointer pass before Gecko consumes events and claims only one-finger vertical drags
+past touch slop. Taps and horizontal scrubs still reach Gecko. The region is fixed at touch-down:
+the left region adjusts a per-window brightness override, the center drags the live video down to leave
 fullscreen, and the right region changes the global media stream volume. The center drag moves,
 scales and rounds the video, but stays rubber-banded near its starting anchor until it crosses the
 13-percent dismissal threshold. Crossing that threshold emits a confirmation haptic; releasing
@@ -440,6 +451,7 @@ commands below.
 | Disabled mode | `GeckoAutomaticInlinePlayerE2eInstrumentedTest#disabledPlayerPreservesNativePlaybackFullscreenAndPersistedChoice` and `#activeCandyPlayerCanBeDisabledWithoutPausingNativeVideo`: Off restores native controls without pausing media, rejects Candy opens, keeps website fullscreen and survives Activity recreation; store round-trip and Settings choice tests cover persistence/UI. |
 | Automatic mode | `GeckoAutomaticInlinePlayerE2eInstrumentedTest`: persisted mode, settled paused thumbnail, trusted site tap, `loadeddata`, then Candy controls |
 | Double-tap seeking | `scripts/gecko_inline_media.test.mjs`: real handlers, localized feedback, seekable/duration bounds, delayed single taps, cancellation/stale video; `GeckoAutomaticInlinePlayerE2eInstrumentedTest#trustedDoubleTapsSeekInlineAndFullscreenWithClampedBounds`: decoded video, trusted taps, both directions, bounds and upward fullscreen swipe |
+| Fullscreen gestures and scaling | `GeckoAutomaticInlinePlayerE2eInstrumentedTest#fullscreenSideSwipesAdjustBrightnessAndVolumeWithoutSeekingOrExiting`: window brightness, media volume, fit/fill toggles, unchanged control and video bounds, center dismissal and inline restoration. `#disabledPlayerPreservesNativePlaybackFullscreenAndPersistedChoice` checks the native player does not change Candy's levels. |
 | Separate double-tap distances | `InlineMediaPlayerSeekSettingsTest`, `CandyPrivacyHostContractTest`, focused `BrowserSessionStoreInstrumentedTest` methods and `InlineMediaPlayerSeekSettingsInstrumentedTest`: defaults, independent normalization/persistence and recreation; `PlayerSettingsPageInstrumentedTest#inlineMediaPlayerSeekSlidersUpdateDirectionsSeparatelyAndDisableWithOff`: separate slider callbacks and Off/unsupported state; `InlineMediaPlayerSeekSliderInstrumentedTest`: localized seconds, haptic stop changes/fallback and RTL keyboard; `GeckoAutomaticInlinePlayerE2eInstrumentedTest#configuredDoubleTapsApplyIndependentDurationsToActiveInlineAndFullscreenPlayer`: genuine 45-second media, 5/15 → 15/5 live update, same overlay/video and trusted inline/fullscreen gestures. |
 | Delayed transformed-return regression | Android 17 / API 37 only; fresh single-method fixture process on a dedicated emulator |
 | Decoded fullscreen-return pixels | Android 17 / API 37 with a renderer that visibly displays the VP8 fixture (verified with `-gpu swiftshader_indirect`): isolated clipped-player direct and first-swipe methods in `GeckoPictureInPictureInstrumentedTest`; assert real cyan pixels without a dark upper band after return |
