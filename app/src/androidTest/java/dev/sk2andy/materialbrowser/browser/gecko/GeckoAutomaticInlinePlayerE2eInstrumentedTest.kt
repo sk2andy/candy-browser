@@ -329,14 +329,32 @@ class GeckoAutomaticInlinePlayerE2eInstrumentedTest {
                         getBoolean("controls") && getBoolean("fullscreen") && getString("fit") == "contain"
                     }
                 }
+                // DOM fullscreen is visible before Android has enabled the gesture modifier
+                // and regained focus from the immersive-mode confirmation.
+                await("focused Android fullscreen gesture host") {
+                    var ready = false
+                    scenario.onActivity { activity ->
+                        val controller = activity.browserControllerForTesting()
+                        ready = controller.isSelectedWebContentFullscreen &&
+                            controller.isInlineMediaPlayerPresented &&
+                            !activity.isInPictureInPictureMode && activity.hasWindowFocus() &&
+                            host.isAttachedToWindow && host === controller.selectedGeckoViewForTesting()
+                    }
+                    ready
+                }
+                instrumentation.waitForIdleSync()
                 fun drag(x: Double, down: Boolean) = swipeFullscreen(scenario, host, server, x, down)
                 fun brightness(): Float = windowBrightness(scenario)
                 drag(0.18, down = true)
+                await("brightness override after one left drag", { brightness().toString() }) {
+                    brightness() in 0f..1f
+                }
                 val dimmed = brightness()
-                assertTrue("No brightness override: $dimmed", dimmed in 0f..1f)
                 drag(0.18, down = false)
+                await("brightness rises after one left drag", { "$dimmed -> ${brightness()}" }) {
+                    brightness() > dimmed
+                }
                 val brighter = brightness()
-                assertTrue("Expected brightness to rise: $dimmed -> $brighter", brighter > dimmed)
                 assertEquals(initialVolume, audio.getStreamVolume(AudioManager.STREAM_MUSIC))
                 try {
                     val lower = initialVolume > audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC) / 2
