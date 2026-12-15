@@ -149,17 +149,22 @@ class BrowserControllerGreasyForkInstrumentedTest {
 
     @Test
     fun delayedGreasyForkInstallLinkDoesNotNeedPreservedGesture() {
+        // Eligibility depends on the committed history URL, not a document-controlled base URL.
+        // Passing null for historyUrl creates an about:blank entry on Android.
+        val trusted = "https://greasyfork.org/en/scripts/476331-insert-code"
+        val other = "https://example.invalid/"
         activityRule.scenario.onActivity {
             webView.loadDataWithBaseURL(
-                "https://greasyfork.org/en/scripts/476331-insert-code",
+                trusted,
                 "<html><head><title>Greasy Fork source</title></head><body>Source</body></html>",
                 "text/html",
                 "utf-8",
-                null,
+                trusted,
             )
         }
         waitUntil { it.selectedTab.title == "Greasy Fork source" }
         activityRule.scenario.onActivity {
+            assertEquals(trusted, webView.copyBackForwardList().currentItem?.url)
             assertTrue(navigate(INSTALL_URL, hasGesture = false))
             assertEquals(1, downloads)
         }
@@ -167,15 +172,16 @@ class BrowserControllerGreasyForkInstrumentedTest {
         activityRule.scenario.onActivity {
             controller.dismissGreasyForkInstall()
             webView.loadDataWithBaseURL(
-                "https://example.invalid/",
+                other,
                 "<html><head><title>Other source</title></head><body>Source</body></html>",
                 "text/html",
                 "utf-8",
-                null,
+                other,
             )
         }
         waitUntil { it.selectedTab.title == "Other source" }
         activityRule.scenario.onActivity {
+            assertEquals(other, webView.copyBackForwardList().currentItem?.url)
             navigate(INSTALL_URL, hasGesture = false)
             assertEquals(1, downloads)
             assertNull(controller.greasyForkInstallPrompt)
