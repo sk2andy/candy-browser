@@ -70,7 +70,19 @@ object ToppingRules {
     private val hostname = Regex("[A-Za-z0-9.-]{1,253}")
     private val ipv4Like = Regex("[0-9.]+")
 
-    fun parse(id: String, source: String, enabled: Boolean = true): ToppingParseResult {
+    fun parse(id: String, source: String, enabled: Boolean = true): ToppingParseResult =
+        parseRecord(id, source, enabled, restoring = false)
+
+    /** Old records may contain a previously ignored exclusion. Keep them editable, never runnable. */
+    fun restore(id: String, source: String, enabled: Boolean): ToppingParseResult =
+        parseRecord(id, source, enabled, restoring = true)
+
+    private fun parseRecord(
+        id: String,
+        source: String,
+        enabled: Boolean,
+        restoring: Boolean,
+    ): ToppingParseResult {
         if (!validId.matches(id)) return rejected("invalid_id")
         val normalizedSource = source.removePrefix("\uFEFF")
         if (normalizedSource.isBlank() || normalizedSource.encodeToByteArray().size > MAX_SOURCE_BYTES) {
@@ -91,11 +103,15 @@ object ToppingRules {
         val excludes = values["exclude"].orEmpty()
         val excludeMatches = values["exclude-match"].orEmpty()
         if (matches.isEmpty() && includes.isEmpty()) return rejected("missing_match_or_include")
-        if (listOf(matches, includes, excludes, excludeMatches).any { it.size > MAX_PATTERNS_PER_KIND }) {
+        val tooManyExclusions = excludeMatches.size > MAX_PATTERNS_PER_KIND
+        if (listOf(matches, includes, excludes).any { it.size > MAX_PATTERNS_PER_KIND } ||
+            (tooManyExclusions && !restoring)
+        ) {
             return rejected("too_many_patterns")
         }
         if (matches.any { !isWebMatchPattern(it) }) return rejected("invalid_match")
-        if (excludeMatches.any { !isValidExcludeMatch(it) }) return rejected("invalid_exclude_match")
+        val unsupportedExclusion = tooManyExclusions || excludeMatches.any { !isValidExcludeMatch(it) }
+        if (unsupportedExclusion && !restoring) return rejected("invalid_exclude_match")
         if ((includes + excludes).any { !isWebGlob(it) }) return rejected("invalid_glob")
         val grants = parseGrants(values["grant"].orEmpty()) ?: return rejected("privileged_grant")
         val runAt = when (values["run-at"].orEmpty().singleOrNull()) {
@@ -151,11 +167,11 @@ object ToppingRules {
                 id = id,
                 name = name,
                 source = normalizedSource,
-                enabled = enabled,
+                enabled = enabled && !unsupportedExclusion,
                 matchPatterns = matches,
                 includePatterns = includes,
                 excludePatterns = excludes,
-                excludeMatchPatterns = excludeMatches,
+                excludeMatchPatterns = if (unsupportedExclusion) listOf("<all_urls>") else excludeMatches,
                 grants = grants,
                 runAt = runAt,
                 requires = requires,

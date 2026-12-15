@@ -103,9 +103,9 @@ on Android. System WebView and iOS continue to provide scoped Toppings, not WebE
   fragments on the URL are ignored. Invalid or unrepresentable negatives (explicit ports,
   `.tld`, fragments, malformed hosts or more than 64 declarations) are rejected, not dropped.
   This check runs in the native URL policy and the document guards of all three engines. The
-  catalog verifier also reparses the source after validating its digest. Older Android stores
-  retain an unrepresentable script disabled for editing instead of deleting the collection.
-  WebKit skips rejected records. Gecko refreshes registrations even for unchanged old sources.
+  catalog verifier also reparses the source after validating its digest. Android and iOS
+  retain older scripts with unrepresentable exclusions disabled for editing, not execution.
+  Gecko refreshes registrations even for unchanged old sources.
 - `@require` and `@resource` accept only allowlisted public HTTPS dependency hosts on the standard port, without
   credentials. At most three redirects are followed manually; every hop must independently remain
   HTTPS, allowlisted and publicly resolved. Localhost, IP literals, malformed integrity fragments, invalid UTF-8
@@ -206,5 +206,6 @@ on Android. System WebView and iOS continue to provide scoped Toppings, not WebE
 | Live AMO package consent refusal (fresh emulator only) | `ViolentmonkeyConsentInstrumentedTest` with `-e checkViolentmonkeyAmo true`; this never approves installation |
 | WebView URL/frame guard and document-scoped bridge lifecycle | `UserScriptInjectionTest`, `UserScriptApiTest`, `UserScriptBridgeContractTest` |
 | Shared iOS metadata/grants/dependency and URL policy | `shared:ToppingRulesTest` |
+| iOS record migration v1-v3 (retention, disabled state, edits and re-enable validation) | `iosApp/Tests/ToppingStoreMigrationTests.swift` with `ToppingStore.swift`, `ToppingFrameRules.swift` and the shared Kotlin/Native topping framework |
 | iOS compiler and WebKit contract | `swiftc -typecheck` over `iosApp/CandyIos/*.swift`; `CandyIos` simulator build/smoke |
 | GeckoView 155 host readiness, world validation, resolved `@require`/`@resource`, values, active-tab binding, menu callback, `GM_openInTab`, exclude and private rejection | `CandyToppingHostInstrumentedTest` on the dedicated API 34+ emulator |

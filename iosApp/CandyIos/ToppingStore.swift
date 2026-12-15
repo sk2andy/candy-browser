@@ -103,7 +103,7 @@ final class ToppingStore {
                 cachedRecords = []
                 return []
             }
-            let records = decoded.filter(isCanonical).sorted { $0.id < $1.id }
+            let records = decoded.compactMap(restoredRecord).sorted { $0.id < $1.id }
             cachedRecords = records
             return records
         }
@@ -142,6 +142,10 @@ final class ToppingStore {
         var current = records()
         guard let index = current.firstIndex(where: { $0.id == id }) else {
             throw ToppingStoreError.invalidScript("unknown_id")
+        }
+        if enabled {
+            // Records retained solely for repair must not be re-enabled by a toggle.
+            _ = try parse(id: id, source: current[index].source, enabled: true)
         }
         current[index].enabled = enabled
         try persist(current)
@@ -227,21 +231,26 @@ final class ToppingStore {
         return accepted.script
     }
 
-    private func isCanonical(_ record: StoredTopping) -> Bool {
+    private func restoredRecord(_ record: StoredTopping) -> StoredTopping? {
         guard
-            let result = ToppingRules.shared.parse(
+            let result = ToppingRules.shared.restore(
                 id: record.id,
                 source: record.source,
                 enabled: record.enabled
             ) as? ToppingParseResultAccepted
         else {
-            return false
+            return nil
         }
         let declaredScope = StoredToppingFrameScope(
             rawValue: result.script.declaredFrameScope.wireValue
         ) ?? .top
-        return record.allowedFrameScope.isWithin(declaredScope) &&
-            dependenciesMatch(record: record, script: result.script)
+        guard record.allowedFrameScope.isWithin(declaredScope),
+              dependenciesMatch(record: record, script: result.script) else {
+            return nil
+        }
+        var restored = record
+        restored.enabled = result.script.enabled
+        return restored
     }
 
     private func dependenciesMatch(record: StoredTopping, script: ToppingScript) -> Bool {
@@ -287,7 +296,7 @@ final class ToppingStore {
                 cachedRecords = []
                 return []
             }
-            let migrated = legacy.map(\.versionThreeRecord).filter(isCanonical)
+            let migrated = legacy.map(\.versionThreeRecord).compactMap(restoredRecord)
             try? persist(migrated)
             return migrated.sorted { $0.id < $1.id }
         }
@@ -306,7 +315,7 @@ final class ToppingStore {
                 allowedFrameScope: .top
             )
         }
-            .filter(isCanonical)
+            .compactMap(restoredRecord)
         try? persist(migrated)
         return migrated.sorted { $0.id < $1.id }
     }

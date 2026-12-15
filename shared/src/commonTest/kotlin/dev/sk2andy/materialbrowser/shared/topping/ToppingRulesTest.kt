@@ -35,6 +35,31 @@ class ToppingRulesTest {
     }
 
     @Test
+    fun restoreKeepsUnsupportedExclusionsOnlyAsDisabledRecords() {
+        val template = """
+            // ==UserScript==
+            // @name Legacy
+            // @match https://example.org/*
+            // @exclude-match https://example.tld/*
+            // ==/UserScript==
+            document.title = "Fixture";
+        """.trimIndent()
+        for (source in listOf(
+            template,
+            template.replace("// @exclude-match https://example.tld/*", "// @exclude-match <all_urls>\n".repeat(65)),
+        )) {
+            assertIs<ToppingParseResult.Rejected>(ToppingRules.parse("id", source))
+            val restored = assertIs<ToppingParseResult.Accepted>(ToppingRules.restore("id", source, true)).script
+            assertEquals(source, restored.source)
+            assertTrue(!restored.enabled)
+            assertTrue(ToppingRules.injectionPlans(listOf(restored)).isEmpty())
+            assertTrue(!ToppingRules.matchesUrl(restored, "https://example.org/"))
+        }
+        val privileged = template.replace("// @name", "// @grant GM_download\n// @name")
+        assertIs<ToppingParseResult.Rejected>(ToppingRules.restore("id", privileged, true))
+    }
+
+    @Test
     fun acceptedScriptProducesIsolatedMainFramePlan() {
         val source = """
             // ==UserScript==
