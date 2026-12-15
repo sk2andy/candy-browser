@@ -1,0 +1,4 @@
+<resources>
+    <string name="settings_search_engine_picker">Izbira iskalnika v naslovni vrstici</string>
+    <string name="settings_search_engine_picker_summary">Izberite drug iskalnik za eno iskanje, ne da bi spremenili privzetega.</string>
+</resources>

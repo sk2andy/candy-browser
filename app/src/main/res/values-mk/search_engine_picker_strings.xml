@@ -1,0 +1,4 @@
+<resources>
+    <string name="settings_search_engine_picker">Избор на пребарувач во адресната лента</string>
+    <string name="settings_search_engine_picker_summary">Изберете друг пребарувач за едно пребарување без да го менувате стандардниот.</string>
+</resources>

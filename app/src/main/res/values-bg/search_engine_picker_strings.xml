@@ -1,0 +1,4 @@
+<resources>
+    <string name="settings_search_engine_picker">Избор на търсачка в адресната лента</string>
+    <string name="settings_search_engine_picker_summary">Изберете друга търсачка за едно търсене, без да променяте търсачката по подразбиране.</string>
+</resources>

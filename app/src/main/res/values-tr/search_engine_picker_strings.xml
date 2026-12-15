@@ -1,0 +1,4 @@
+<resources>
+    <string name="settings_search_engine_picker">Adres çubuğunda arama motoru seçici</string>
+    <string name="settings_search_engine_picker_summary">Varsayılanı değiştirmeden tek bir arama için farklı bir motor seçin.</string>
+</resources>

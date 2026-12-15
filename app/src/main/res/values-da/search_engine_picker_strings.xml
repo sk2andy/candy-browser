@@ -1,0 +1,4 @@
+<resources>
+    <string name="settings_search_engine_picker">Valg af søgemaskine i adresselinjen</string>
+    <string name="settings_search_engine_picker_summary">Vælg en anden søgemaskine til én søgning uden at ændre standarden.</string>
+</resources>

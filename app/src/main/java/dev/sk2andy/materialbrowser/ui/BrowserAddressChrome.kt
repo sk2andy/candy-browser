@@ -96,6 +96,7 @@ internal fun BoxScope.BrowserAddressChrome(
     domainCompletion: String?,
     addressFocusNonce: Int,
     showAiModeToggle: Boolean,
+    searchEnginePicker: (@Composable () -> Unit)? = null,
     aiModeSelectedState: MutableState<Boolean>,
     browserDragOffset: MutableFloatState,
     browserWidthPx: Float,
@@ -474,6 +475,7 @@ internal fun BoxScope.BrowserAddressChrome(
         onDismissEditor = { onAddressEditorDismiss() },
         onSubmitAddress = submitAddressOrCommand,
         showAiModeToggle = showAiModeToggle,
+        searchEnginePicker = searchEnginePicker,
         aiModeSelected = aiModeSelectedState.value,
         onAiModeSelectedChange = { selected ->
             aiModeSelectedState.value = selected

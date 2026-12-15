@@ -1,0 +1,4 @@
+<resources>
+    <string name="settings_search_engine_picker">地址栏搜索引擎选择器</string>
+    <string name="settings_search_engine_picker_summary">为单次搜索选择其他搜索引擎，不更改默认设置。</string>
+</resources>

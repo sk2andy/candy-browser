@@ -1,0 +1,4 @@
+<resources>
+    <string name="settings_search_engine_picker">Zgjedhja e motorit të kërkimit në shiritin e adresave</string>
+    <string name="settings_search_engine_picker_summary">Zgjidhni një motor tjetër për një kërkim, pa ndryshuar motorin e parazgjedhur.</string>
+</resources>

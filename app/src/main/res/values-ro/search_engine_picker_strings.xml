@@ -1,0 +1,4 @@
+<resources>
+    <string name="settings_search_engine_picker">Alegerea motorului de căutare în bara de adrese</string>
+    <string name="settings_search_engine_picker_summary">Alegeți alt motor pentru o singură căutare, fără a-l schimba pe cel implicit.</string>
+</resources>

@@ -838,6 +838,8 @@ class BrowserController(
         private set
     var searxngSettings by mutableStateOf(SearxngSettings())
         private set
+    var isSearchEnginePickerVisible by mutableStateOf(false)
+        private set
     var isAiModeToggleVisible by mutableStateOf(false)
         private set
     var isStatusBarScrollEnabled by mutableStateOf(false)
@@ -2929,6 +2931,7 @@ class BrowserController(
         addressBarLongPressAction = store.loadAddressBarLongPressAction()
         linkPeekActionLayout = store.loadLinkPeekActionLayout()
         browserMenuLayout = store.loadBrowserMenuLayout()
+        isSearchEnginePickerVisible = store.loadSearchEnginePickerVisible()
         isAiModeToggleVisible = store.loadAiModeToggleVisible()
         isStatusBarScrollEnabled = store.loadStatusBarScrollEnabled()
         statusBarScrollTargetWidthPercent = store.loadStatusBarScrollTargetWidthPercent()
@@ -5729,24 +5732,34 @@ class BrowserController(
     fun submitAddressFromAddressBar(
         input: String,
         searchMode: SearchMode = SearchMode.Web,
+        searchEngineOverride: SearchEngine? = null,
     ) = submitAddress(
         input,
         searchMode,
         initialExternalNavigationGrant = null,
         allowExternalApps = true,
+        searchEngineOverride = searchEngineOverride,
     )
 
     fun submitAddress(
         input: String,
         searchMode: SearchMode = SearchMode.Web,
-    ) = submitAddress(input, searchMode, initialExternalNavigationGrant = null)
+        searchEngineOverride: SearchEngine? = null,
+    ) = submitAddress(
+        input,
+        searchMode,
+        initialExternalNavigationGrant = null,
+        searchEngineOverride = searchEngineOverride,
+    )
 
     private fun submitAddress(
         input: String,
         searchMode: SearchMode,
         initialExternalNavigationGrant: ExternalNavigationGrant?,
         allowExternalApps: Boolean = false,
+        searchEngineOverride: SearchEngine? = null,
     ) {
+        val effectiveEngine = searchEngineOverride ?: searchEngine
         // Explicit address entry is not the link that originally opened a native popup.
         linkedNativePopupOpeners.remove(selectedTabId)
         bottomBarCompactStates[selectedTabId] = false
@@ -5811,7 +5824,7 @@ class BrowserController(
             }
             null -> {
                 if (
-                    searchEngine == SearchEngine.SearXNG &&
+                    effectiveEngine == SearchEngine.SearXNG &&
                     SearchShortcutRules.resolve(input, searchShortcuts) == null &&
                     AddressResolver.isSearchQuery(input, allowGeckoInternalPages = usesGeckoEngine) &&
                     SearxngRules.normalizedInstanceUrl(searxngSettings.instanceUrl) == null
@@ -5825,7 +5838,7 @@ class BrowserController(
                 }
                 AddressResolver.resolve(
                     input = input,
-                    searchEngine = searchEngine,
+                    searchEngine = effectiveEngine,
                     searchMode = searchMode,
                     searxngInstanceUrl = searxngSettings.instanceUrl,
                     allowGeckoInternalPages = usesGeckoEngine,
@@ -12080,6 +12093,11 @@ class BrowserController(
     fun updateSearxngSettings(settings: SearxngSettings) {
         searxngSettings = SearxngRules.sanitize(settings)
         store.saveSearxngSettings(searxngSettings)
+    }
+
+    fun updateSearchEnginePickerVisible(visible: Boolean) {
+        isSearchEnginePickerVisible = visible
+        store.saveSearchEnginePickerVisible(visible)
     }
 
     fun updateAiModeToggleVisible(visible: Boolean) {

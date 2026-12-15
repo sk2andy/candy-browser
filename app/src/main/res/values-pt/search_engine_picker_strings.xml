@@ -1,0 +1,4 @@
+<resources>
+    <string name="settings_search_engine_picker">Seleção do motor de pesquisa na barra de endereços</string>
+    <string name="settings_search_engine_picker_summary">Escolha outro motor para uma pesquisa sem alterar o predefinido.</string>
+</resources>

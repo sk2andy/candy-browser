@@ -1,0 +1,4 @@
+<resources>
+    <string name="settings_search_engine_picker">アドレスバーの検索エンジン選択</string>
+    <string name="settings_search_engine_picker_summary">既定の設定を変えずに、1 回の検索に別の検索エンジンを選べます。</string>
+</resources>

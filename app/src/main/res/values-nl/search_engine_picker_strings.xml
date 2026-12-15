@@ -1,0 +1,4 @@
+<resources>
+    <string name="settings_search_engine_picker">Zoekmachine kiezen in de adresbalk</string>
+    <string name="settings_search_engine_picker_summary">Kies een andere zoekmachine voor één zoekopdracht zonder de standaard te wijzigen.</string>
+</resources>

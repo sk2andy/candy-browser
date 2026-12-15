@@ -1,0 +1,4 @@
+<resources>
+    <string name="settings_search_engine_picker">Выбор поисковика в адресной строке</string>
+    <string name="settings_search_engine_picker_summary">Выберите другую поисковую систему для одного запроса, не меняя настройки по умолчанию.</string>
+</resources>

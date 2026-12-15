@@ -5,6 +5,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsOff
+import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
@@ -29,6 +31,54 @@ import org.junit.runner.RunWith
 class SearchSettingsScreenInstrumentedTest {
     @get:Rule
     val composeRule = createComposeRule()
+
+    @Test
+    fun searchEnginePickerIsOffUntilEnabled() {
+        var visible by mutableStateOf(false)
+        composeRule.setContent {
+            MaterialBrowserTheme {
+                SearchSettingsPage(
+                    searchEngine = SearchEngine.Google,
+                    searxngSettings = SearxngSettings(),
+                    isAiModeToggleVisible = false,
+                    isSearchEnginePickerVisible = visible,
+                    searchSuggestionProvider = SearchSuggestionProvider.None,
+                    isHistorySuggestionsEnabled = true,
+                    onSearchEngineChanged = {},
+                    onSearxngSettingsChanged = {},
+                    onAiModeToggleVisibleChanged = {},
+                    onSearchEnginePickerVisibleChanged = { visible = it },
+                    onSearchSuggestionProviderChanged = {},
+                    onHistorySuggestionsEnabledChanged = {},
+                    onBack = {},
+                )
+            }
+        }
+
+        composeRule.onNodeWithTag("settings_search_engine_picker")
+            .performScrollTo().assertIsOff().performClick().assertIsOn()
+    }
+
+    @Test
+    fun pickerSelectsOneEngineAndPreventsUnconfiguredSearxng() {
+        var selected by mutableStateOf(SearchEngine.Google)
+        composeRule.setContent {
+            MaterialBrowserTheme {
+                AddressSearchEnginePicker(
+                    current = selected,
+                    searxngConfigured = false,
+                    onSelected = { selected = it },
+                )
+            }
+        }
+        composeRule.onNodeWithTag("address_search_engine_picker").performClick()
+        composeRule.onNodeWithText("SearXNG").assertIsNotEnabled()
+        composeRule.onNodeWithText("DuckDuckGo").performClick()
+
+        composeRule.runOnIdle { assertEquals(SearchEngine.DuckDuckGo, selected) }
+        composeRule.onNodeWithTag("address_search_engine_picker").performClick()
+        composeRule.onNodeWithText("DuckDuckGo").assertIsSelected()
+    }
 
     @Test
     fun searxngConfigurationUpdatesInstanceAndFallback() {

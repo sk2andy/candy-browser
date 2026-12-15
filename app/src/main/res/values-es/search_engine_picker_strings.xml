@@ -1,0 +1,4 @@
+<resources>
+    <string name="settings_search_engine_picker">Selector de buscador en la barra de direcciones</string>
+    <string name="settings_search_engine_picker_summary">Elige otro buscador para una sola búsqueda sin cambiar el predeterminado.</string>
+</resources>

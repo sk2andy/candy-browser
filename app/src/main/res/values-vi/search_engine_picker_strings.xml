@@ -1,0 +1,4 @@
+<resources>
+    <string name="settings_search_engine_picker">Chọn công cụ tìm kiếm trong thanh địa chỉ</string>
+    <string name="settings_search_engine_picker_summary">Chọn công cụ khác cho một lượt tìm kiếm mà không đổi công cụ mặc định.</string>
+</resources>

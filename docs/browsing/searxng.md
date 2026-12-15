@@ -2,6 +2,14 @@
 
 ## Contract
 
+### One-search engine picker
+
+Android Search settings can show an engine picker in the address editor. It is
+off by default. Picking an engine applies only to the current editor session,
+does not change the default or the configured suggestion provider, and never
+takes priority over an explicit search shortcut or direct address. Unconfigured
+SearXNG is not selectable.
+
 ### User search shortcuts
 
 | Concern | Rule | Owner |

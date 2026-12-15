@@ -1,0 +1,4 @@
+<resources>
+    <string name="settings_search_engine_picker">Odabir tražilice u adresnoj traci</string>
+    <string name="settings_search_engine_picker_summary">Odaberite drugu tražilicu za jedno pretraživanje bez promjene zadane.</string>
+</resources>

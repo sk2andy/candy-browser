@@ -1,0 +1,4 @@
+<resources>
+    <string name="settings_search_engine_picker">Valg av søkemotor i adressefeltet</string>
+    <string name="settings_search_engine_picker_summary">Velg en annen søkemotor for ett søk uten å endre standarden.</string>
+</resources>

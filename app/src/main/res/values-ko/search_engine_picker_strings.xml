@@ -1,0 +1,4 @@
+<resources>
+    <string name="settings_search_engine_picker">주소 표시줄에서 검색 엔진 선택</string>
+    <string name="settings_search_engine_picker_summary">기본 설정을 바꾸지 않고 한 번의 검색에 다른 검색 엔진을 선택합니다.</string>
+</resources>

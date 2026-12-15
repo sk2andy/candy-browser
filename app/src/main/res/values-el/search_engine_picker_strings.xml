@@ -1,0 +1,4 @@
+<resources>
+    <string name="settings_search_engine_picker">Επιλογή μηχανής αναζήτησης στη γραμμή διευθύνσεων</string>
+    <string name="settings_search_engine_picker_summary">Επιλέξτε άλλη μηχανή για μία αναζήτηση χωρίς να αλλάξετε την προεπιλογή.</string>
+</resources>

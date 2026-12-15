@@ -1,0 +1,4 @@
+<resources>
+    <string name="settings_search_engine_picker">Suchmaschinenauswahl in der Adressleiste</string>
+    <string name="settings_search_engine_picker_summary">Wähle für eine einzelne Suche eine andere Suchmaschine, ohne den Standard zu ändern.</string>
+</resources>

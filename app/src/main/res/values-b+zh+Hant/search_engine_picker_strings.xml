@@ -1,0 +1,4 @@
+<resources>
+    <string name="settings_search_engine_picker">網址列搜尋引擎選擇器</string>
+    <string name="settings_search_engine_picker_summary">為單次搜尋選擇其他搜尋引擎，不變更預設設定。</string>
+</resources>

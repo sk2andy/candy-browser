@@ -183,6 +183,7 @@ internal fun ExpandedBottomBarContent(
     onDismissEditor: () -> Unit,
     onSubmitAddress: (String) -> Unit,
     showAiModeToggle: Boolean,
+    searchEnginePicker: (@Composable () -> Unit)? = null,
     aiModeSelected: Boolean,
     onAiModeSelectedChange: (Boolean) -> Unit,
     onScanQrCode: () -> Unit,
@@ -617,7 +618,10 @@ internal fun ExpandedBottomBarContent(
                                         )
                                     },
                                 )
-                                if (segmentedAddressBar && searchShortcutKeyword == null) {
+                                if (searchShortcutKeyword == null) {
+                                    searchEnginePicker?.invoke()
+                                }
+                                if (segmentedAddressBar && searchShortcutKeyword == null && searchEnginePicker == null) {
                                     Icon(
                                         Icons.Default.Search,
                                         contentDescription = null,

@@ -1,0 +1,4 @@
+<resources>
+    <string name="settings_search_engine_picker">Výběr vyhledávače v adresním řádku</string>
+    <string name="settings_search_engine_picker_summary">Vyberte jiný vyhledávač pro jedno hledání bez změny výchozího.</string>
+</resources>

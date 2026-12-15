@@ -115,6 +115,11 @@ internal fun settingsSearchDefinitions(
             descriptionRes = R.string.settings_search_shortcuts_summary,
         )
         setting(
+            id = "settings_search_engine_picker",
+            titleRes = R.string.settings_search_engine_picker,
+            descriptionRes = R.string.settings_search_engine_picker_summary,
+        )
+        setting(
                 id = "settings_ai_mode_toggle_title",
                 titleRes = R.string.settings_ai_mode_toggle_title,
                 descriptionRes = R.string.settings_ai_mode_toggle_subtitle,

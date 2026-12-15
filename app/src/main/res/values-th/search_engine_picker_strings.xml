@@ -1,0 +1,4 @@
+<resources>
+    <string name="settings_search_engine_picker">เลือกเครื่องมือค้นหาในแถบที่อยู่</string>
+    <string name="settings_search_engine_picker_summary">เลือกเครื่องมืออื่นสำหรับการค้นหาครั้งเดียวโดยไม่เปลี่ยนค่าเริ่มต้น</string>
+</resources>

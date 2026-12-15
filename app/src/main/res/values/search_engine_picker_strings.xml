@@ -1,0 +1,4 @@
+<resources>
+    <string name="settings_search_engine_picker">Search engine picker in the address bar</string>
+    <string name="settings_search_engine_picker_summary">Choose a different engine for one search without changing your default.</string>
+</resources>

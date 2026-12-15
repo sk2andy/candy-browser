@@ -213,6 +213,7 @@ internal fun BrowserSettingsOverlay(
             linkPeekActionLayout = controller.linkPeekActionLayout,
             searxngSettings = controller.searxngSettings,
             isAiModeToggleVisible = controller.isAiModeToggleVisible,
+            isSearchEnginePickerVisible = controller.isSearchEnginePickerVisible,
             searchSuggestionProvider = controller.searchSuggestionProvider,
             isHistorySuggestionsEnabled = controller.isHistorySuggestionsEnabled,
             isFormDraftSavingEnabled = controller.isFormDraftSavingEnabled,
@@ -341,6 +342,7 @@ internal fun BrowserSettingsOverlay(
             onLinkPeekActionLayoutChanged = controller::updateLinkPeekActionLayout,
             onSearxngSettingsChanged = controller::updateSearxngSettings,
             onAiModeToggleVisibleChanged = controller::updateAiModeToggleVisible,
+            onSearchEnginePickerVisibleChanged = controller::updateSearchEnginePickerVisible,
             onSearchSuggestionProviderChanged = controller::updateSearchSuggestionProvider,
             onHistorySuggestionsEnabledChanged =
                 controller::updateHistorySuggestionsEnabled,

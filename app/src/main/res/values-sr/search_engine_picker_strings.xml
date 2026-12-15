@@ -1,0 +1,4 @@
+<resources>
+    <string name="settings_search_engine_picker">Избор претраживача у адресној траци</string>
+    <string name="settings_search_engine_picker_summary">Изаберите други претраживач за једну претрагу без промене подразумеваног.</string>
+</resources>

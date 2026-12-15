@@ -48,12 +48,14 @@ internal fun SearchSettingsPage(
     searchShortcuts: List<SearchShortcut> = emptyList(),
     searxngSettings: SearxngSettings,
     isAiModeToggleVisible: Boolean,
+    isSearchEnginePickerVisible: Boolean = false,
     searchSuggestionProvider: SearchSuggestionProvider,
     isHistorySuggestionsEnabled: Boolean,
     onSearchEngineChanged: (SearchEngine) -> Unit,
     onSearchShortcutsChanged: (List<SearchShortcut>) -> Unit = {},
     onSearxngSettingsChanged: (SearxngSettings) -> Unit,
     onAiModeToggleVisibleChanged: (Boolean) -> Unit,
+    onSearchEnginePickerVisibleChanged: (Boolean) -> Unit = {},
     onSearchSuggestionProviderChanged: (SearchSuggestionProvider) -> Unit,
     onHistorySuggestionsEnabledChanged: (Boolean) -> Unit,
     onBack: () -> Unit,
@@ -71,6 +73,16 @@ internal fun SearchSettingsPage(
                 searchEngine = searchEngine,
                 onSearchEngineChanged = onSearchEngineChanged,
                 modifier = Modifier.testTag(SearchSettingsTestTags.SearchEngine),
+            )
+            SettingsPreferenceDivider()
+            SettingsSwitch(
+                title = stringResource(R.string.settings_search_engine_picker),
+                subtitle = stringResource(R.string.settings_search_engine_picker_summary),
+                checked = isSearchEnginePickerVisible,
+                onCheckedChange = onSearchEnginePickerVisibleChanged,
+                modifier = Modifier
+                    .testTag("settings_search_engine_picker")
+                    .settingsSearchTarget(stringResource(R.string.settings_search_engine_picker)),
             )
             SettingsPreferenceDivider()
             SettingsSwitch(

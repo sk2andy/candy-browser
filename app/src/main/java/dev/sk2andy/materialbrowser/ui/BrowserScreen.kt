@@ -84,6 +84,8 @@ import dev.sk2andy.materialbrowser.ui.feeds.FeedsEntry
 import dev.sk2andy.materialbrowser.ui.feeds.rememberFeedsEntryState
 import dev.sk2andy.materialbrowser.ui.feeds.FeedsHost
 import dev.sk2andy.materialbrowser.browser.AddressResolver
+import dev.sk2andy.materialbrowser.browser.SearchEngine
+import dev.sk2andy.materialbrowser.browser.SearxngRules
 import dev.sk2andy.materialbrowser.browser.SearchShortcutRules
 import dev.sk2andy.materialbrowser.browser.BLANK_URL
 import dev.sk2andy.materialbrowser.browser.integration.linkrouting.LinkRoutingRules
@@ -1028,6 +1030,14 @@ internal fun BrowserScreen(
         }
     }
     val activeSearchShortcut = SearchShortcutRules.match(addressValue.text, controller.searchShortcuts)
+    var selectedSearchEngineOverride by remember(
+        addressEditorVisible, selectedTab.id, selectedTab.profileId, selectedTab.isIncognito,
+        controller.isSearchEnginePickerVisible,
+    ) { mutableStateOf<SearchEngine?>(null) }
+    val searchEngineOverride = selectedSearchEngineOverride.takeIf {
+        controller.isSearchEnginePickerVisible && activeSearchShortcut == null
+    }
+    val currentSearchEngine = searchEngineOverride ?: controller.searchEngine
     val searchSuggestionClient = remember(selectedTab.profileId, selectedTab.isIncognito) {
         SearchSuggestionClient()
     }
@@ -1054,7 +1064,7 @@ internal fun BrowserScreen(
     }
     val showAiModeToggle = addressEditorVisible && activeSearchShortcut == null && AddressAiModeRules.isToggleVisible(
         input = addressValue.text,
-        searchEngine = controller.searchEngine,
+        searchEngine = currentSearchEngine,
         settingEnabled = controller.isAiModeToggleVisible,
         allowGeckoInternalPages = controller.usesGeckoEngine,
     )
@@ -1164,7 +1174,7 @@ internal fun BrowserScreen(
     fun searchModeFor(input: String) = AddressAiModeRules.searchMode(
         toggleVisible = AddressAiModeRules.isToggleVisible(
             input = input,
-            searchEngine = controller.searchEngine,
+            searchEngine = currentSearchEngine,
             settingEnabled = controller.isAiModeToggleVisible,
             allowGeckoInternalPages = controller.usesGeckoEngine,
         ),
@@ -1233,7 +1243,7 @@ internal fun BrowserScreen(
             is AddressSuggestionItem.Search -> {
                 rootView.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
                 val input = AddressSearchShortcutRules.fill(addressValue.text, item.query, controller.searchShortcuts)
-                controller.submitAddress(input, searchModeFor(input))
+                controller.submitAddress(input, searchModeFor(input), searchEngineOverride)
                 addressEditorVisible = false
             }
             is AddressSuggestionItem.Recall -> selectNavigation(
@@ -1272,7 +1282,11 @@ internal fun BrowserScreen(
         ) {
             is AddressSubmission.Select -> selectSuggestion(submission.suggestion)
             is AddressSubmission.Navigate -> {
-                controller.submitAddressFromAddressBar(submission.input, searchModeFor(submission.input))
+                controller.submitAddressFromAddressBar(
+                    submission.input,
+                    searchModeFor(submission.input),
+                    searchEngineOverride,
+                )
                 addressEditorVisible = false
             }
             AddressSubmission.None -> Unit
@@ -1813,6 +1827,19 @@ internal fun BrowserScreen(
             addressValue = addressValue,
             domainCompletion = domainCompletion,
             addressFocusNonce = addressFocusNonce,
+            searchEnginePicker = if (controller.isSearchEnginePickerVisible && activeSearchShortcut == null) {
+                {
+                    AddressSearchEnginePicker(
+                        current = currentSearchEngine,
+                        searxngConfigured = SearxngRules.normalizedInstanceUrl(
+                            controller.searxngSettings.instanceUrl,
+                        ) != null,
+                        onSelected = { selectedSearchEngineOverride = it },
+                    )
+                }
+            } else {
+                null
+            },
             showAiModeToggle = showAiModeToggle,
             aiModeSelectedState = aiModeSelectedState,
             browserDragOffset = browserDragOffset,

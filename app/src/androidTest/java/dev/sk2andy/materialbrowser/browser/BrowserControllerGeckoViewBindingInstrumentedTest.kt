@@ -3661,6 +3661,29 @@ class BrowserControllerGeckoViewBindingInstrumentedTest {
     }
 
     @Test
+    fun oneSearchEngineOverrideLeavesDefaultAndExplicitShortcutUnchanged() {
+        var lookupCount = 0
+        val fixture = composeRule.runOnIdle { createAddressAppFixture(onLookup = { lookupCount++ }) }
+        composeRule.runOnIdle {
+            val browser = fixture.browser
+            val session = requireNotNull(fixture.session)
+            fun latestLoad(): String? = session.commands.last { it.type == BrowserEngineCommandType.Load }.address
+            browser.updateSearchEngine(SearchEngine.Google)
+            browser.updateSearchShortcuts(listOf(SearchShortcut("yt", "https://www.youtube.com/results?search_query=%s")))
+
+            browser.submitAddressFromAddressBar("one search", searchEngineOverride = SearchEngine.DuckDuckGo)
+            assertEquals("https://duckduckgo.com/?q=one%20search", latestLoad())
+            assertEquals(0, lookupCount)
+            assertEquals(SearchEngine.Google, browser.searchEngine)
+
+            browser.submitAddressFromAddressBar("!yt candy browser", searchEngineOverride = SearchEngine.DuckDuckGo)
+            assertEquals("https://www.youtube.com/results?search_query=candy%20browser", latestLoad())
+            browser.submitAddressFromAddressBar("second search")
+            assertEquals("https://www.google.com/search?q=second%20search", latestLoad())
+        }
+    }
+
+    @Test
     fun addressBarSearchDoesNotLookUpOrLaunchAppsForSearchUrl() {
         var lookupCount = 0
         val fixture = composeRule.runOnIdle {

@@ -794,6 +794,13 @@ class BrowserSessionStore internal constructor(
             .apply()
     }
 
+    fun loadSearchEnginePickerVisible(): Boolean =
+        preferences.getBoolean(KEY_SEARCH_ENGINE_PICKER_VISIBLE, false)
+
+    fun saveSearchEnginePickerVisible(visible: Boolean) {
+        preferences.edit().putBoolean(KEY_SEARCH_ENGINE_PICKER_VISIBLE, visible).apply()
+    }
+
     fun loadAiModeToggleVisible(): Boolean =
         preferences.getBoolean(KEY_AI_MODE_TOGGLE_VISIBLE, false)
 
@@ -1776,6 +1783,7 @@ class BrowserSessionStore internal constructor(
         const val KEY_PAGE_TRANSLATION_PROVIDER = "page_translation_provider"
         const val KEY_SEARXNG_INSTANCE_URL = "searxng_instance_url"
         const val KEY_SEARXNG_SUGGESTION_FALLBACK = "searxng_suggestion_fallback"
+        const val KEY_SEARCH_ENGINE_PICKER_VISIBLE = "search_engine_picker_visible"
         const val KEY_AI_MODE_TOGGLE_VISIBLE = "ai_mode_toggle_visible"
         const val KEY_STATUS_BAR_SCROLL_ENABLED = "status_bar_scroll_enabled_with_disclosure"
         const val KEY_STATUS_BAR_SCROLL_PAGE_ALLOWED = "status_bar_scroll_page_allowed"

@@ -419,6 +419,16 @@ class BrowserSessionStoreInstrumentedTest {
     }
 
     @Test
+    fun searchEnginePickerDefaultsOffAndRoundTrips() {
+        val store = BrowserSessionStore(context)
+        assertFalse(store.loadSearchEnginePickerVisible())
+        store.saveSearchEnginePickerVisible(true)
+        assertTrue(BrowserSessionStore(context).loadSearchEnginePickerVisible())
+        store.saveSearchEnginePickerVisible(false)
+        assertFalse(BrowserSessionStore(context).loadSearchEnginePickerVisible())
+    }
+
+    @Test
     fun aiModeToggleDefaultsToHiddenAndRoundTripsVisibleState() {
         val store = BrowserSessionStore(context)
 
