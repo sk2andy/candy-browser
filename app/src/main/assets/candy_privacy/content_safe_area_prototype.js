@@ -3127,22 +3127,33 @@
   function pressSuggestion({ isTrusted, isPrimary, pointerId }) {
     const state = focusedBar;
     if (!isTrusted || !isPrimary || !state?.panel || state.endPress) return;
+    let timer;
     function endPress() {
+      clearTimeout(timer);
       document.removeEventListener("pointerup", finish, true);
       document.removeEventListener("pointercancel", finish, true);
+      state.panel.removeEventListener("click", clicked, true);
       state.endPress = null;
+    }
+    function release() {
+      if (state.endPress !== endPress) return;
+      endPress();
+      if (state.input !== document.activeElement) releaseFocusedBar();
+    }
+    function clicked(event) {
+      if (event.isTrusted) globalThis.requestAnimationFrame(release);
     }
     function finish(event) {
       if (!event.isTrusted || event.pointerId !== pointerId) return;
-      globalThis.requestAnimationFrame(() => {
-        if (state.endPress !== endPress) return;
-        endPress();
-        if (state.input !== document.activeElement) releaseFocusedBar();
-      });
+      if (event.type === "pointercancel") return release();
+      // A frame can run between pointerup and the compatibility click.
+      // Bound the wait if a drag or a page handler suppresses that click.
+      timer = setTimeout(release, 750);
     }
     state.endPress = endPress;
     document.addEventListener("pointerup", finish, true);
     document.addEventListener("pointercancel", finish, true);
+    state.panel.addEventListener("click", clicked, true);
   }
 
   function releaseFocusedBarPanel() {

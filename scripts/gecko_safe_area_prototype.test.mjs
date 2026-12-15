@@ -686,7 +686,7 @@ test('a change of safe inset realigns suggestions once; blur releases only the p
 });
 
 test('pressing a suggestion can blur the field without moving its click target', () => {
-  for (const end of ['pointerup', 'pointercancel', 'remove', 'route']) {
+  for (const end of ['click', 'suppressed', 'pointercancel', 'remove', 'route']) {
     const { f, input, doc, panel } = focusedToolbar();
     const [press] = panel.eventListeners.get('pointerdown');
     press({ isPrimary: true, isTrusted: true });
@@ -696,12 +696,19 @@ test('pressing a suggestion can blur the field without moving its click target',
     assert.equal(f.computed(panel).top, '80px');
     if (end === 'remove') f.removed(panel);
     else if (end === 'route') f.configure({ navigationGeneration: 2 });
+    else if (end === 'pointercancel') f.event(end);
     else {
-      f.event(end);
+      f.event('pointerup');
+      f.frame(4);
       assert.equal(f.computed(panel).top, '80px');
+      if (end === 'click') {
+        const [clicked] = panel.eventListeners.get('click');
+        clicked({ isTrusted: true });
+      } else f.flush();
     }
     f.frame(4);
     assert.equal(f.computed(panel).top, '48px');
+    assert.equal(panel.eventListeners.get('click').size, 0);
     assert.equal(f.hasListener('pointerup', 'document'), false);
     assert.equal(f.hasListener('pointercancel', 'document'), false);
     assert.equal(panel.eventListeners.get('pointerdown').size, 0);
