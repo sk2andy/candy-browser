@@ -688,6 +688,11 @@ implements them.
 | Toppings | Keep metadata, grants, values and conformance fixtures shared | Gecko userScripts host or WebKit script/message APIs |
 | Cross-platform regression | Reuse deterministic parity fixtures | Android Gecko instrumentation and iOS simulator UI tests |
 
+On Android, the Toppings safety card shows the full guidance on its first visible
+visit. Later visits start with operational details collapsed; the script-risk
+warning and any unsupported-runtime message remain visible. Expanding the card
+does not change script permissions or enable a Topping.
+
 Do not model Firefox extensions as Toppings: their capability and permission contracts are
 different. Both may share catalog metadata later, but execution remains engine-specific.
 

@@ -5,6 +5,8 @@
     <string name="userscript_subtitle">Kleng Verbesserungen fir ze passen Säiten</string>
     <string name="settings_home_userscripts_summary">Personnaliséiert passend Säiten mat Toppings</string>
     <string name="userscript_risk_title">Benotz nëmmen Toppings, deenen s du vertraus</string>
+    <string name="userscript_safety_details_expanded">Detailer ausgeklappt</string>
+    <string name="userscript_safety_details_collapsed">Detailer ageklappt</string>
     <string name="userscript_risk_body">Topping-Code kann op passende Websäiten den Inhalt an d’Sessiounsdate liesen oder änneren, als ageloggte Benotzer handelen an d’Säiterendering verlangsamen. Setz nëmmen Toppings aus vertrauenswürdege Quellen dobäi.</string>
     <string name="userscript_runtime_unsupported">Den Gecko Topping Host konnt net starten. Neestart oder aktualiséiert Candy fir Toppings ze aktivéieren.</string>
     <string name="userscript_scope_title">Ier Dir e Topping addéiert</string>

@@ -5,6 +5,8 @@
     <string name="userscript_subtitle">Small enhancements for matching pages</string>
     <string name="settings_home_userscripts_summary">Customize matching pages with Toppings</string>
     <string name="userscript_risk_title">Only use Toppings you trust</string>
+    <string name="userscript_safety_details_expanded">Details expanded</string>
+    <string name="userscript_safety_details_collapsed">Details collapsed</string>
     <string name="userscript_risk_body">Topping code can read or change page content and session data on matching sites, act as your signed-in user, and slow down the page renderer. Add only Toppings from sources you trust.</string>
     <string name="userscript_runtime_unsupported">The Gecko Topping host could not start. Restart or update Candy to enable Toppings.</string>
     <string name="userscript_scope_title">Before you add a Topping</string>

@@ -4,6 +4,8 @@
     <string name="userscript_subtitle">일치 페이지에 대한 작은 개선</string>
     <string name="settings_home_userscripts_summary">Toppings와 일치하는 페이지를 사용자 정의</string>
     <string name="userscript_risk_title">신뢰할 수 있는 Toppings만 사용하세요</string>
+    <string name="userscript_safety_details_expanded">세부정보 펼쳐짐</string>
+    <string name="userscript_safety_details_collapsed">세부정보 접힘</string>
     <string name="userscript_risk_body">Topping 코드는 해당 사이트의 페이지 콘텐츠와 세션 데이터를 읽거나 변경하고, 로그인한 사용자로 동작하며, 페이지 렌더링을 느리게 할 수 있습니다. 신뢰할 수 있는 출처의 Toppings만 추가하세요.</string>
     <string name="userscript_runtime_unsupported">Gecko Topping 호스트가 시작되지 않았습니다. 다시 시작하거나 업데이트 Candy하여 Toppings를 활성화합니다.</string>
     <string name="userscript_scope_title">Topping를 추가하기 전에</string>

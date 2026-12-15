@@ -4,6 +4,8 @@
     <string name="userscript_subtitle">การปรับปรุงเล็ก ๆ สําหรับหน้าที่ตรงกัน</string>
     <string name="settings_home_userscripts_summary">ปรับเปลี่ยนหน้าที่ตรงกับ Toppings</string>
     <string name="userscript_risk_title">ใช้เฉพาะ Toppings ที่คุณเชื่อถือ</string>
+    <string name="userscript_safety_details_expanded">ขยายรายละเอียดแล้ว</string>
+    <string name="userscript_safety_details_collapsed">ย่อรายละเอียดแล้ว</string>
     <string name="userscript_risk_body">โค้ด Topping สามารถอ่านหรือเปลี่ยนแปลงเนื้อหาหน้าและข้อมูลเซสชันในเว็บไซต์ที่ตรงกัน ทำงานในฐานะผู้ใช้ที่ลงชื่อเข้าใช้ และทำให้การแสดงผลหน้าช้าลง เพิ่มเฉพาะ Toppings จากแหล่งที่คุณเชื่อถือ</string>
     <string name="userscript_runtime_unsupported">โฮสต์ Gecko Topping ไม่สามารถเริ่มต้นได้ เปิดใหม่หรืออัพเดท Candy เพื่อเปิด Toppings</string>
     <string name="userscript_scope_title">ก่อนที่คุณจะเพิ่ม Topping</string>

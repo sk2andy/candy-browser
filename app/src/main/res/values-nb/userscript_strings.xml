@@ -5,6 +5,8 @@
     <string name="userscript_subtitle">Små forbedringer for passende sider</string>
     <string name="settings_home_userscripts_summary">Tilpass sider som passer med Toppings</string>
     <string name="userscript_risk_title">Bruk bare Toppings du stoler på</string>
+    <string name="userscript_safety_details_expanded">Detaljene er utvidet</string>
+    <string name="userscript_safety_details_collapsed">Detaljene er skjult</string>
     <string name="userscript_risk_body">Topping-kode kan lese eller endre sideinnhold og øktdata på aktuelle nettsider, handle som den innloggede brukeren din og gjøre sidegjengivelsen tregere. Legg bare til Toppings fra kilder du stoler på.</string>
     <string name="userscript_runtime_unsupported">Gecko Topping verten kunne ikke starte. Start eller oppdater Candy for å aktivere Toppings.</string>
     <string name="userscript_scope_title">Før du legger til en Topping</string>

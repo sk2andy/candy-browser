@@ -4,6 +4,8 @@
     <string name="userscript_subtitle">对匹配页面进行了小小的改进</string>
     <string name="settings_home_userscripts_summary">用 Toppings 定制匹配页面</string>
     <string name="userscript_risk_title">仅使用你信任的 Toppings</string>
+    <string name="userscript_safety_details_expanded">详细信息已展开</string>
+    <string name="userscript_safety_details_collapsed">详细信息已折叠</string>
     <string name="userscript_risk_body">Topping 代码可以在匹配的网站上读取或更改页面内容和会话数据，以已登录用户的身份操作，并减慢页面渲染。仅添加来自可信来源的 Toppings。</string>
     <string name="userscript_runtime_unsupported">Gecko Topping 宿主无法启动。请重启或更新 Candy 以启用 Toppings。</string>
     <string name="userscript_scope_title">在你添加一个Topping之前</string>

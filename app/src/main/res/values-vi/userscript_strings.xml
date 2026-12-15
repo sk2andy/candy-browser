@@ -4,6 +4,8 @@
     <string name="userscript_subtitle">Cải tiến nhỏ cho các trang phù hợp</string>
     <string name="settings_home_userscripts_summary">Tùy chỉnh trang phù hợp với Toppings</string>
     <string name="userscript_risk_title">Chỉ sử dụng Toppings mà bạn tin tưởng</string>
+    <string name="userscript_safety_details_expanded">Chi tiết đã mở rộng</string>
+    <string name="userscript_safety_details_collapsed">Chi tiết đã thu gọn</string>
     <string name="userscript_risk_body">Mã Topping có thể đọc hoặc thay đổi nội dung trang và dữ liệu phiên trên các trang web phù hợp, hoạt động với tư cách người dùng đã đăng nhập và làm chậm việc hiển thị trang. Chỉ thêm Toppings từ nguồn bạn tin tưởng.</string>
     <string name="userscript_runtime_unsupported">Máy chủ Gecko Topping không thể khởi động. Khởi động lại hoặc cập nhật Candy để cho phép Toppings.</string>
     <string name="userscript_scope_title">Trước khi bạn thêm một Topping</string>

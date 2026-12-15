@@ -5,6 +5,8 @@
     <string name="userscript_subtitle">Kleine verbeteringen voor bijpassende pagina\'s</string>
     <string name="settings_home_userscripts_summary">Passende pagina\'s aanpassen met Toppings</string>
     <string name="userscript_risk_title">Gebruik alleen Toppings die je vertrouwt</string>
+    <string name="userscript_safety_details_expanded">Details uitgeklapt</string>
+    <string name="userscript_safety_details_collapsed">Details ingeklapt</string>
     <string name="userscript_risk_body">Topping-code kan pagina-inhoud en sessiegegevens op overeenkomende websites lezen of wijzigen, handelen als je aangemelde gebruiker en de paginaweergave vertragen. Voeg alleen Toppings toe van bronnen die je vertrouwt.</string>
     <string name="userscript_runtime_unsupported">De Gecko Topping host kon niet starten. Herstart of update Candy om in te schakelen Toppings.</string>
     <string name="userscript_scope_title">Voordat u een Topping toevoegt</string>

@@ -5,6 +5,8 @@
     <string name="userscript_subtitle">Небольшие улучшения для подходящих страниц</string>
     <string name="settings_home_userscripts_summary">Настройка подходящих страниц с помощью Toppings</string>
     <string name="userscript_risk_title">Используйте только Toppings, которым доверяете</string>
+    <string name="userscript_safety_details_expanded">Подробности развёрнуты</string>
+    <string name="userscript_safety_details_collapsed">Подробности свёрнуты</string>
     <string name="userscript_risk_body">Код Topping может читать или изменять содержимое страниц и данные сеанса на подходящих сайтах, действовать от имени вашей учётной записи и замедлять отображение страниц. Добавляйте Toppings только из источников, которым доверяете.</string>
     <string name="userscript_runtime_unsupported">Среду Gecko для Toppings не удалось запустить. Перезапустите или обновите Candy, чтобы включить Toppings.</string>
     <string name="userscript_scope_title">Перед добавлением Topping</string>

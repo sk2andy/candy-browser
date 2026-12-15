@@ -5,6 +5,8 @@
     <string name="userscript_subtitle">Małe ulepszenia pasujących stron</string>
     <string name="settings_home_userscripts_summary">Dostosuj pasujące strony za pomocą Toppings</string>
     <string name="userscript_risk_title">Używaj tylko zaufanych Toppings</string>
+    <string name="userscript_safety_details_expanded">Szczegóły rozwinięte</string>
+    <string name="userscript_safety_details_collapsed">Szczegóły zwinięte</string>
     <string name="userscript_risk_body">Kod Topping może odczytywać i zmieniać treść stron oraz dane sesji w pasujących witrynach, działać w imieniu zalogowanego użytkownika i spowalniać renderowanie stron. Dodawaj tylko Toppings z zaufanych źródeł.</string>
     <string name="userscript_runtime_unsupported">Nie udało się uruchomić hosta Toppings w Gecko. Uruchom ponownie lub zaktualizuj Candy, aby włączyć Toppings.</string>
     <string name="userscript_scope_title">Zanim dodasz Topping</string>

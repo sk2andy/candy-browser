@@ -5,6 +5,8 @@
     <string name="userscript_subtitle">Små forbedringer til matchende sider</string>
     <string name="settings_home_userscripts_summary">Tilpas matchende sider med Toppings</string>
     <string name="userscript_risk_title">Brug kun Toppings, du stoler på</string>
+    <string name="userscript_safety_details_expanded">Detaljer udfoldet</string>
+    <string name="userscript_safety_details_collapsed">Detaljer skjult</string>
     <string name="userscript_risk_body">Topping-kode kan læse eller ændre sideindhold og sessionsdata på matchende hjemmesider, handle som din indloggede bruger og gøre sidegengivelsen langsommere. Tilføj kun Toppings fra kilder, du stoler på.</string>
     <string name="userscript_runtime_unsupported">Gecko Topping værten kunne ikke starte. Genstart eller opdatering Candy for at aktivere Toppings.</string>
     <string name="userscript_scope_title">Før du tilføjer en Topping</string>

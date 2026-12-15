@@ -5,6 +5,8 @@
     <string name="userscript_subtitle">Мало побољшања за одговарајуће странице</string>
     <string name="settings_home_userscripts_summary">Прилагодити одговарајуће странице са Toppings</string>
     <string name="userscript_risk_title">Користите само Toppings којима верујете</string>
+    <string name="userscript_safety_details_expanded">Детаљи су проширени</string>
+    <string name="userscript_safety_details_collapsed">Детаљи су сажети</string>
     <string name="userscript_risk_body">Код Topping-а може да чита или мења садржај странице и податке сесије на одговарајућим веб-сајтовима, делује као ваш пријављени корисник и успори приказ странице. Додајте само Toppings из извора којима верујете.</string>
     <string name="userscript_runtime_unsupported">Gecko систем за Toppings није могао да се покрене. Поново покрените или ажурирајте Candy да омогућите Toppings.</string>
     <string name="userscript_scope_title">Пре него што додате Topping</string>

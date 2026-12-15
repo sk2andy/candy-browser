@@ -5,6 +5,8 @@
     <string name="userscript_subtitle">Drobná vylepšení odpovídajících stránek</string>
     <string name="settings_home_userscripts_summary">Přizpůsobit odpovídající stránky pomocí Toppings</string>
     <string name="userscript_risk_title">Používejte pouze důvěryhodné Toppings</string>
+    <string name="userscript_safety_details_expanded">Podrobnosti rozbaleny</string>
+    <string name="userscript_safety_details_collapsed">Podrobnosti sbaleny</string>
     <string name="userscript_risk_body">Kód Topping může na odpovídajících webech číst nebo měnit obsah stránky a data relace, jednat jako přihlášený uživatel a zpomalovat vykreslování stránky. Přidávejte pouze Toppings z důvěryhodných zdrojů.</string>
     <string name="userscript_runtime_unsupported">Hostitele Toppings v Gecko nelze spustit. Restartujte nebo aktualizujte Candy pro zapnutí Toppings.</string>
     <string name="userscript_scope_title">Před přidáním Topping</string>

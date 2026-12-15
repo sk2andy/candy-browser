@@ -5,6 +5,8 @@
     <string name="userscript_subtitle">Eşleşen sayfalar için küçük gelişmeler</string>
     <string name="settings_home_userscripts_summary">Eşleşen sayfaları Toppings ile özelleştir</string>
     <string name="userscript_risk_title">Yalnızca güvendiğiniz Toppings kullanın</string>
+    <string name="userscript_safety_details_expanded">Ayrıntılar genişletildi</string>
+    <string name="userscript_safety_details_collapsed">Ayrıntılar daraltıldı</string>
     <string name="userscript_risk_body">Topping kodu, eşleşen sitelerde sayfa içeriğini ve oturum verilerini okuyabilir veya değiştirebilir, oturum açmış kullanıcı olarak işlem yapabilir ve sayfanın işlenmesini yavaşlatabilir. Yalnızca güvendiğiniz kaynaklardan Toppings ekleyin.</string>
     <string name="userscript_runtime_unsupported">Gecko Topping makine başlatılamadı. Tekrar başlat veya Toppings etkinleştirmek için Candy güncelle.</string>
     <string name="userscript_scope_title">Topping eklemeden önce</string>

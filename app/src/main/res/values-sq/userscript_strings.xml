@@ -5,6 +5,8 @@
     <string name="userscript_subtitle">Përmirësime të vogla për pajtimet që përputhen</string>
     <string name="settings_home_userscripts_summary">Përshtatni faqet që përputhen me Toppings</string>
     <string name="userscript_risk_title">Përdor vetëm Toppings që u beson</string>
+    <string name="userscript_safety_details_expanded">Detajet janë zgjeruar</string>
+    <string name="userscript_safety_details_collapsed">Detajet janë palosur</string>
     <string name="userscript_risk_body">Kodi i Topping mund të lexojë ose ndryshojë përmbajtjen e faqes dhe të dhënat e sesionit në sajtet që përputhen, të veprojë si përdoruesi juaj i identifikuar dhe të ngadalësojë paraqitjen e faqes. Shto vetëm Toppings nga burime që u beson.</string>
     <string name="userscript_runtime_unsupported">Sistemi Gecko për Toppings nuk mundi të nisej. Rinis ose përditëso Candy për të aktivizuar Toppings.</string>
     <string name="userscript_scope_title">Para se të shtoni një Topping</string>

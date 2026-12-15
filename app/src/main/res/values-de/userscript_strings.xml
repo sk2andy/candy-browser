@@ -5,6 +5,8 @@
     <string name="userscript_subtitle">Kleine Erweiterungen für passende Seiten</string>
     <string name="settings_home_userscripts_summary">Passende Seiten mit Toppings anpassen</string>
     <string name="userscript_risk_title">Nur vertrauenswürdige Toppings verwenden</string>
+    <string name="userscript_safety_details_expanded">Details aufgeklappt</string>
+    <string name="userscript_safety_details_collapsed">Details eingeklappt</string>
     <string name="userscript_risk_body">Topping-Code kann auf passenden Seiten Inhalte und Sitzungsdaten lesen oder ändern, als angemeldeter Nutzer handeln und den Seiten-Renderer verlangsamen. Füge nur Toppings aus vertrauenswürdigen Quellen hinzu.</string>
     <string name="userscript_runtime_unsupported">Der Gecko-Topping-Host konnte nicht starten. Starte oder aktualisiere Candy, um Toppings zu aktivieren.</string>
     <string name="userscript_scope_title">Vor dem Hinzufügen eines Toppings</string>

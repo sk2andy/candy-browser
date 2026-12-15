@@ -5,6 +5,8 @@
     <string name="userscript_subtitle">Små förbättringar för matchande sidor</string>
     <string name="settings_home_userscripts_summary">Anpassa matchande sidor med Toppings</string>
     <string name="userscript_risk_title">Använd bara Toppings du litar på</string>
+    <string name="userscript_safety_details_expanded">Detaljer utfällda</string>
+    <string name="userscript_safety_details_collapsed">Detaljer infällda</string>
     <string name="userscript_risk_body">Topping-kod kan läsa eller ändra sidinnehåll och sessionsdata på matchande webbplatser, agera som din inloggade användare och göra sidrenderingen långsammare. Lägg bara till Toppings från källor du litar på.</string>
     <string name="userscript_runtime_unsupported">Värddatorn Gecko Topping kunde inte starta. Starta om eller uppdatera Candy för att aktivera Toppings.</string>
     <string name="userscript_scope_title">Innan du lägger till en Topping</string>

@@ -4,6 +4,8 @@
     <string name="userscript_subtitle">ページのマッチングのための小さな改良</string>
     <string name="settings_home_userscripts_summary">Toppings と一致するページをカスタマイズする</string>
     <string name="userscript_risk_title">信頼できる Toppings のみを使用してください</string>
+    <string name="userscript_safety_details_expanded">詳細を展開済み</string>
+    <string name="userscript_safety_details_collapsed">詳細を折りたたみ済み</string>
     <string name="userscript_risk_body">Topping のコードは、対象サイトのページ内容やセッションデータを読み取ったり変更したり、ログイン中のユーザーとして操作したり、ページの描画を遅くしたりできます。信頼できる提供元の Toppings のみを追加してください。</string>
     <string name="userscript_runtime_unsupported">Gecko Topping ホストが起動できませんでした. Toppings を有効にするため,再起動または更新 Candy</string>
     <string name="userscript_scope_title">Topping を追加する前に</string>

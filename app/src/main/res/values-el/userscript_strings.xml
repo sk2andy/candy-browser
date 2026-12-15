@@ -5,6 +5,8 @@
     <string name="userscript_subtitle">Μικρές βελτιώσεις για τις αντίστοιχες σελίδες</string>
     <string name="settings_home_userscripts_summary">Προσαρμόστε τις σελίδες που ταιριάζουν με Toppings</string>
     <string name="userscript_risk_title">Χρησιμοποιείτε μόνο Toppings που εμπιστεύεστε</string>
+    <string name="userscript_safety_details_expanded">Οι λεπτομέρειες είναι αναπτυγμένες</string>
+    <string name="userscript_safety_details_collapsed">Οι λεπτομέρειες είναι συμπτυγμένες</string>
     <string name="userscript_risk_body">Ο κώδικας Topping μπορεί να διαβάζει ή να αλλάζει περιεχόμενο και δεδομένα συνεδρίας σε αντίστοιχους ιστότοπους, να ενεργεί ως ο συνδεδεμένος χρήστης σας και να επιβραδύνει την απόδοση της σελίδας. Προσθέτετε μόνο Toppings από πηγές που εμπιστεύεστε.</string>
     <string name="userscript_runtime_unsupported">Ο Gecko Topping οικοδεσπότης δεν μπόρεσε να ξεκινήσει. Επανεκκίνηση ή επικαιροποίηση Candy για να καταστεί δυνατή Toppings.</string>
     <string name="userscript_scope_title">Πριν προσθέσετε ένα Topping</string>

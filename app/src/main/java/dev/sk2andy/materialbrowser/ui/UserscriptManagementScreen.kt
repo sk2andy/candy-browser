@@ -1,5 +1,6 @@
 package dev.sk2andy.materialbrowser.ui
 
+import android.content.Context
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
@@ -25,6 +26,8 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
@@ -40,19 +43,25 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -61,7 +70,11 @@ import dev.sk2andy.materialbrowser.R
 import dev.sk2andy.materialbrowser.shared.ui.settings.settingsSearchTarget
 import dev.sk2andy.materialbrowser.shared.ui.settings.LocalSettingsSearchTarget
 import dev.sk2andy.materialbrowser.shared.topping.ToppingFrameScope
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+
+private const val TOPPINGS_UI_PREFERENCES = "toppings_ui"
+private const val SAFETY_WARNING_SEEN = "safety_warning_seen"
 
 internal data class UserscriptUiItem(
     val id: String,
@@ -80,6 +93,10 @@ internal object UserscriptManagementTestTags {
     const val Add = "userscript_management_add"
     const val Discover = "userscript_management_discover"
     const val Import = "userscript_management_import"
+    const val SafetyToggle = "userscript_management_safety_toggle"
+    const val SafetyRisk = "userscript_management_safety_risk"
+    const val SafetyDetails = "userscript_management_safety_details"
+    const val UnsupportedRuntime = "userscript_management_unsupported_runtime"
     const val EmptyState = "userscript_management_empty"
     const val Editor = "userscript_management_editor"
     const val EditorSource = "userscript_management_editor_source"
@@ -116,6 +133,13 @@ internal fun UserscriptManagementScreen(
     modifier: Modifier = Modifier,
 ) {
     val newScriptName = stringResource(R.string.userscript_new_script_name)
+    val context = LocalContext.current
+    val uiPreferences = remember(context) {
+        context.getSharedPreferences(TOPPINGS_UI_PREFERENCES, Context.MODE_PRIVATE)
+    }
+    var safetyDetailsExpanded by rememberSaveable {
+        mutableStateOf(!uiPreferences.getBoolean(SAFETY_WARNING_SEEN, false))
+    }
     var editorVisible by remember { mutableStateOf(false) }
     var editorId by remember { mutableStateOf<String?>(null) }
     var editorInitialSource by remember { mutableStateOf("") }
@@ -176,8 +200,18 @@ internal fun UserscriptManagementScreen(
                 stringResource(R.string.userscript_import) -> 3
                 else -> 0
             }
+            val listState = rememberLazyListState(initialFirstVisibleItemIndex = initialItem)
+            LaunchedEffect(uiPreferences, listState) {
+                if (!uiPreferences.getBoolean(SAFETY_WARNING_SEEN, false)) {
+                    // A Settings shortcut may open below the warning. Count only a visible visit.
+                    snapshotFlow {
+                        listState.layoutInfo.visibleItemsInfo.any { it.index == 0 }
+                    }.first { it }
+                    uiPreferences.edit().putBoolean(SAFETY_WARNING_SEEN, true).apply()
+                }
+            }
             LazyColumn(
-                state = rememberLazyListState(initialFirstVisibleItemIndex = initialItem),
+                state = listState,
                 modifier = Modifier
                     .weight(1f)
                     .testTag(UserscriptManagementTestTags.List),
@@ -185,7 +219,12 @@ internal fun UserscriptManagementScreen(
                 verticalArrangement = Arrangement.spacedBy(2.dp),
             ) {
                 item {
-                    UserscriptSafetyCard(isRuntimeSupported)
+                    UserscriptSafetyCard(
+                        isRuntimeSupported = isRuntimeSupported,
+                        expanded = safetyDetailsExpanded,
+                        onToggle = { safetyDetailsExpanded = !safetyDetailsExpanded },
+                        modifier = Modifier.padding(bottom = 10.dp),
+                    )
                 }
                 item {
                     Button(
@@ -207,6 +246,7 @@ internal fun UserscriptManagementScreen(
                         modifier = Modifier
                             .fillMaxWidth()
                             .sizeIn(minHeight = 52.dp)
+                            .padding(top = 6.dp)
                             .testTag(UserscriptManagementTestTags.Add)
                             .settingsSearchTarget(stringResource(R.string.userscript_add)),
                         shape = MaterialTheme.shapes.large,
@@ -222,6 +262,7 @@ internal fun UserscriptManagementScreen(
                         modifier = Modifier
                             .fillMaxWidth()
                             .sizeIn(minHeight = 48.dp)
+                            .padding(top = 6.dp)
                             .testTag(UserscriptManagementTestTags.Import)
                             .settingsSearchTarget(stringResource(R.string.userscript_import)),
                         shape = MaterialTheme.shapes.large,
@@ -233,7 +274,7 @@ internal fun UserscriptManagementScreen(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(top = 8.dp, bottom = 2.dp)
+                            .padding(top = 12.dp, bottom = 6.dp)
                             .semantics { heading() },
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
@@ -413,57 +454,90 @@ internal fun UserscriptManagementScreen(
 }
 
 @Composable
-private fun UserscriptSafetyCard(isRuntimeSupported: Boolean) {
+private fun UserscriptSafetyCard(
+    isRuntimeSupported: Boolean,
+    expanded: Boolean,
+    onToggle: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val expansionState = stringResource(
+        if (expanded) R.string.userscript_safety_details_expanded else R.string.userscript_safety_details_collapsed,
+    )
     Surface(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.large,
         color = MaterialTheme.colorScheme.errorContainer,
+        contentColor = MaterialTheme.colorScheme.onErrorContainer,
     ) {
-        Column(
-            modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(5.dp),
-        ) {
-            Text(
-                stringResource(R.string.userscript_risk_title),
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold,
-            )
-            Text(
-                stringResource(R.string.userscript_risk_body),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onErrorContainer,
-            )
-            Spacer(Modifier.height(4.dp))
-            Text(
-                stringResource(R.string.userscript_scope_title),
-                style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.SemiBold,
-            )
-            Text(
-                stringResource(R.string.userscript_regular_tabs_only),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onErrorContainer,
-            )
-            Text(
-                stringResource(R.string.userscript_no_gm_apis),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onErrorContainer,
-            )
-            Text(
-                stringResource(R.string.userscript_reload_notice),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onErrorContainer,
-            )
-            if (!isRuntimeSupported) {
+        Column {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable(role = Role.Button, onClick = onToggle)
+                    .sizeIn(minHeight = 48.dp)
+                    .padding(horizontal = 16.dp, vertical = 6.dp)
+                    .semantics { stateDescription = expansionState }
+                    .testTag(UserscriptManagementTestTags.SafetyToggle),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
                 Text(
-                    stringResource(R.string.userscript_runtime_unsupported),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.error,
-                    fontWeight = FontWeight.SemiBold,
+                    stringResource(R.string.userscript_risk_title),
+                    modifier = Modifier.weight(1f),
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
                 )
+                Icon(
+                    if (expanded) Icons.Default.KeyboardArrowUp else Icons.Default.KeyboardArrowDown,
+                    contentDescription = null,
+                )
+            }
+            Column(
+                modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(5.dp),
+            ) {
+                Text(
+                    stringResource(R.string.userscript_risk_body),
+                    style = MaterialTheme.typography.bodySmall,
+                    modifier = Modifier.testTag(UserscriptManagementTestTags.SafetyRisk),
+                )
+                if (!isRuntimeSupported) {
+                    Text(
+                        stringResource(R.string.userscript_runtime_unsupported),
+                        style = MaterialTheme.typography.bodySmall,
+                        fontWeight = FontWeight.SemiBold,
+                        modifier = Modifier.testTag(UserscriptManagementTestTags.UnsupportedRuntime),
+                    )
+                }
+                if (expanded) {
+                    UserscriptSafetyDetails()
+                }
             }
         }
     }
+}
+
+@Composable
+private fun UserscriptSafetyDetails() {
+    Spacer(Modifier.height(4.dp))
+    Text(
+        stringResource(R.string.userscript_scope_title),
+        style = MaterialTheme.typography.titleSmall,
+        fontWeight = FontWeight.SemiBold,
+        modifier = Modifier.testTag(UserscriptManagementTestTags.SafetyDetails),
+    )
+    Text(
+        stringResource(R.string.userscript_regular_tabs_only),
+        style = MaterialTheme.typography.bodySmall,
+    )
+    Text(
+        stringResource(R.string.userscript_no_gm_apis),
+        style = MaterialTheme.typography.bodySmall,
+    )
+    Text(
+        stringResource(R.string.userscript_reload_notice),
+        style = MaterialTheme.typography.bodySmall,
+    )
 }
 
 @Composable

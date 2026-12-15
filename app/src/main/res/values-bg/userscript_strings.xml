@@ -5,6 +5,8 @@
     <string name="userscript_subtitle">Малки подобрения за съвпадащи страници</string>
     <string name="settings_home_userscripts_summary">Приспособяване на съответстващи страници с Toppings</string>
     <string name="userscript_risk_title">Използвайте само Toppings, на които имате доверие</string>
+    <string name="userscript_safety_details_expanded">Подробностите са разгънати</string>
+    <string name="userscript_safety_details_collapsed">Подробностите са свити</string>
     <string name="userscript_risk_body">Кодът на Topping може да чете или променя съдържанието на страницата и данните на сесията в съответстващите сайтове, да действа като вашия влязъл потребител и да забави визуализирането на страницата. Добавяйте само Toppings от източници, на които имате доверие.</string>
     <string name="userscript_runtime_unsupported">Системата Gecko за Toppings не можа да стартира. Рестартирайте или актуализирайте Candy, за да включите Toppings.</string>
     <string name="userscript_scope_title">Преди да добавите Topping</string>

@@ -1,5 +1,8 @@
 package dev.sk2andy.materialbrowser.ui
 
+import android.content.Context
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -8,6 +11,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
+import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import dev.sk2andy.materialbrowser.shared.topping.ToppingFrameScope
 import dev.sk2andy.materialbrowser.ui.theme.MaterialBrowserTheme
@@ -175,6 +179,56 @@ class UserscriptManagementScreenInstrumentedTest {
             changes,
         )
         composeRule.onNodeWithTag(UserscriptManagementTestTags.FrameScopeDialog).assertDoesNotExist()
+    }
+
+    @Test
+    fun safetyDetailsStartExpandedThenCollapseOnReentryWithoutHidingRisk() {
+        val prefs = ApplicationProvider.getApplicationContext<Context>()
+            .getSharedPreferences("toppings_ui", Context.MODE_PRIVATE)
+        val seenBefore = prefs.getBoolean("safety_warning_seen", false)
+        val hadSeenValue = prefs.contains("safety_warning_seen")
+        prefs.edit().remove("safety_warning_seen").apply()
+        val show = mutableStateOf(true)
+        try {
+            composeRule.setContent {
+                MaterialBrowserTheme {
+                    if (show.value) {
+                        UserscriptManagementScreen(
+                            scripts = emptyList(),
+                            isRuntimeSupported = false,
+                            onToggle = { _, _, onResult -> onResult(null) },
+                            onSave = { _, _, onResult -> onResult(null) },
+                            onDelete = { _, onResult -> onResult(null) },
+                            onImport = {},
+                            onDismiss = {},
+                        )
+                    }
+                }
+            }
+
+            val tags = UserscriptManagementTestTags
+            composeRule.onNodeWithTag(tags.SafetyDetails).assertExists()
+            composeRule.waitUntil(timeoutMillis = 5_000) {
+                prefs.getBoolean("safety_warning_seen", false)
+            }
+            composeRule.runOnIdle { show.value = false }
+            composeRule.onNodeWithTag(tags.Screen).assertDoesNotExist()
+            composeRule.runOnIdle { show.value = true }
+
+            composeRule.onNodeWithTag(tags.SafetyDetails).assertDoesNotExist()
+            composeRule.onNodeWithTag(tags.SafetyRisk).assertIsDisplayed()
+            composeRule.onNodeWithTag(tags.UnsupportedRuntime).assertIsDisplayed()
+            composeRule.onNodeWithTag(tags.SafetyToggle).performClick()
+            composeRule.onNodeWithTag(tags.SafetyDetails).assertIsDisplayed()
+            composeRule.onNodeWithTag(tags.SafetyToggle).performClick()
+            composeRule.onNodeWithTag(tags.SafetyDetails).assertDoesNotExist()
+            composeRule.onNodeWithTag(tags.Discover).assertIsDisplayed()
+        } finally {
+            val edit = prefs.edit()
+            if (hadSeenValue) edit.putBoolean("safety_warning_seen", seenBefore)
+            else edit.remove("safety_warning_seen")
+            edit.apply()
+        }
     }
 
     private fun testScript() = UserscriptUiItem(
