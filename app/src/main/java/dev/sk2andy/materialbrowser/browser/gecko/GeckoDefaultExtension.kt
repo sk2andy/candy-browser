@@ -278,7 +278,6 @@ internal object GeckoDefaultExtensionRules {
     private const val MAX_NAME_LENGTH = 512
     private const val MAX_VERSION_LENGTH = 128
     private const val MAX_XPI_BYTES = 16L * 1024L * 1024L
-    private const val MIN_TRUSTED_SIGNED_STATE = 2
     private const val PINNED_AMO_FILE_PREFIX =
         "https://addons.mozilla.org/firefox/downloads/file/"
     private val NUMERIC_VERSION_PATTERN = Regex("[0-9]{1,8}(\\.[0-9]{1,8}){1,3}")

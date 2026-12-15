@@ -40,6 +40,7 @@ internal data class GeckoExtensionActionState(
     val badgeBackgroundColor: Int?,
     val badgeTextColor: Int?,
     val icon: Bitmap? = null,
+    val isSignedUserscriptManager: Boolean = false,
 )
 
 internal data class GeckoExtensionSessionIdentity(
@@ -66,6 +67,7 @@ internal data class GeckoExtensionCreateTabRequest(
     val cookieStoreId: String?,
     val discarded: Boolean,
     val openInReaderMode: Boolean,
+    val managerPageTitle: String? = null,
 )
 
 internal data class GeckoExtensionUpdateTabRequest(
@@ -77,6 +79,7 @@ internal data class GeckoExtensionUpdateTabRequest(
     val highlighted: Boolean?,
     val muted: Boolean?,
     val autoDiscardable: Boolean?,
+    val managerPageTitle: String? = null,
 )
 
 internal enum class GeckoExtensionTabRequestRejection {

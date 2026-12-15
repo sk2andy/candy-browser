@@ -543,7 +543,12 @@ internal class GeckoViewExtensionChrome(
                             ?.takeIf { action -> action.identity == owner }
                             ?.state
                     }
-                    GeckoExtensionChromeRules.resolveAction(default, override)
+                    val action = GeckoExtensionChromeRules.resolveAction(default, override)
+                    if (GeckoUserscriptManagerRules.isVerified(extension)) {
+                        action?.copy(isSignedUserscriptManager = true)
+                    } else {
+                        action
+                    }
                 }
             }
             .filter(GeckoExtensionActionState::enabled)
@@ -642,6 +647,7 @@ private fun WebExtension.toCandyChromeExtension() = GeckoExtension(
     allowedInPrivateBrowsing = metaData.allowedInPrivateBrowsing,
     isBuiltIn = isBuiltIn,
     temporary = metaData.temporary,
+    signedState = metaData.signedState,
     disabledFlags = metaData.disabledFlags,
     location = location,
     baseUrl = metaData.baseUrl,

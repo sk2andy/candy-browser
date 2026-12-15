@@ -8,6 +8,85 @@ import org.junit.Test
 
 class GeckoExtensionChromeRulesTest {
     @Test
+    fun `userscript manager handoff requires a live enabled signed action on the selected regular Gecko tab`() {
+        val key = actionKey().copy(extensionId = MANAGER_ID)
+        val manager = action(null, "Any title", null).copy(key = key, isSignedUserscriptManager = true)
+        fun eligible(
+            candidate: GeckoExtensionActionState = manager,
+            selected: String = "current",
+            gecko: Boolean = true,
+            privateTab: Boolean = false,
+        ) = GeckoUserscriptManagerRules.handlesInstall(
+            gecko = gecko,
+            tabId = "current",
+            selectedTabId = selected,
+            isPrivate = privateTab,
+            actions = listOf(candidate),
+        )
+        assertTrue(eligible())
+        assertTrue(eligible(manager.copy(key = key.copy(tabId = "current"))))
+        assertFalse(eligible(manager.copy(enabled = false)))
+        assertFalse(eligible(manager.copy(key = key.copy(tabId = "other"))))
+        assertFalse(eligible(manager.copy(key = key.copy(kind = GeckoExtensionActionKind.Page))))
+        assertFalse(eligible(manager.copy(key = actionKey(), title = "Violentmonkey")))
+        assertFalse(eligible(manager.copy(isSignedUserscriptManager = false)))
+        assertFalse(eligible(selected = "other"))
+        assertFalse(eligible(privateTab = true))
+        assertFalse(eligible(gecko = false))
+    }
+
+    @Test
+    fun `only the verified manager can open its own ephemeral installer and options pages`() {
+        val manager = extension().copy(id = MANAGER_ID, signedState = 2)
+        val installer = "moz-extension://fixture-uuid/confirm/index.html#fixture"
+        val options = "moz-extension://fixture-uuid/options/index.html#settings"
+        fun create(url: String, candidate: GeckoExtension = manager) =
+            GeckoExtensionChromeRules.validateCreateTab(
+                createRequest(url = url).copy(extensionId = MANAGER_ID),
+                candidate,
+            )
+        fun title(url: String, candidate: GeckoExtension = manager) =
+            (create(url, candidate) as GeckoExtensionTabRequestResult.Allowed).value.managerPageTitle
+
+        assertEquals("Violentmonkey", title(installer))
+        assertEquals("Violentmonkey", title(options))
+        assertNull(title("https://example.com/confirm/index.html"))
+        assertNull(title("moz-extension://fixture-uuid/other.html"))
+        assertNull(title(installer, manager.copy(temporary = true)))
+        assertNull(title(installer, manager.copy(isBuiltIn = true)))
+        assertNull(title(installer, manager.copy(signedState = 1)))
+        assertTrue(create(installer, extension()) is GeckoExtensionTabRequestResult.Rejected)
+        assertTrue(create(installer, manager.copy(enabled = false)) is GeckoExtensionTabRequestResult.Rejected)
+        assertTrue(create("moz-extension://foreign/confirm/index.html") is GeckoExtensionTabRequestResult.Rejected)
+        val update = GeckoExtensionChromeRules.validateUpdateTab(
+            updateRequest(identity()).copy(extensionId = MANAGER_ID, url = installer),
+            manager,
+            identity(),
+        ) as GeckoExtensionTabRequestResult.Allowed
+        assertEquals("Violentmonkey", update.value.managerPageTitle)
+    }
+
+    @Test
+    fun `manager pages require a regular tab even if private extension access was granted`() {
+        val manager = extension(allowedInPrivateBrowsing = true).copy(id = MANAGER_ID, signedState = 2)
+        val installer = "moz-extension://fixture-uuid/confirm/index.html#fixture"
+        val privateTab = identity(isPrivate = true)
+        for (source in listOf(privateTab, null)) {
+            val result = GeckoExtensionChromeRules.validateCreateTab(
+                createRequest(url = installer, source = source).copy(extensionId = MANAGER_ID),
+                manager,
+            )
+            assertTrue(result is GeckoExtensionTabRequestResult.Rejected)
+        }
+        val update = GeckoExtensionChromeRules.validateUpdateTab(
+            updateRequest(privateTab).copy(extensionId = MANAGER_ID, url = installer),
+            manager,
+            privateTab,
+        )
+        assertTrue(update is GeckoExtensionTabRequestResult.Rejected)
+    }
+
+    @Test
     fun `action key exposes unique Bundle-saveable identity`() {
         val defaultAction = GeckoExtensionActionKey(
             extensionId = "extension@example.test",
@@ -430,6 +509,7 @@ class GeckoExtensionChromeRulesTest {
     )
 
     private companion object {
+        const val MANAGER_ID = "{aecec67f-0d10-4fa7-b7c7-609a2db280cf}"
         const val EXTENSION_ID = "fixture@example.com"
     }
 }

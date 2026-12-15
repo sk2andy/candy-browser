@@ -2,6 +2,8 @@ package dev.sk2andy.materialbrowser.browser.gecko
 
 import android.graphics.Bitmap
 
+internal const val MIN_TRUSTED_SIGNED_STATE = 2
+
 internal data class GeckoExtension(
     val id: String,
     val name: String?,

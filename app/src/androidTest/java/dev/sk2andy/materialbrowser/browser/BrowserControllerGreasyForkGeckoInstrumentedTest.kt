@@ -12,6 +12,9 @@ import dev.sk2andy.materialbrowser.browser.actions.BrowserContentTargetListener
 import dev.sk2andy.materialbrowser.browser.gecko.AndroidBrowserEngineSessionPort
 import dev.sk2andy.materialbrowser.browser.gecko.BrowserEnginePreviewCapture
 import dev.sk2andy.materialbrowser.browser.gecko.BrowserEnginePreparedSession
+import dev.sk2andy.materialbrowser.browser.gecko.GeckoExtensionActionKey
+import dev.sk2andy.materialbrowser.browser.gecko.GeckoExtensionActionKind
+import dev.sk2andy.materialbrowser.browser.gecko.GeckoExtensionActionState
 import dev.sk2andy.materialbrowser.browser.gecko.GeckoFindResult
 import dev.sk2andy.materialbrowser.browser.gecko.GeckoMainFrameNavigationRequest
 import dev.sk2andy.materialbrowser.browser.gecko.GeckoMediaCommand
@@ -117,6 +120,46 @@ class BrowserControllerGreasyForkGeckoInstrumentedTest {
             assertTrue(controller.userScripts.isEmpty())
             assertTrue(UserScriptStore(activity).load().isEmpty())
         }
+    }
+
+    @Test
+    fun signedManagerReceivesRegularNavigationWithoutCandyDownloadingOrInstalling() {
+        activityRule.scenario.onActivity { activity ->
+            controller.installGeckoEngineSessionForTesting(HistorySession(controller.selectedTabId))
+            val manager = GeckoExtensionActionState(
+                key = GeckoExtensionActionKey(
+                    extensionId = "{aecec67f-0d10-4fa7-b7c7-609a2db280cf}",
+                    tabId = null,
+                    kind = GeckoExtensionActionKind.Browser,
+                ),
+                title = "Violentmonkey",
+                enabled = true,
+                badgeText = null,
+                badgeBackgroundColor = null,
+                badgeTextColor = null,
+                isSignedUserscriptManager = true,
+            )
+            controller.firefoxExtensionActions.add(manager)
+            assertEquals(
+                GeckoNavigationRequestDecision.Allow,
+                controller.dispatchSelectedGeckoNavigationRequestForTesting(
+                    request(hasGesture = true, target = BrowserEngineNavigationTarget.Current),
+                ),
+            )
+            assertNull(controller.greasyForkInstallPrompt)
+            assertEquals(0, downloads)
+            assertTrue(UserScriptStore(activity).load().isEmpty())
+
+            controller.firefoxExtensionActions.clear()
+            assertEquals(
+                GeckoNavigationRequestDecision.Deny,
+                controller.dispatchSelectedGeckoNavigationRequestForTesting(
+                    request(hasGesture = true, target = BrowserEngineNavigationTarget.Current),
+                ),
+            )
+            assertEquals(1, downloads)
+        }
+        waitForReview()
     }
 
     @Test

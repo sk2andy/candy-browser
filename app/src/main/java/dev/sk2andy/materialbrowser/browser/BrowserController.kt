@@ -154,6 +154,7 @@ import dev.sk2andy.materialbrowser.browser.gecko.GeckoExtensionOptionsTarget
 import dev.sk2andy.materialbrowser.browser.gecko.GeckoExtensionPopupIdentity
 import dev.sk2andy.materialbrowser.browser.gecko.GeckoExtensionSessionIdentity
 import dev.sk2andy.materialbrowser.browser.gecko.GeckoExtensionUpdateTabRequest
+import dev.sk2andy.materialbrowser.browser.gecko.GeckoUserscriptManagerRules
 import dev.sk2andy.materialbrowser.browser.gecko.GeckoMediaCommand
 import dev.sk2andy.materialbrowser.browser.gecko.GeckoInlineVideoIdentity
 import dev.sk2andy.materialbrowser.browser.gecko.GeckoInlineVideoGestureHaptic
@@ -2794,8 +2795,13 @@ class BrowserController(
                         request: GeckoExtensionCreateTabRequest,
                         session: BrowserEnginePreparedSession,
                     ): String? {
-                        val existingTabIds = tabs.mapTo(hashSetOf(), BrowserTab::id)
                         val source = request.source
+                        val managerTitle = request.managerPageTitle
+                        if (managerTitle != null &&
+                            (source == null || source.isPrivate || !isCurrentSession(source) ||
+                                source.tabId != selectedTabId || !isRegularUserscriptManagerContext())
+                        ) return null
+                        val existingTabIds = tabs.mapTo(hashSetOf(), BrowserTab::id)
                         val tabId = if (request.active) {
                             this@BrowserController.createTab(
                                 isIncognito = source?.isPrivate == true,
@@ -2818,6 +2824,19 @@ class BrowserController(
                             this@BrowserController.closeTab(tabId)
                             return null
                         }
+                        // Gecko already validated this against the requesting extension's exact
+                        // origin. Give only its own manager pages the ephemeral options-tab chrome.
+                        if (managerTitle != null && source != null) {
+                            val chrome = FirefoxExtensionOptionsTabChrome.create(
+                                managerTitle,
+                                requireNotNull(request.url),
+                            )
+                            if (chrome == null || !isCurrentSession(source)) {
+                                this@BrowserController.closeTab(tabId)
+                                return null
+                            }
+                            firefoxExtensionOptionsTabs[tabId] = chrome
+                        }
                         if (!browserEngineSessionFactory.prepareSession(tabId, session)) {
                             this@BrowserController.closeTab(tabId)
                             return null
@@ -2828,6 +2847,14 @@ class BrowserController(
 
                     override fun updateTab(request: GeckoExtensionUpdateTabRequest): Boolean {
                         if (!isCurrentSession(request.target)) return false
+                        // Violentmonkey falls back to tabs.create on refusal. Never convert an
+                        // existing web tab (with history) into a privileged installer.
+                        val url = request.url
+                        if (url != null &&
+                            request.managerPageTitle != null &&
+                            (!isRegularUserscriptManagerContext() ||
+                                firefoxExtensionOptionsTabs[request.target.tabId]?.owns(url) != true)
+                        ) return false
                         request.pinned?.let { pinned ->
                             this@BrowserController.setTabPinned(request.target.tabId, pinned)
                         }
@@ -6560,6 +6587,19 @@ class BrowserController(
             }
         }
     }
+
+    private fun isRegularUserscriptManagerContext(): Boolean =
+        usesGeckoEngine && capsuleWindowId == null && activeCapsuleId == null &&
+            externalLinkPreviewState == null && !selectedTab.isIncognito
+
+    private fun handledByUserscriptManager(tabId: String): Boolean =
+        GeckoUserscriptManagerRules.handlesInstall(
+            gecko = isRegularUserscriptManagerContext(),
+            tabId = tabId,
+            selectedTabId = selectedTabId,
+            isPrivate = selectedTab.isIncognito,
+            actions = firefoxExtensionActions,
+        )
 
     private fun beginGreasyForkInstall(tabId: String, url: String) {
         val tab = tabs.firstOrNull { it.id == tabId } ?: return
@@ -13724,7 +13764,7 @@ class BrowserController(
                 request.url,
                 BrowserUriPolicy.normalizeHttpUrl(session.historyUrlAtOffset(0)) ?: currentUrl,
                 request.hasUserGesture,
-            )
+            ) && !handledByUserscriptManager(tabId)
         ) {
             beginGreasyForkInstall(tabId, request.url)
             return GeckoNavigationRequestDecision.Deny
@@ -13915,7 +13955,7 @@ class BrowserController(
                 BrowserUriPolicy.normalizeHttpUrl(openerSession.historyUrlAtOffset(0))
                     ?: pageUrls[openerTabId] ?: opener.url,
                 hasUserGesture = false,
-            )
+            ) && !handledByUserscriptManager(openerTabId)
         ) {
             beginGreasyForkInstall(openerTabId, request.url)
             return false

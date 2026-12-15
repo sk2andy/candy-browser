@@ -52,6 +52,9 @@ internal object GeckoExtensionChromeRules {
         request: GeckoExtensionCreateTabRequest,
         extension: GeckoExtension,
     ): GeckoExtensionTabRequestResult<GeckoExtensionCreateTabRequest> {
+        if (request.extensionId != extension.id) {
+            return GeckoExtensionTabRequestResult.Rejected(GeckoExtensionTabRequestRejection.Disabled)
+        }
         extensionRejection(extension, request.source)?.let {
             return GeckoExtensionTabRequestResult.Rejected(it)
         }
@@ -73,7 +76,16 @@ internal object GeckoExtensionChromeRules {
                     GeckoExtensionTabRequestRejection.InvalidUrl,
                 )
             }
-        return GeckoExtensionTabRequestResult.Allowed(request.copy(url = normalizedUrl))
+        val managerPageTitle = GeckoUserscriptManagerRules.managerPageTitle(extension, normalizedUrl)
+        if (managerPageTitle != null && request.source == null) {
+            return GeckoExtensionTabRequestResult.Rejected(GeckoExtensionTabRequestRejection.StaleSession)
+        }
+        if (managerPageTitle != null && request.source?.isPrivate == true) {
+            return GeckoExtensionTabRequestResult.Rejected(GeckoExtensionTabRequestRejection.PrivateAccessDenied)
+        }
+        return GeckoExtensionTabRequestResult.Allowed(
+            request.copy(url = normalizedUrl, managerPageTitle = managerPageTitle),
+        )
     }
 
     fun validateUpdateTab(
@@ -81,6 +93,9 @@ internal object GeckoExtensionChromeRules {
         extension: GeckoExtension,
         currentTarget: GeckoExtensionSessionIdentity?,
     ): GeckoExtensionTabRequestResult<GeckoExtensionUpdateTabRequest> {
+        if (request.extensionId != extension.id) {
+            return GeckoExtensionTabRequestResult.Rejected(GeckoExtensionTabRequestRejection.Disabled)
+        }
         if (currentTarget != request.target) {
             return GeckoExtensionTabRequestResult.Rejected(
                 GeckoExtensionTabRequestRejection.StaleSession,
@@ -102,7 +117,13 @@ internal object GeckoExtensionChromeRules {
                     GeckoExtensionTabRequestRejection.InvalidUrl,
                 )
             }
-        return GeckoExtensionTabRequestResult.Allowed(request.copy(url = normalizedUrl))
+        val managerPageTitle = GeckoUserscriptManagerRules.managerPageTitle(extension, normalizedUrl)
+        if (managerPageTitle != null && request.target.isPrivate) {
+            return GeckoExtensionTabRequestResult.Rejected(GeckoExtensionTabRequestRejection.PrivateAccessDenied)
+        }
+        return GeckoExtensionTabRequestResult.Allowed(
+            request.copy(url = normalizedUrl, managerPageTitle = managerPageTitle),
+        )
     }
 
     fun mayCloseTab(

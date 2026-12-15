@@ -33,6 +33,27 @@ installation JavaScript may delay navigation until the gesture is no longer repo
 On first use, Greasy Fork may first display its own userscript-manager instructions; choosing its
 option to continue with an existing manager proceeds to Candy's confirmation.
 
+## Violentmonkey on Android Gecko
+
+Install [Violentmonkey from Mozilla Add-ons](https://addons.mozilla.org/android/addon/violentmonkey/)
+through **Settings → Firefox extensions** and review the permission request. The manager is
+optional; Candy neither bundles it nor grants it permissions automatically. Existing Toppings
+stay in Candy. Do not install the same script in both managers unless it should run twice.
+
+In a selected regular Gecko tab, the browser action of the enabled, non-temporary, signed add-on
+with the official GUID lets Greasy Fork links continue through normal browser navigation rather
+than starting a competing Candy download. The same applies to delayed new-window requests.
+Private tabs, previews, Site Capsules, WebView and missing/disabled managers get no new handoff.
+Other HTTPS `.user.js` links already use normal navigation. Violentmonkey's own
+[request listener](https://github.com/violentmonkey/violentmonkey/blob/master/src/background/utils/tab-redirector.js)
+decides which links it recognizes and supplies its own confirmation. No URL is fetched, imported
+or approved on its behalf. After Gecko verifies the requesting extension and its own origin,
+its installer and dashboard open as session-only extension pages. A request to turn an ordinary
+tab into the installer is refused so the manager can open a fresh tab instead.
+
+This is not a GM privilege bridge or an assertion that every desktop Firefox API is available
+on Android. System WebView and iOS continue to provide scoped Toppings, not WebExtensions.
+
 ## Discovery catalog
 
 - **Toppings entdecken** fetches `catalog.json` only when that settings page opens. The public
@@ -181,6 +202,8 @@ option to continue with an existing manager proceeds to Candy's confirmation.
 | Catalog schema, integrity and cache | `ToppingCatalogParserTest`, `ToppingVerifierTest`, `ToppingCatalogStoreInstrumentedTest` |
 | Discovery semantics and actions | `ToppingCatalogScreenInstrumentedTest` |
 | Greasy Fork URL, download and confirmation | `GreasyForkInstallTest`, `GreasyForkInstallDialogInstrumentedTest`, `BrowserControllerGreasyForkInstrumentedTest` |
+| Violentmonkey identity, origin, handoff and fallback | `GeckoExtensionChromeRulesTest`, `BrowserControllerGreasyForkGeckoInstrumentedTest` |
+| Live AMO package consent refusal (fresh emulator only) | `ViolentmonkeyConsentInstrumentedTest` with `-e checkViolentmonkeyAmo true`; this never approves installation |
 | WebView URL/frame guard and document-scoped bridge lifecycle | `UserScriptInjectionTest`, `UserScriptApiTest`, `UserScriptBridgeContractTest` |
 | Shared iOS metadata/grants/dependency and URL policy | `shared:ToppingRulesTest` |
 | iOS compiler and WebKit contract | `swiftc -typecheck` over `iosApp/CandyIos/*.swift`; `CandyIos` simulator build/smoke |
