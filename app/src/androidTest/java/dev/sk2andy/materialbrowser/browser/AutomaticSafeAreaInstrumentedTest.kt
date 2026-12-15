@@ -93,6 +93,39 @@ class AutomaticSafeAreaInstrumentedTest {
     }
 
     @Test
+    fun geckoKeepsDelayedSuggestionsBelowReopenedSearch() {
+        assertReopenedSearch(AndroidBrowserEngineKind.GeckoView)
+    }
+
+    @Test
+    fun systemWebViewKeepsDelayedSuggestionsBelowReopenedSearch() {
+        assertReopenedSearch(AndroidBrowserEngineKind.SystemWebView)
+    }
+
+    private fun assertReopenedSearch(engine: AndroidBrowserEngineKind) {
+        withSafeAreaPage(engine, REOPENED_SEARCH_PAGE) { scenario ->
+            val field = tapTrigger(scenario, engine)
+            awaitPage(scenario, "Results")
+            val device = UiDevice.getInstance(InstrumentationRegistry.getInstrumentation())
+            assertTrue(device.click(field.getInt("x"), field.getInt("y")))
+            val report = JSONObject(awaitPage(scenario, "Reopened").substringAfter('|'))
+            val safeTop = safeTopPx(scenario).toDouble()
+            for (phase in listOf("opened", "settled")) {
+                val sample = report.getJSONObject(phase)
+                val message = "$engine $phase $sample"
+                assertEquals(message, safeTop, sample.getDouble("topPx"), 2.0)
+                assertEquals(message, 0.0, sample.getDouble("gap"), CSS_TOLERANCE)
+                assertTrue(message, sample.getBoolean("accessible"))
+            }
+            val row = report.getJSONObject("settled")
+            val x = row.getInt("x")
+            val y = row.getInt("y")
+            assertTrue(device.click(x, y))
+            assertEquals("Chosen|First|First", awaitPage(scenario, "Chosen"))
+        }
+    }
+
+    @Test
     fun geckoProtectsSlidingDrawer() {
         assertStableInsets(AndroidBrowserEngineKind.GeckoView, drawer = true)
     }
@@ -660,6 +693,65 @@ class AutomaticSafeAreaInstrumentedTest {
               measure(header, () => parseFloat(getComputedStyle(document.body).paddingTop));
               setTimeout(() => header.classList.add('loaded'), 180);
               setTimeout(() => window.dispatchEvent(new Event('resize')), 350);
+            </script>
+        """.trimIndent()
+
+        val REOPENED_SEARCH_PAGE = """
+            <!doctype html><meta name="viewport" content="width=device-width,initial-scale=1">
+            <title>Landing</title>
+            <style>
+              body{margin:0;min-height:180vh}
+              header{position:fixed;top:0;left:0;right:0;height:48px}
+              input{display:block;width:90%;height:28px;margin:10px auto;font-size:16px}
+            </style>
+            <header><form><input type="search" autocomplete="off"></form></header>
+            <script>
+              const bar = document.querySelector('header');
+              const trigger = document.querySelector('input');
+              trigger.onfocus = () => {
+                if (!trigger.value) {
+                  trigger.value = 'query';
+                  setTimeout(() => {
+                    trigger.blur();
+                    document.title = 'Results';
+                  }, 450);
+                  return;
+                }
+                // A fixed descendant refers to the viewport, not its shifted toolbar.
+                setTimeout(() => {
+                  const panel = document.createElement('div');
+                  panel.style.cssText = 'position:fixed;top:48px;left:0;right:0;height:60vh;background:white';
+                  panel.innerHTML = '<button>First</button><button>Second</button>';
+                  for (const row of panel.children) row.style.cssText = 'display:block;width:100%;height:44px';
+                  let pressed;
+                  panel.onpointerdown = event => {
+                    trigger.blur();
+                    pressed = document.elementFromPoint(event.clientX, event.clientY)?.textContent;
+                  };
+                  panel.onclick = event => { document.title = 'Chosen|' + pressed + '|' + event.target.textContent; };
+                  bar.append(panel);
+                  const sample = () => {
+                    const field = trigger.getBoundingClientRect();
+                    const rect = bar.getBoundingClientRect();
+                    const row = panel.firstElementChild.getBoundingClientRect();
+                    return {
+                      x:Math.round((row.x + row.width / 2) * devicePixelRatio),
+                      y:Math.round((row.y + row.height / 2) * devicePixelRatio),
+                      topPx:rect.top * devicePixelRatio,
+                      gap:panel.getBoundingClientRect().top - rect.bottom,
+                      accessible:document.activeElement === trigger &&
+                        document.elementFromPoint(field.left + field.width / 2, field.bottom - 1) === trigger
+                    };
+                  };
+                  requestAnimationFrame(() => requestAnimationFrame(() => {
+                    const opened = sample();
+                    setTimeout(() => {
+                      document.title = 'Reopened|' + JSON.stringify({opened, settled:sample()});
+                    }, 650);
+                  }));
+                }, 400);
+              };
+              $TRIGGER_READY
             </script>
         """.trimIndent()
 

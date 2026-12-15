@@ -123,7 +123,8 @@
   const topBannerHeaders = new Set();
   const topBannerOwners = new Map();
   const sideDrawers = new Map();
-  let panelCheckPending = false;
+  let pendingPanelCheck = null;
+  let focusedBar = null;
   const dirtySideDrawers = new Set();
   let sideDrawerCheckDue = 0;
   let sideDrawerDiscoverySeeded = false;
@@ -1926,6 +1927,11 @@
     let remaining = 16;
     for (const record of records.slice(-32).reverse()) {
       if (remaining <= 0) break;
+      // Suggestions can arrive long after focus. Reuse the bounded mutation pass
+      // and only resample an unpaired toolbar when its own subtree changes.
+      if (focusedBar && !focusedBar.panel && !pendingPanelCheck &&
+          (record.addedNodes?.length || ["class", "hidden", "style"].includes(record.attributeName)) &&
+          focusedBar.bar.contains(record.target)) checkOpenedPanel();
       if ((record.attributeName === "open" || record.attributeName === "aria-hidden") && isDialog(record.target)) {
         const dialog = record.target;
         remaining--;
@@ -2523,6 +2529,11 @@
     // subtree. Sweep metadata even outside the trusted DOM-discovery window.
     // Check connectivity only; removal must never schedule layout discovery.
     globalThis.CandyRedditSafeArea?.releaseDetachedElements?.();
+    if (focusedBar && (!focusedBar.bar.isConnected || !focusedBar.bar.contains(focusedBar.input))) releaseFocusedBar();
+    if (focusedBar?.panel && !focusedBar.bar.contains(focusedBar.panel)) {
+      if (focusedBar.input === document.activeElement) releaseFocusedBarPanel();
+      else releaseFocusedBar();
+    }
     for (const element of rules.keys()) {
       if (!element.isConnected) releaseRule(element);
     }
@@ -2977,6 +2988,7 @@
     lastBodyProtectionResizeCheck = -Infinity;
     lastBodyProtectionScroll = -Infinity;
     globalThis.CandyContentTopInset?.clearBodyUserCss?.();
+    releaseFocusedBar();
     topBannerOwners.clear();
     for (const element of sideDrawers.keys()) forgetSideDrawer(element);
     sideDrawerMutationStates = new WeakMap();
@@ -3105,17 +3117,98 @@
       schedule();
     }, next.navigationGeneration);
     requestSemanticHeaderCheck(true);
+    if (next.active && document.activeElement?.localName === "input") checkOpenedPanel();
     queueFallbackCheck();
     schedule();
   }
 
+  // A suggestion may blur the input on pointerdown. Keep the row under the
+  // finger through the ensuing click, without cancelling or retargeting events.
+  function pressSuggestion({ isTrusted, isPrimary, pointerId }) {
+    const state = focusedBar;
+    if (!isTrusted || !isPrimary || !state?.panel || state.endPress) return;
+    function endPress() {
+      document.removeEventListener("pointerup", finish, true);
+      document.removeEventListener("pointercancel", finish, true);
+      state.endPress = null;
+    }
+    function finish(event) {
+      if (!event.isTrusted || event.pointerId !== pointerId) return;
+      globalThis.requestAnimationFrame(() => {
+        if (state.endPress !== endPress) return;
+        endPress();
+        if (state.input !== document.activeElement) releaseFocusedBar();
+      });
+    }
+    state.endPress = endPress;
+    document.addEventListener("pointerup", finish, true);
+    document.addEventListener("pointercancel", finish, true);
+  }
+
+  function releaseFocusedBarPanel() {
+    const { panel, entry, applied } = focusedBar;
+    focusedBar.endPress?.();
+    panel.removeEventListener("pointerdown", pressSuggestion, true);
+    if (entry && rules.get(panel) === entry && entry.rule.style.getPropertyValue("top") === applied) {
+      releaseElementTop(panel);
+    }
+    focusedBar.panel = focusedBar.entry = null;
+  }
+
+  function releaseFocusedBar() {
+    if (focusedBar?.panel) releaseFocusedBarPanel();
+    focusedBar = null;
+  }
+
+  // A fixed descendant is positioned against the viewport, even inside a fixed
+  // toolbar. Only move a panel that covers the focused field and still starts
+  // precisely at that toolbar's *unshifted* bottom. Ordinary overlays are unrelated.
+  function protectFocusedSuggestions(input) {
+    if (focusedBar?.endPress) return;
+    if (focusedBar && focusedBar.input !== input) releaseFocusedBar();
+    if (!configuration.active || input?.localName !== "input" || focusedBar?.panel) return;
+    const bar = Array.from(headerTopCandidates).find((candidate) => candidate.contains(input) &&
+      (rules.get(candidate)?.rule.style.getPropertyValue("top") || selectorOwns(candidate)) &&
+      getComputedStyle(candidate).position === "fixed");
+    if (!bar) return;
+    const header = bar.getBoundingClientRect();
+    const field = input.getBoundingClientRect();
+    if (Math.abs(header.top - inset) > 1 || header.width < globalThis.innerWidth / 2 ||
+        header.height > globalThis.innerHeight / 2 || field.height <= 1 || field.width <= 1 ||
+        field.top < header.top - 1 || field.bottom > header.bottom + 1) return;
+    focusedBar = { input, bar };
+    const hit = document.elementFromPoint(field.left + field.width / 2, field.bottom - 1);
+    if (!hit || hit === input || hit.contains(input) || !bar.contains(hit)) return;
+    let panel = hit;
+    for (let depth = 0; panel && panel !== bar && depth < 8; depth++, panel = panel.parentElement) {
+      const style = getComputedStyle(panel);
+      if (style.position !== "fixed") continue;
+      const rect = panel.getBoundingClientRect();
+      if (panel.contains(input) || rules.get(panel)?.rule.style.getPropertyValue("top") || selectorOwns(panel) ||
+          rect.width < globalThis.innerWidth / 2 || Math.abs(rect.top - header.height) > 1 ||
+          Math.abs((pixels(style.top) ?? -1) - rect.top) > 1) return;
+      applyRule(panel, "top", `${header.bottom}px`);
+      const entry = rules.get(panel);
+      if (entry) {
+        focusedBar = { input, bar, panel, entry, applied: entry.rule.style.getPropertyValue("top") };
+        panel.addEventListener("pointerdown", pressSuggestion, true);
+      }
+      return;
+    }
+  }
+
   function checkOpenedPanel(event) {
-    if (!event.isTrusted || !configuration?.safeAreaEnabled || nativeFallbackRequested || panelCheckPending ||
+    if ((event && !event.isTrusted) || !configuration?.safeAreaEnabled || nativeFallbackRequested ||
         (!configuration.recheckChangedElements && !configuration.recheckAddedElements) ||
         !globalThis.requestAnimationFrame || !document.elementFromPoint) return;
-    panelCheckPending = true;
+    if (pendingPanelCheck) {
+      if (event) pendingPanelCheck.activation = true;
+      return;
+    }
+    pendingPanelCheck = { activation: !!event };
     globalThis.requestAnimationFrame(() => {
-      panelCheckPending = false;
+      const { activation } = pendingPanelCheck;
+      pendingPanelCheck = null;
       if (!configuration?.safeAreaEnabled || nativeFallbackRequested || document.fullscreenElement ||
           safeAreaMeasurementsMustWait()) return;
       // Unmarked panels have no selector to watch. Sample only the exposed edge after activation.
@@ -3123,6 +3216,8 @@
       for (let depth = 0; depth < 8 && focused?.shadowRoot?.activeElement; depth++) {
         focused = focused.shadowRoot.activeElement;
       }
+      protectFocusedSuggestions(focused);
+      if (!activation) return;
       const controls = new Set([focused]);
       for (const x of [0.1, 0.5, 0.9]) {
         const hit = document.elementFromPoint(globalThis.innerWidth * x, inset / 2);
@@ -3160,6 +3255,7 @@
     const previous = fullscreenRoot;
     fullscreenRoot = document.fullscreenElement;
     if (fullscreenRoot) {
+      releaseFocusedBar();
       for (const element of rules.keys()) {
         if (fullscreenRoot.contains(element)) releaseElementTop(element);
       }
@@ -3249,6 +3345,9 @@
     }
   }, true);
   document.addEventListener("focusin", checkOpenedPanel, true);
+  document.addEventListener("focusout", (event) => {
+    if (event.isTrusted && event.target === focusedBar?.input && !focusedBar.endPress) releaseFocusedBar();
+  }, true);
   document.addEventListener("drop", interaction, true);
   document.addEventListener("load", (event) => {
     if (event.target?.localName === "link" &&

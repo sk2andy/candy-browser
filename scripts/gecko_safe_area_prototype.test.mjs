@@ -620,6 +620,117 @@ test('ordinary forms and bottom anchored search fields do not become top bars', 
   assert.equal(f.fallbacks.length, 0);
 });
 
+function focusedToolbar({ inset = 32, panelTop = 48, nested = true, shifted = true } = {}) {
+  const f = fixture({ inspectVisibleContent: true, simulateAnimationFrames: true, nativeTop: inset * 3 });
+  const doc = f.context.document;
+  const header = f.element(shifted ? 'fixed' : 'relative', '0px', 'header');
+  const input = header.append(doc.createElement('input'));
+  input.setAttribute('type', 'search');
+  header.rect = { top: inset, left: 0, width: 800, height: 48, right: 800, bottom: inset + 48 };
+  input.rect = { top: inset + 10, left: 40, width: 640, height: 28, right: 680, bottom: inset + 38 };
+  const panel = doc.createElement('div');
+  Object.assign(panel.computed, { position: 'fixed', top: panelTop + 'px', bottom: '120px' });
+  panel.getBoundingClientRect = () => {
+    const top = Number.parseFloat(f.computed(panel).top);
+    return { top, left: 0, width: 800, height: 560, right: 800, bottom: top + 560 };
+  };
+  doc.elementFromPoint = (x, y) => {
+    if (panel.parentElement && panel.getBoundingClientRect().top <= y) return panel;
+    return y >= input.rect.top ? input : null;
+  };
+  f.start();
+  doc.activeElement = input;
+  f.event('focusin', 'document', input);
+  f.frame(4);
+  f.childAdded(nested ? header : f.body, panel);
+  f.frame(4);
+  f.flush();
+  return { f, doc, input, header, panel };
+}
+
+test('late fixed suggestions align with a focused shifted header even outside the status bar', () => {
+  for (const inset of [24, 32, 52]) {
+    const { f, doc, input, panel } = focusedToolbar({ inset });
+    assert.equal(f.computed(panel).top, inset + 48 + 'px');
+    assert.equal(f.fallbacks.length, 0);
+    const writes = f.ruleWrites();
+    for (let i = 0; i < 100; i++) f.event('scroll', 'document');
+    f.frame(4);
+    assert.equal(f.ruleWrites(), writes);
+    doc.activeElement = f.body;
+    f.event('focusout', 'document', input);
+    assert.equal(f.computed(panel).top, '48px');
+    doc.activeElement = input;
+    f.event('focusin', 'document', input);
+    f.frame(4);
+    assert.equal(f.computed(panel).top, inset + 48 + 'px');
+  }
+});
+
+test('a change of safe inset realigns suggestions once; blur releases only the panel', () => {
+  const { f, input, doc, panel, header } = focusedToolbar();
+  for (const inset of [24, 52, 32]) {
+    Object.assign(header.rect, { top: inset, bottom: inset + 48 });
+    Object.assign(input.rect, { top: inset + 10, bottom: inset + 38 });
+    f.configure({ cssSafeAreaTopInsetPx: inset * 3 });
+    f.frame(4);
+    assert.equal(f.computed(header).top, inset + 'px');
+    assert.equal(f.computed(panel).top, inset + 48 + 'px');
+    assert.equal(panel.eventListeners.get('pointerdown').size, 1);
+  }
+  doc.activeElement = f.body;
+  f.event('focusout', 'document', input);
+  assert.equal(f.computed(panel).top, '48px');
+  assert.equal(f.computed(header).top, '32px');
+  assert.equal(panel.eventListeners.get('pointerdown').size, 0);
+});
+
+test('pressing a suggestion can blur the field without moving its click target', () => {
+  for (const end of ['pointerup', 'pointercancel', 'remove', 'route']) {
+    const { f, input, doc, panel } = focusedToolbar();
+    const [press] = panel.eventListeners.get('pointerdown');
+    press({ isPrimary: true, isTrusted: true });
+    doc.activeElement = f.body;
+    f.event('focusout', 'document', input);
+    f.frame(5);
+    assert.equal(f.computed(panel).top, '80px');
+    if (end === 'remove') f.removed(panel);
+    else if (end === 'route') f.configure({ navigationGeneration: 2 });
+    else {
+      f.event(end);
+      assert.equal(f.computed(panel).top, '80px');
+    }
+    f.frame(4);
+    assert.equal(f.computed(panel).top, '48px');
+    assert.equal(f.hasListener('pointerup', 'document'), false);
+    assert.equal(f.hasListener('pointercancel', 'document'), false);
+    assert.equal(panel.eventListeners.get('pointerdown').size, 0);
+  }
+});
+
+test('unrelated panels, author-safe positions, and ordinary forms keep their own geometry', () => {
+  for (const options of [{ nested: false }, { panelTop: 80 }, { panelTop: 25 }, { shifted: false }]) {
+    const { f, panel } = focusedToolbar(options);
+    assert.equal(f.computed(panel).top, (options.panelTop ?? 48) + 'px');
+  }
+});
+
+test('focused suggestion ownership ends on removal, fullscreen, and a native inset handoff', () => {
+  for (const exit of ['remove', 'fullscreen', 'native']) {
+    const { f, input, doc, panel, header } = focusedToolbar();
+    assert.equal(f.computed(panel).top, '80px');
+    if (exit === 'remove') {
+      input.remove();
+      f.dispatchMutations([{ type: 'childList', target: header, addedNodes: [], removedNodes: [input] }]);
+    } else if (exit === 'fullscreen') {
+      doc.fullscreenElement = f.element('static', 'auto', 'video');
+      f.event('fullscreenchange');
+    } else f.configure({ navigationGeneration: 2, cssSafeAreaTopInsetPx: 0 });
+    f.frame(4);
+    assert.equal(f.computed(panel).top, '48px');
+  }
+});
+
 test('translated fixed headers slide completely away and return without losing the inset', () => {
   for (const property of ['transform', 'translate']) {
     const f = fixture();
