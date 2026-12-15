@@ -6,7 +6,9 @@ import android.os.SystemClock
 import android.view.View
 import android.view.ViewGroup
 import android.webkit.WebResourceRequest
+import android.webkit.WebResourceResponse
 import android.webkit.WebView
+import android.webkit.WebViewClient
 import android.widget.FrameLayout
 import androidx.activity.ComponentActivity
 import androidx.test.ext.junit.rules.ActivityScenarioRule
@@ -149,42 +151,50 @@ class BrowserControllerGreasyForkInstrumentedTest {
 
     @Test
     fun delayedGreasyForkInstallLinkDoesNotNeedPreservedGesture() {
-        // Eligibility depends on the committed history URL, not a document-controlled base URL.
-        // Passing null for historyUrl creates an about:blank entry on Android.
-        val trusted = "https://greasyfork.org/en/scripts/476331-insert-code"
-        val other = "https://example.invalid/"
+        loadSource("https://greasyfork.org/en/scripts/476331-insert-code", "Greasy Fork source")
         activityRule.scenario.onActivity {
-            webView.loadDataWithBaseURL(
-                trusted,
-                "<html><head><title>Greasy Fork source</title></head><body>Source</body></html>",
-                "text/html",
-                "utf-8",
-                trusted,
-            )
-        }
-        waitUntil { it.selectedTab.title == "Greasy Fork source" }
-        activityRule.scenario.onActivity {
-            assertEquals(trusted, webView.copyBackForwardList().currentItem?.url)
             assertTrue(navigate(INSTALL_URL, hasGesture = false))
             assertEquals(1, downloads)
         }
         waitUntil { it.greasyForkInstallPrompt?.stage is GreasyForkInstallStage.Review }
+        activityRule.scenario.onActivity { controller.dismissGreasyForkInstall() }
+        loadSource("https://example.invalid/", "Other source")
         activityRule.scenario.onActivity {
-            controller.dismissGreasyForkInstall()
-            webView.loadDataWithBaseURL(
-                other,
-                "<html><head><title>Other source</title></head><body>Source</body></html>",
-                "text/html",
-                "utf-8",
-                other,
-            )
-        }
-        waitUntil { it.selectedTab.title == "Other source" }
-        activityRule.scenario.onActivity {
-            assertEquals(other, webView.copyBackForwardList().currentItem?.url)
             navigate(INSTALL_URL, hasGesture = false)
             assertEquals(1, downloads)
             assertNull(controller.greasyForkInstallPrompt)
+        }
+    }
+
+    private fun loadSource(url: String, title: String) {
+        // loadDataWithBaseURL can leave a data: history entry even with an explicit history URL.
+        // Commit a real HTTPS history entry with a local response, then restore Candy's client
+        // before asking it to evaluate the delayed install request.
+        lateinit var browserClient: WebViewClient
+        activityRule.scenario.onActivity {
+            browserClient = webView.webViewClient
+            webView.webViewClient = object : WebViewClient() {
+                override fun shouldInterceptRequest(
+                    view: WebView,
+                    request: WebResourceRequest,
+                ): WebResourceResponse {
+                    val html = if (request.isForMainFrame && request.url.toString() == url) {
+                        "<html><head><title>$title</title></head><body>Source</body></html>"
+                    } else {
+                        ""
+                    }
+                    return WebResourceResponse("text/html", "utf-8", html.byteInputStream())
+                }
+            }
+            webView.loadUrl(url)
+        }
+        try {
+            waitUntil { it.selectedTab.title == title }
+            activityRule.scenario.onActivity {
+                assertEquals(url, webView.copyBackForwardList().currentItem?.url)
+            }
+        } finally {
+            activityRule.scenario.onActivity { webView.webViewClient = browserClient }
         }
     }
 
