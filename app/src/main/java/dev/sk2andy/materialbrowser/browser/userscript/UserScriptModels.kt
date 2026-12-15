@@ -15,6 +15,7 @@ internal data class UserScript(
     val matchPatterns: List<String>,
     val includePatterns: List<String>,
     val excludePatterns: List<String>,
+    val excludeMatchPatterns: List<String> = emptyList(),
     val grants: Set<UserScriptGrant>,
     val runAt: UserScriptRunAt,
     val requires: List<UserScriptRequire> = emptyList(),

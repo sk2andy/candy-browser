@@ -6,6 +6,21 @@ import org.junit.Test
 
 class ToppingVerifierTest {
     @Test
+    fun `catalog integrity does not bypass exclude match parsing or enforcement`() {
+        fun verifyExcluded(pattern: String): ToppingVerificationResult {
+            val bytes = source(
+                metadata = "// @name Calm Reader\n// @match https://*.example.com/*\n// @exclude-match $pattern",
+            ).toByteArray()
+            return ToppingVerifier.verify(entry(ToppingVerifier.sha256(bytes)), bytes, 42L)
+        }
+        val valid = verifyExcluded("https://*.example.com/private/*") as ToppingVerificationResult.Accepted
+        assertTrue(UserScriptRules.matches(valid.script, "https://example.com/ok"))
+        assertTrue(!UserScriptRules.matches(valid.script, "https://example.com/private/page"))
+        val rejected = verifyExcluded("not-a-pattern") as ToppingVerificationResult.InvalidScript
+        assertEquals(UserScriptRejectionReason.InvalidExcludePattern, rejected.reason)
+    }
+
+    @Test
     fun `accepts hash parser name and ordered scopes together`() {
         val source = source(
             metadata = """

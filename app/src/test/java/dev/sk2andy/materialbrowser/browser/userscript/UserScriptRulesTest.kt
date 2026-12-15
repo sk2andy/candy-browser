@@ -8,6 +8,58 @@ import org.junit.Test
 
 class UserScriptRulesTest {
     @Test
+    fun `exclude match narrows every positive scope and cannot be stripped from a parsed model`() {
+        val script = script(
+            """
+            // @match *://*.example.com/*
+            // @include https://example.com:8443/*
+            // @exclude-match *://*.example.com/login
+            // @exclude-match https://example.com/secret/*
+            // @exclude https://example.com/other/*
+            """,
+        )
+        assertFalse(UserScriptRules.matches(script, "http://example.com/login"))
+        assertFalse(UserScriptRules.matches(script, "https://a.b.example.com/login?next=1#title"))
+        assertFalse(UserScriptRules.matches(script, "https://example.com:8443/secret/1"))
+        assertFalse(UserScriptRules.matches(script, "https://example.com/other/path"))
+        assertTrue(UserScriptRules.matches(script, "https://example.com/login-help"))
+        assertTrue(UserScriptRules.matches(script, "https://example.com:8443/public"))
+        assertTrue(UserScriptRules.matches(script, "http://example.com/secret/a"))
+        val forged = script.copy(excludeMatchPatterns = emptyList())
+        assertFalse(UserScriptRules.matches(forged, "https://example.com/login"))
+        assertTrue(UserScriptInjection.sources(forged) == null)
+    }
+
+    @Test
+    fun `exclude match accepts all urls and rejects ambiguous or over-limit scopes`() {
+        val all = script("// @match <all_urls>\n// @exclude-match <all_urls>")
+        assertFalse(UserScriptRules.matches(all, "https://example.com/"))
+        for (invalid in listOf("", "file://*/*", "https://example.tld/*", "https://example.com/#test",
+            "https://example.com:443/*", "https://*evil.com/*", "https://example.com/a b",
+        )) {
+            val result = UserScriptParser.parse(
+                "reject",
+                all.source.replace("@exclude-match <all_urls>", "@exclude-match $invalid"),
+            ) as UserScriptParseResult.Rejected
+            assertEquals(invalid, UserScriptRejectionReason.InvalidExcludePattern, result.reason)
+            val restored = UserScriptParser.parse(
+                "reject",
+                all.source.replace("@exclude-match <all_urls>", "@exclude-match $invalid"),
+                restoring = true,
+            ) as UserScriptParseResult.Accepted
+            assertFalse(restored.script.enabled)
+            assertTrue(UserScriptRules.isCanonical(restored.script))
+            assertFalse(UserScriptRules.isCanonical(restored.script.copy(enabled = true)))
+        }
+        val overflow = all.source.replace(
+            "// @exclude-match <all_urls>",
+            "// @exclude-match <all_urls>\n".repeat(65),
+        )
+        val result = UserScriptParser.parse("reject", overflow) as UserScriptParseResult.Rejected
+        assertEquals(UserScriptRejectionReason.TooManyMetadataValues, result.reason)
+    }
+
+    @Test
     fun `match patterns constrain scheme host path and query`() {
         val script = script(
             """

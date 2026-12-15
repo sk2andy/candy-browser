@@ -190,7 +190,7 @@ class CandyToppingHostInstrumentedTest {
             // ==UserScript==
             // @name $SCRIPT_NAME
             // @include $url*
-            // @exclude ${url}excluded/*
+            // @exclude-match http://*/excluded/*
             // @run-at document-start
             // @grant GM_getValue
             // @grant GM_setValue

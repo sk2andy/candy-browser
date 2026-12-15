@@ -41,6 +41,7 @@ internal class UserScriptStore(context: Context) {
                         source = item.getString("source"),
                         enabled = item.getBoolean("enabled"),
                         updatedAtMillis = item.getLong("updatedAtMillis"),
+                        restoring = true,
                     )
                     val parsed = (result as UserScriptParseResult.Accepted).script
                     if (
@@ -65,8 +66,14 @@ internal class UserScriptStore(context: Context) {
                     )
                 }
             }
-            check(UserScriptRules.isWithinCollectionBounds(scripts))
-            scripts
+            if (UserScriptRules.isWithinCollectionBounds(scripts)) return scripts
+            // A newly enforced guard can exceed the old collection's wrapper budget.
+            // Keep unrelated scripts and retain the original sources for manual editing.
+            val narrowed = scripts.map { script ->
+                if (script.excludeMatchPatterns.isEmpty()) script else script.copy(enabled = false)
+            }
+            check(UserScriptRules.isWithinCollectionBounds(narrowed))
+            narrowed
         } catch (_: FileNotFoundException) {
             emptyList()
         } catch (_: Exception) {

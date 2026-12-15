@@ -7,6 +7,34 @@ import kotlin.test.assertTrue
 
 class ToppingRulesTest {
     @Test
+    fun excludeMatchNarrowsWebKitPlanAndNativeBridge() {
+        val source = """
+            // ==UserScript==
+            // @name Exclusions
+            // @match *://*.example.org/*
+            // @include https://example.org:8443/*
+            // @exclude-match *://*.example.org/private/*
+            // @exclude-match https://example.org/path?key=*
+            // ==/UserScript==
+            document.title = "Fixture";
+        """.trimIndent()
+        val script = assertIs<ToppingParseResult.Accepted>(ToppingRules.parse("id", source)).script
+        assertEquals(2, script.excludeMatchPatterns.size)
+        assertTrue(!ToppingRules.matchesUrl(script, "http://child.example.org/private/data#page"))
+        assertTrue(!ToppingRules.matchesUrl(script, "https://example.org:8443/private/page"))
+        assertTrue(!ToppingRules.matchesUrl(script, "https://example.org/private/*-literal-star"))
+        assertTrue(!ToppingRules.matchesUrl(script, "https://example.org/path?key=x#page"))
+        assertTrue(ToppingRules.matchesUrl(script, "https://example.org/path?other=x"))
+        assertTrue(ToppingRules.matchesUrl(script, "http://example.org/path?key=x"))
+        val guard = ToppingRules.excludeMatchGuard(script.excludeMatchPatterns)
+        val plan = ToppingRules.injectionPlan(script)
+        assertTrue(guard.contains("private/"))
+        assertTrue(plan.source.indexOf(guard) in 0 until plan.source.indexOf("document.title"))
+        val bad = source.replace("*://*.example.org/private/*", "file:///private/*")
+        assertIs<ToppingParseResult.Rejected>(ToppingRules.parse("id", bad))
+    }
+
+    @Test
     fun acceptedScriptProducesIsolatedMainFramePlan() {
         val source = """
             // ==UserScript==

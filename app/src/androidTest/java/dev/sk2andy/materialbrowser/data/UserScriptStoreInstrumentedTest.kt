@@ -6,6 +6,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import dev.sk2andy.materialbrowser.browser.userscript.UserScript
 import dev.sk2andy.materialbrowser.browser.userscript.UserScriptParseResult
 import dev.sk2andy.materialbrowser.browser.userscript.UserScriptParser
+import dev.sk2andy.materialbrowser.browser.userscript.UserScriptRules
 import dev.sk2andy.materialbrowser.shared.topping.ToppingFrameScope
 import org.json.JSONArray
 import org.json.JSONObject
@@ -75,6 +76,34 @@ class UserScriptStoreInstrumentedTest {
 
         assertTrue(store.save(listOf(narrowed)))
         assertEquals(listOf(narrowed), store.load())
+        store.clear()
+    }
+
+    @Test
+    fun previouslyIgnoredUnsupportedExclusionDisablesOnlyThatScriptAndPreservesSource() {
+        val store = UserScriptStore(context)
+        store.clear()
+        val invalid = source("unsupported", "document-end")
+            .replace("// @run-at", "// @exclude-match https://example.tld/*\n// @run-at")
+        val scripts = JSONArray()
+        for ((id, text) in listOf("unsupported" to invalid, "valid" to source("valid", "document-end"))) {
+            scripts.put(
+                JSONObject().put("id", id).put("source", text).put("enabled", true)
+                    .put("updatedAtMillis", 0L).put("requires", JSONArray()).put("resources", JSONArray()),
+            )
+        }
+        File(context.filesDir, UserScriptStore.FILE_NAME).writeText(
+            JSONObject().put("version", 2).put("scripts", scripts).toString(),
+        )
+        val loaded = store.load()
+        assertEquals(2, loaded.size)
+        assertFalse(loaded.first().enabled)
+        assertEquals(invalid, loaded.first().source)
+        assertEquals(listOf(loaded.last()), UserScriptRules.selectForRegistration(loaded, isPrivate = false))
+        assertTrue(loaded.last().enabled)
+        assertFalse(store.save(listOf(loaded.first().copy(enabled = true), loaded.last())))
+        assertTrue(store.save(loaded))
+        assertEquals(loaded, store.load())
         store.clear()
     }
 

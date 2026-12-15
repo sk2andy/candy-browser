@@ -1,5 +1,6 @@
 package dev.sk2andy.materialbrowser.browser.userscript
 
+import dev.sk2andy.materialbrowser.shared.topping.ToppingRules
 import java.security.MessageDigest
 
 internal data class UserScriptInjectionSources(
@@ -45,6 +46,9 @@ internal object UserScriptInjection {
         val matchArray = matchPatterns.joinToString(prefix = "[", postfix = "]", transform = ::jsString)
         val includeArray = includePatterns.joinToString(prefix = "[", postfix = "]", transform = ::jsString)
         val excludeArray = excludePatterns.joinToString(prefix = "[", postfix = "]", transform = ::jsString)
+        val exclusionGuard = if (script.excludeMatchPatterns.isEmpty()) "" else {
+            " && !${ToppingRules.excludeMatchGuard(script.excludeMatchPatterns)}"
+        }
         val marker = jsString(guardMarker(script.id))
         val frameScope = jsString(script.effectiveFrameScope.wireValue)
         val guardSource = """
@@ -66,7 +70,7 @@ internal object UserScriptInjection {
                     __candyFrameAllowed &&
                     (window.location.protocol === "http:" || window.location.protocol === "https:") &&
                     ($matchArray.some(__candyTestMatch) || $includeArray.some(__candyTestFullUrl)) &&
-                    !$excludeArray.some(__candyTestFullUrl);
+                    !$excludeArray.some(__candyTestFullUrl)$exclusionGuard;
                 Object.defineProperty(window, $marker, {
                     value: __candyAllowed,
                     writable: false,

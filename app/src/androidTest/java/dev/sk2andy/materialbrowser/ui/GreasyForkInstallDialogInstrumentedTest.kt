@@ -50,6 +50,7 @@ class GreasyForkInstallDialogInstrumentedTest {
             .assertTextContains(experimentalLabel, substring = true)
         composeRule.onNodeWithText("Example script").assertExists()
         composeRule.onNodeWithText("https://example.com/*", substring = true).assertExists()
+        composeRule.onNodeWithText("https://*.example.com/account/*", substring = true).assertExists()
         composeRule.onNodeWithText("GM_addStyle", substring = true).assertExists()
         composeRule.onNodeWithTag(GreasyForkInstallTestTags.ShowSource).performScrollTo().performClick()
         composeRule.onNodeWithTag(GreasyForkInstallTestTags.Source)
@@ -97,6 +98,7 @@ class GreasyForkInstallDialogInstrumentedTest {
         matchPatterns = listOf("https://example.com/*"),
         includePatterns = emptyList(),
         excludePatterns = listOf("https://example.com/private/*"),
+        excludeMatchPatterns = listOf("https://*.example.com/account/*"),
         grants = setOf(UserScriptGrant.AddStyle),
         runAt = UserScriptRunAt.DocumentEnd,
     )

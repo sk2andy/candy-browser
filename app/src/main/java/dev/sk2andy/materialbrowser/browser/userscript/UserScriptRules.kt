@@ -1,5 +1,6 @@
 package dev.sk2andy.materialbrowser.browser.userscript
 
+import dev.sk2andy.materialbrowser.shared.topping.ToppingRules
 import java.net.URI
 
 internal object UserScriptRules {
@@ -40,7 +41,8 @@ internal object UserScriptRules {
         val included = script.matchPatterns.any { pattern ->
             UserScriptParser.parseMatchPattern(pattern)?.matches(webUrl) == true
         } || script.includePatterns.any { pattern -> globMatches(pattern, webUrl.value) }
-        return included && script.excludePatterns.none { pattern -> globMatches(pattern, webUrl.value) }
+        return included && script.excludePatterns.none { pattern -> globMatches(pattern, webUrl.value) } &&
+            !ToppingRules.excludedByMatch(script.excludeMatchPatterns, url)
     }
 
     fun allowedOriginRules(script: UserScript): Set<String> {
@@ -79,6 +81,7 @@ internal object UserScriptRules {
             source = script.source,
             enabled = script.enabled,
             updatedAtMillis = script.updatedAtMillis,
+            restoring = !script.enabled,
         ) as? UserScriptParseResult.Accepted)?.script ?: return false
         if (!script.allowedFrameScope.isWithin(script.declaredFrameScope)) return false
         return parsed.copy(allowedFrameScope = script.allowedFrameScope) == script.copy(

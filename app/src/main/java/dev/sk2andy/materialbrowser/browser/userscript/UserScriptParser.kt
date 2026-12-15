@@ -1,6 +1,7 @@
 package dev.sk2andy.materialbrowser.browser.userscript
 
 import dev.sk2andy.materialbrowser.shared.topping.ToppingFrameScope
+import dev.sk2andy.materialbrowser.shared.topping.ToppingRules
 import java.net.URI
 
 internal object UserScriptParser {
@@ -15,6 +16,7 @@ internal object UserScriptParser {
         source: String,
         enabled: Boolean = true,
         updatedAtMillis: Long = 0L,
+        restoring: Boolean = false,
     ): UserScriptParseResult {
         if (!isValidId(id)) return rejected(UserScriptRejectionReason.InvalidId)
         if (updatedAtMillis < 0L) return rejected(UserScriptRejectionReason.InvalidUpdatedAt)
@@ -56,7 +58,11 @@ internal object UserScriptParser {
         val matches = values["match"].orEmpty()
         val includes = values["include"].orEmpty()
         val excludes = values["exclude"].orEmpty()
-        if (listOf(matches, includes, excludes).any { it.size > MAX_PATTERNS_PER_KIND }) {
+        val excludeMatches = values["exclude-match"].orEmpty()
+        val tooManyExclusions = excludeMatches.size > MAX_PATTERNS_PER_KIND
+        if (listOf(matches, includes, excludes).any { it.size > MAX_PATTERNS_PER_KIND } ||
+            (tooManyExclusions && !restoring)
+        ) {
             return rejected(UserScriptRejectionReason.TooManyMetadataValues)
         }
         if (matches.isEmpty() && includes.isEmpty()) {
@@ -68,7 +74,12 @@ internal object UserScriptParser {
         if (includes.any { pattern -> parseGlobPattern(pattern) == null }) {
             return rejected(UserScriptRejectionReason.InvalidIncludePattern)
         }
-        if (excludes.any { pattern -> parseGlobPattern(pattern) == null }) {
+        // Old stores silently accepted any @exclude-match. Preserve an unrepresentable
+        // script for editing, but never run or re-enable it without a valid replacement.
+        val unsupportedExclusion = tooManyExclusions || excludeMatches.any { !ToppingRules.isValidExcludeMatch(it) }
+        if (excludes.any { pattern -> parseGlobPattern(pattern) == null } ||
+            (unsupportedExclusion && !restoring)
+        ) {
             return rejected(UserScriptRejectionReason.InvalidExcludePattern)
         }
 
@@ -133,10 +144,11 @@ internal object UserScriptParser {
                 id = id,
                 name = name,
                 source = normalizedSource,
-                enabled = enabled,
+                enabled = enabled && !unsupportedExclusion,
                 matchPatterns = matches,
                 includePatterns = includes,
                 excludePatterns = excludes,
+                excludeMatchPatterns = if (unsupportedExclusion) listOf("<all_urls>") else excludeMatches,
                 grants = grants.filterNotNull().toSet(),
                 runAt = runAt,
                 requires = requires,

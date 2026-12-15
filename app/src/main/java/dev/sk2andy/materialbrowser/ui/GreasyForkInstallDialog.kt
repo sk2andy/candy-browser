@@ -86,8 +86,9 @@ internal fun GreasyForkInstallDialog(
                     ) {
                         Text(script.name, style = MaterialTheme.typography.titleMedium)
                         Text(stringResource(R.string.greasy_fork_patterns, patterns.joinToString("\n")))
-                        if (script.excludePatterns.isNotEmpty()) {
-                            Text(stringResource(R.string.greasy_fork_excludes, script.excludePatterns.joinToString("\n")))
+                        val exclusions = script.excludePatterns + script.excludeMatchPatterns
+                        if (exclusions.isNotEmpty()) {
+                            Text(stringResource(R.string.greasy_fork_excludes, exclusions.joinToString("\n")))
                         }
                         Text(
                             stringResource(

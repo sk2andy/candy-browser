@@ -91,6 +91,11 @@ internal object CandyToppingHostCompiler {
             append(script.includePatterns.joinToString("\u0000"))
             append('\u0000')
             append(script.excludePatterns.joinToString("\u0000"))
+            // Refresh old dynamic registrations even if the persisted source has not changed.
+            if (script.excludeMatchPatterns.isNotEmpty()) {
+                append("\u0000exclude-match\u0000")
+                append(script.excludeMatchPatterns.joinToString("\u0000"))
+            }
             append('\u0000')
             append(script.runAt.name)
             append('\u0000')

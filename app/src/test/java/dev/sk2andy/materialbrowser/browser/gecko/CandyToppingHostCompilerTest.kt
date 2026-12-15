@@ -17,6 +17,7 @@ class CandyToppingHostCompilerTest {
                 // @match https://example.com/*
                 // @include https://example.net/articles/*
                 // @exclude https://example.com/private/*
+                // @exclude-match https://*.example.com/account/*
                 // @run-at document-start
                 // @grant GM_addStyle
             """.trimIndent(),
@@ -29,6 +30,7 @@ class CandyToppingHostCompilerTest {
         assertEquals(listOf("https://example.com/*"), registration.matchPatterns)
         assertEquals(listOf("https://example.net/articles/*"), registration.includeGlobs)
         assertEquals(listOf("https://example.com/private/*"), registration.excludeGlobs)
+        assertTrue(registration.javascriptSources.first().contains("account/"))
         assertEquals("document_start", registration.runAt)
         assertFalse(registration.allFrames)
         assertTrue(registration.id.startsWith("candy-"))

@@ -55,7 +55,8 @@ option to continue with an existing manager proceeds to Candy's confirmation.
 | --- | --- |
 | `@name` | Required display name |
 | `@match`, `@include` | At least one bounded HTTP(S) URL pattern is required |
-| `@exclude` | Matching exclusions win over positive patterns |
+| `@exclude` | Full-URL glob exclusions win over positive patterns |
+| `@exclude-match` | Bounded HTTP(S) match-pattern exclusions also win, including over explicit-port `@include` |
 | `@run-at document-start` | Runs before page JavaScript; the DOM may not exist yet |
 | `@run-at document-end` | Runs once at `DOMContentLoaded`, or immediately if that event already passed |
 | `@candy-frames top` | Runs only in the top-level document; this is the default when no frame metadata exists |
@@ -75,6 +76,15 @@ option to continue with an existing manager proceeds to Candy's confirmation.
 - Candy's v1 `@match` subset accepts HTTP(S) hosts without an explicit port and is registered for
   that scheme's default port. Use a bounded `@include https://host:8443/path/*` pattern when a
   non-default port is required.
+- `@exclude-match` is distinct from a glob. Use `<all_urls>` or a web match pattern
+  such as `*://*.example.com/account`. The latter excludes both the bare domain and subdomains
+  on all ports, with or without a query string. A query in the pattern constrains the match;
+  fragments on the URL are ignored. Invalid or unrepresentable negatives (explicit ports,
+  `.tld`, fragments, malformed hosts or more than 64 declarations) are rejected, not dropped.
+  This check runs in the native URL policy and the document guards of all three engines. The
+  catalog verifier also reparses the source after validating its digest. Older Android stores
+  retain an unrepresentable script disabled for editing instead of deleting the collection.
+  WebKit skips rejected records. Gecko refreshes registrations even for unchanged old sources.
 - `@require` and `@resource` accept only allowlisted public HTTPS dependency hosts on the standard port, without
   credentials. At most three redirects are followed manually; every hop must independently remain
   HTTPS, allowlisted and publicly resolved. Localhost, IP literals, malformed integrity fragments, invalid UTF-8
@@ -92,7 +102,7 @@ option to continue with an existing manager proceeds to Candy's confirmation.
   the user allowed and the user cannot exceed its declaration. New installs start with the declared
   value. Existing v1/v2 persisted Toppings migrate to `top`, even when their source contains newly
   recognized frame metadata; edits and catalog updates preserve the existing restriction.
-- Every eligible frame must independently match `@match` or `@include`, must not match `@exclude`,
+- Every eligible frame must independently match `@match` or `@include`, must match neither `@exclude` nor `@exclude-match`,
   and must use HTTP(S). `same-origin` additionally compares the frame origin with the top-level
   origin. `file:`, `content:`, `data:`, Link Peek previews and private tabs never run Toppings.
 - A userscript can read and change matching page content and act through the signed-in page session.

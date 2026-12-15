@@ -22,6 +22,7 @@ data class ToppingScript(
     val matchPatterns: List<String>,
     val includePatterns: List<String> = emptyList(),
     val excludePatterns: List<String> = emptyList(),
+    val excludeMatchPatterns: List<String> = emptyList(),
     val grants: List<ToppingGrant> = emptyList(),
     val runAt: ToppingRunAt,
     val requires: List<ToppingRequire> = emptyList(),
@@ -88,11 +89,13 @@ object ToppingRules {
         val matches = values["match"].orEmpty()
         val includes = values["include"].orEmpty()
         val excludes = values["exclude"].orEmpty()
+        val excludeMatches = values["exclude-match"].orEmpty()
         if (matches.isEmpty() && includes.isEmpty()) return rejected("missing_match_or_include")
-        if (listOf(matches, includes, excludes).any { it.size > MAX_PATTERNS_PER_KIND }) {
+        if (listOf(matches, includes, excludes, excludeMatches).any { it.size > MAX_PATTERNS_PER_KIND }) {
             return rejected("too_many_patterns")
         }
         if (matches.any { !isWebMatchPattern(it) }) return rejected("invalid_match")
+        if (excludeMatches.any { !isValidExcludeMatch(it) }) return rejected("invalid_exclude_match")
         if ((includes + excludes).any { !isWebGlob(it) }) return rejected("invalid_glob")
         val grants = parseGrants(values["grant"].orEmpty()) ?: return rejected("privileged_grant")
         val runAt = when (values["run-at"].orEmpty().singleOrNull()) {
@@ -152,6 +155,7 @@ object ToppingRules {
                 matchPatterns = matches,
                 includePatterns = includes,
                 excludePatterns = excludes,
+                excludeMatchPatterns = excludeMatches,
                 grants = grants,
                 runAt = runAt,
                 requires = requires,
@@ -181,7 +185,57 @@ object ToppingRules {
         val parsed = parseWebUrl(url) ?: return false
         val included = script.matchPatterns.any { matchPattern(it, parsed) } ||
             script.includePatterns.any { globMatches(it, url) }
-        return included && script.excludePatterns.none { globMatches(it, url) }
+        return included && script.excludePatterns.none { globMatches(it, url) } &&
+            !excludedByMatch(script.excludeMatchPatterns, url)
+    }
+
+    // Negative matches never inherit Candy's default-port restriction for positive matches:
+    // an @include can admit a non-default port. Do not silently interpret VM's .tld as a literal.
+    fun isValidExcludeMatch(pattern: String): Boolean {
+        if (pattern == "<all_urls>") return true
+        if (!isWebMatchPattern(pattern) || pattern.any(Char::isWhitespace)) return false
+        val parsed = parsePattern(pattern) ?: return false
+        return !parsed.host.endsWith(".tld") && '#' !in parsed.path
+    }
+
+    fun excludedByMatch(patterns: List<String>, url: String): Boolean {
+        if (patterns.isEmpty()) return false
+        val parsed = parseWebUrl(url) ?: return true
+        return patterns.any { matchPattern(it, parsed, exclusion = true) }
+    }
+
+    /** One guard for Android WebView, Gecko and the shared WKContentWorld plan. */
+    fun excludeMatchGuard(patterns: List<String>): String {
+        if (patterns.isEmpty()) return "false"
+        // A chain of .* groups can backtrack exponentially on a long path. Mirror globMatches
+        // instead, comparing the hostname independently of the scheme, credentials and port.
+        val rules = patterns.map { pattern ->
+            if (!isValidExcludeMatch(pattern)) return "true"
+            val parsed = parsePattern(pattern) ?: return "true" // <all_urls>
+            "[" + listOf(parsed.scheme, parsed.host, parsed.path).javascriptArray() + "]"
+        }
+        return """
+            (() => {
+              const {protocol, hostname, href} = window.location;
+              const tail = href.slice(href.indexOf('/', protocol.length + 2)).split('#', 1)[0];
+              const glob = (p, value) => {
+                let i = 0, j = 0, star = -1, mark = 0;
+                while (j < value.length) {
+                  if (p[i] === '*') { star = i++; mark = j; }
+                  else if (p[i] === value[j]) { i++; j++; }
+                  else if (star >= 0) { i = star + 1; j = ++mark; }
+                  else return false;
+                }
+                while (p[i] === '*') i++;
+                return i === p.length;
+              };
+              return [${rules.joinToString(",")}].some(([scheme, host, path]) =>
+                (scheme === '*' || scheme + ':' === protocol) &&
+                (host === '*' || host === hostname || (host.startsWith('*.') &&
+                  (hostname === host.slice(2) || hostname.endsWith(host.slice(1))))) &&
+                (glob(path, tail) || (!path.includes('?') && glob(path, tail.split('?', 1)[0]))));
+            })()
+        """.trimIndent()
     }
 
     fun isTrustedDependencyHost(host: String): Boolean = host.lowercase() in trustedDependencyHosts
@@ -217,7 +271,8 @@ object ToppingRules {
                   try { return window.top.location.origin === location.origin; }
                   catch (_) { return false; }
                 })());
-              if (!included || excludePatterns.some(matchesFull) || !frameAllowed || !/^https?:${'$'}/.test(location.protocol)) return;
+              if (!included || excludePatterns.some(matchesFull) || ${excludeMatchGuard(script.excludeMatchPatterns)} ||
+                  !frameAllowed || !/^https?:${'$'}/.test(location.protocol)) return;
               ${script.source}
             })();
         """.trimIndent()
@@ -310,7 +365,8 @@ object ToppingRules {
         if (portIndex >= 0 && port !in 1..65_535) return null
         val host = (if (portIndex >= 0) authority.substring(0, portIndex) else authority).lowercase()
         if (host.isBlank()) return null
-        val path = value.substring(authorityEnd).substringBefore('#').ifEmpty { "/" }
+        val tail = value.substring(authorityEnd).substringBefore('#')
+        val path = if (tail.startsWith('/')) tail else "/$tail"
         return WebUrlParts(scheme, host, port ?: if (scheme == "https") 443 else 80, path)
     }
 
@@ -326,15 +382,16 @@ object ToppingRules {
         }
     }
 
-    private fun matchPattern(pattern: String, url: WebUrlParts): Boolean {
+    private fun matchPattern(pattern: String, url: WebUrlParts, exclusion: Boolean = false): Boolean {
         if (pattern == "<all_urls>") return true
         val parsed = parsePattern(pattern) ?: return false
         val baseHost = parsed.host.removePrefix("*.")
         val usesDefaultPort = url.port == if (url.scheme == "https") 443 else 80
-        return usesDefaultPort && (parsed.scheme == "*" || parsed.scheme == url.scheme) &&
+        return (exclusion || usesDefaultPort) && (parsed.scheme == "*" || parsed.scheme == url.scheme) &&
             (parsed.host == "*" || parsed.host == url.host ||
                 (parsed.host.startsWith("*.") && (url.host == baseHost || url.host.endsWith(".$baseHost")))) &&
-            globMatches(parsed.path, url.path)
+            (globMatches(parsed.path, url.path) ||
+                (exclusion && '?' !in parsed.path && globMatches(parsed.path, url.path.substringBefore('?'))))
     }
 
     private fun globMatches(pattern: String, value: String): Boolean {
@@ -343,12 +400,12 @@ object ToppingRules {
         var wildcard = -1
         var backtrack = 0
         while (valueIndex < value.length) {
-            if (patternIndex < pattern.length && pattern[patternIndex] == value[valueIndex]) {
-                patternIndex++
-                valueIndex++
-            } else if (patternIndex < pattern.length && pattern[patternIndex] == '*') {
+            if (patternIndex < pattern.length && pattern[patternIndex] == '*') {
                 wildcard = patternIndex++
                 backtrack = valueIndex
+            } else if (patternIndex < pattern.length && pattern[patternIndex] == value[valueIndex]) {
+                patternIndex++
+                valueIndex++
             } else if (wildcard >= 0) {
                 patternIndex = wildcard + 1
                 valueIndex = ++backtrack
