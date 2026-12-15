@@ -474,6 +474,12 @@ and [native Android IPC connector](https://github.com/mozilla-firefox/firefox/bl
   signature validation to GeckoView. The user must explicitly approve requested permissions;
   dismissal and lifecycle failure deny access. The URL field requests a URI keyboard with
   autocorrection and automatic capitalization disabled so typed package addresses remain unchanged.
+- A user click on **Add to Firefox** on an official Mozilla add-on details page can open Candy's
+  extension manager directly. The selected tab must be a regular Gecko tab, the visible page and
+  Gecko's initiating origin must be HTTPS `addons.mozilla.org`, and the target must be an official
+  HTTPS XPI file URL on that host. App-initiated loads, redirects and background/private contexts
+  cannot use this shortcut. Gecko validates the package and asks for the same explicit permission
+  approval as a pasted URL; Candy does not grant Mozilla's site a privileged add-on API.
 - Android's Gecko runtime provisions two normal, deinstallable defaults through
   `WebExtensionController.install(..., INSTALLATION_METHOD_ONBOARDING)`. uBlock Origin `1.76.4`
   ships as the original Mozilla-signed AMO XPI, so a clean profile gets it without network access.

@@ -1310,6 +1310,7 @@ private class GeckoViewBrowserSession(
                             else -> BrowserEngineNavigationTarget.Current
                         },
                         nativePopupResponse = nativePopupResponse,
+                        triggerUri = request.triggerUri,
                     ),
                 ) ?: GeckoNavigationRequestDecision.Allow
                 return when (decision) {

@@ -77,7 +77,10 @@ internal class GeckoExtensionManagerCoordinator(
     var state by mutableStateOf(GeckoExtensionManagerState())
         private set
 
-    fun open(context: GeckoExtensionManagementContext): Job? {
+    fun open(
+        context: GeckoExtensionManagementContext,
+        initialInstallUri: String? = null,
+    ): Job? {
         visible = false
         stateGeneration++
         denyPendingPermission()
@@ -91,7 +94,15 @@ internal class GeckoExtensionManagerCoordinator(
             permissionRequest = null,
         )
         if (context.isPrivate) return null
-        return refresh()
+        val initialization = refresh() ?: return null
+        if (initialInstallUri == null) return initialization
+        val generation = stateGeneration
+        return scope.launch {
+            initialization.join()
+            if (isCurrentRegularState(generation) && state.inventoryLoaded) {
+                install(initialInstallUri)?.join()
+            }
+        }
     }
 
     fun openOptionsPage(

@@ -346,6 +346,52 @@ class BrowserControllerGeckoViewBindingInstrumentedTest {
     }
 
     @Test
+    fun selectedRegularAmoPackageClickOpensNativeInstallButPrivateAndForeignDoNot() {
+        composeRule.runOnIdle {
+            val store = BrowserSessionStore(composeRule.activity)
+            originalEngineKind = store.loadAndroidBrowserEngineKind()
+            assertTrue(store.saveAndroidBrowserEngineKind(AndroidBrowserEngineKind.GeckoView))
+            val starts = mutableListOf<String>()
+            val browserController = BrowserController(
+                activity = composeRule.activity,
+                onAmoExtensionInstallRequested = { url -> starts.add(url) },
+            )
+            controller = browserController
+            val addonPage = "https://addons.mozilla.org/en-US/android/addon/darkreader/"
+            val packageUrl = "https://addons.mozilla.org/firefox/downloads/file/123/sample.xpi"
+            fun installSession() {
+                val session = ReentrantAttachSession(browserController.selectedTabId, onFirstAttach = {})
+                session.setHistoryUrl(0, addonPage)
+                browserController.installGeckoEngineSessionForTesting(session)
+            }
+            installSession()
+
+            val click = GeckoMainFrameNavigationRequest(
+                url = "$packageUrl?src=dp-btn-primary",
+                isRedirect = false,
+                hasUserGesture = true,
+                isDirectNavigation = false,
+                triggerUri = addonPage,
+            )
+            browserController.dispatchSelectedGeckoNavigationRequestForTesting(
+                click.copy(triggerUri = "https://example.com/iframe"),
+            )
+            assertTrue(starts.isEmpty())
+            assertEquals(
+                GeckoNavigationRequestDecision.Deny,
+                browserController.dispatchSelectedGeckoNavigationRequestForTesting(click),
+            )
+            assertEquals(listOf(packageUrl), starts)
+
+            browserController.createTab(isIncognito = true)
+            assertTrue(browserController.selectedTab.isIncognito)
+            installSession()
+            browserController.dispatchSelectedGeckoNavigationRequestForTesting(click)
+            assertEquals(listOf(packageUrl), starts)
+        }
+    }
+
+    @Test
     fun userOpenedWebPopupAllowsGeckoNewSession() {
         composeRule.runOnIdle {
             val store = BrowserSessionStore(composeRule.activity)

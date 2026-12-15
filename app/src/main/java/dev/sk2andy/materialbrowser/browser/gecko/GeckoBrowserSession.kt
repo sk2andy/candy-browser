@@ -72,6 +72,7 @@ internal data class GeckoMainFrameNavigationRequest(
     val target: BrowserEngineNavigationTarget = BrowserEngineNavigationTarget.Current,
     /** Lets Gecko retain the original popup request while external app lookup completes. */
     val nativePopupResponse: BrowserEngineBooleanResponse? = null,
+    val triggerUri: String? = null,
 )
 
 internal enum class GeckoNavigationRequestDecision {

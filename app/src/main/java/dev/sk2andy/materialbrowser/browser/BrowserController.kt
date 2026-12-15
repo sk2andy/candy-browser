@@ -126,6 +126,7 @@ import dev.sk2andy.materialbrowser.browser.credentials.HttpAuthPromptRules
 import dev.sk2andy.materialbrowser.browser.engine.AndroidBrowserEngineFactory
 import dev.sk2andy.materialbrowser.browser.engine.BrowserEngineContentKind
 import dev.sk2andy.materialbrowser.browser.engine.BrowserWebContentAppearanceRules
+import dev.sk2andy.materialbrowser.browser.gecko.AmoExtensionInstallRules
 import dev.sk2andy.materialbrowser.browser.gecko.BrowserEngineOffscreenSurface
 import dev.sk2andy.materialbrowser.browser.gecko.AndroidBrowserEngineSessionPort
 import dev.sk2andy.materialbrowser.browser.gecko.BrowserEnginePreviewCapture
@@ -688,6 +689,7 @@ class BrowserController(
     ) -> Unit = { _, onResult -> onResult(false) },
     private val externalApps: ExternalAppLauncher = ExternalAppLauncher(activity),
     private val capsuleWindowId: String? = null,
+    private val onAmoExtensionInstallRequested: (String) -> Boolean = { false },
     private val onOpenConstellations: (String) -> Unit = { profileId ->
         activity.startActivity(
             dev.sk2andy.materialbrowser.browser.integration.ConstellationActivityContract
@@ -13705,6 +13707,18 @@ class BrowserController(
         }
         if (handlePendingPopunderOpenerNavigation(tabId, session, request.url)) {
             return GeckoNavigationRequestDecision.Deny
+        }
+        if (AmoExtensionInstallRules.mightBePackageUrl(request.url) &&
+            usesGeckoEngine && tabId == selectedTabId && !selectedTab.isIncognito &&
+            capsuleWindowId == null && activeCapsuleId == null && externalLinkPreviewState == null
+        ) {
+            val packageUrl = AmoExtensionInstallRules.offerUrl(
+                request = request,
+                currentPageUrl = session.historyUrlAtOffset(0) ?: currentUrl,
+            )
+            if (packageUrl != null && onAmoExtensionInstallRequested(packageUrl)) {
+                return GeckoNavigationRequestDecision.Deny
+            }
         }
         if (GreasyForkInstall.isInstallUrl(request.url) && GreasyForkInstall.shouldOffer(
                 request.url,

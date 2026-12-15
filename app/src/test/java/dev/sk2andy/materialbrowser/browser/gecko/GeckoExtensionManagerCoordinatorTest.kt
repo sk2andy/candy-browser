@@ -3,6 +3,7 @@ package dev.sk2andy.materialbrowser.browser.gecko
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.yield
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -270,6 +271,45 @@ class GeckoExtensionManagerCoordinatorTest {
     }
 
     @Test
+    fun `AMO entry requests native permission and decline never installs`() = runBlocking {
+        val installed = linkedMapOf<String, GeckoExtension>()
+        val runtime = FakeExtensionRuntime(installed)
+        val coordinator = coordinator(runtime)
+        val url = "https://addons.mozilla.org/firefox/downloads/file/123/addon.xpi"
+
+        val installation = requireNotNull(coordinator.open(regularContext, initialInstallUri = url))
+        withTimeout(1_000) {
+            while (coordinator.state.permissionRequest == null) yield()
+        }
+        assertTrue(installed.isEmpty())
+        assertEquals(url, runtime.installUri)
+        assertEquals(listOf("tabs"), coordinator.state.permissionRequest?.permissions)
+
+        coordinator.completePermissionRequest(granted = false, allowPrivate = false)
+        installation.join()
+
+        assertEquals(GeckoExtensionPermissionDecision.Denied, runtime.lastPermissionDecision)
+        assertTrue(installed.isEmpty())
+        assertNull(coordinator.state.permissionRequest)
+    }
+
+    @Test
+    fun `AMO entry cannot start from private or dismissed manager`() = runBlocking {
+        val runtime = FakeExtensionRuntime(listInstalledGate = CompletableDeferred())
+        val coordinator = coordinator(runtime)
+        val url = "https://addons.mozilla.org/firefox/downloads/file/123/addon.xpi"
+        val privateContext = GeckoExtensionManagementContext(profileId = "private", isPrivate = true)
+        assertNull(coordinator.open(privateContext, initialInstallUri = url))
+        assertNull(runtime.installUri)
+
+        val installation = requireNotNull(coordinator.open(regularContext, initialInstallUri = url))
+        coordinator.dismiss()
+        runtime.finishInventory()
+        installation.join()
+        assertNull(runtime.installUri)
+    }
+
+    @Test
     fun `dismissing overlay denies pending permission prompt`() = runBlocking {
         val runtime = FakeExtensionRuntime()
         val coordinator = coordinator(runtime)
@@ -465,6 +505,11 @@ class GeckoExtensionManagerCoordinatorTest {
         var enableCount = 0
         var listInstalledCount = 0
         var lastPermissionDecision: GeckoExtensionPermissionDecision? = null
+        var installUri: String? = null
+
+        fun finishInventory() {
+            listInstalledGate?.complete(Unit)
+        }
 
         override fun setPermissionPrompt(prompt: GeckoExtensionPermissionPrompt) {
             this.prompt = prompt
@@ -482,6 +527,7 @@ class GeckoExtensionManagerCoordinatorTest {
             installationMethod: String,
         ): GeckoExtension {
             installFailure?.let { throw it }
+            installUri = uri
             lastPermissionDecision = prompt.decide(
                 GeckoExtensionPermissionRequest(
                     kind = GeckoExtensionPermissionRequestKind.Install,
@@ -491,6 +537,12 @@ class GeckoExtensionManagerCoordinatorTest {
                     origins = listOf("https://example.com/*"),
                 ),
             )
+            if (lastPermissionDecision?.grantPermissions != true) {
+                throw GeckoExtensionInstallException(
+                    GeckoExtensionInstallFailure.Cancelled,
+                    IllegalStateException("Permission denied"),
+                )
+            }
             return extension(enabled = true).also { installed[it.id] = it }
         }
 

@@ -197,6 +197,7 @@ open class MainActivity : AppCompatActivity() {
     private var appDataExportWarningVisible by mutableStateOf(false)
     private var pendingAppDataImport by mutableStateOf<AppDataImportPreview?>(null)
     private var firefoxExtensionsVisible by mutableStateOf(false)
+    private var amoExtensionInstallTabId: String? = null
     private var firefoxExtensionManager: GeckoExtensionManagerCoordinator? = null
     private var appDataImportLoading = false
     private var appDataTransferActive = false
@@ -466,6 +467,7 @@ open class MainActivity : AppCompatActivity() {
             },
             activity = this,
             capsuleWindowId = capsuleWindowId,
+            onAmoExtensionInstallRequested = { url -> openFirefoxExtensions(initialInstallUri = url) },
             requestRuntimePermissions = { permissions ->
                 webPermissionLauncher.launch(permissions.toTypedArray())
             },
@@ -684,6 +686,11 @@ open class MainActivity : AppCompatActivity() {
                 val landscapeWebContentVideo =
                     browserController.isSelectedLandscapeWebContentVideo
                 val selectedTabId = browserController.selectedTabId
+                LaunchedEffect(selectedTabId) {
+                    if (amoExtensionInstallTabId?.let { it != selectedTabId } == true) {
+                        dismissFirefoxExtensions()
+                    }
+                }
                 val fullscreenVideoGesturesActive =
                     browserController.isInlineMediaPlayerPresented &&
                         webContentFullscreen &&
@@ -904,14 +911,18 @@ open class MainActivity : AppCompatActivity() {
                                 onUninstall = manager::uninstall,
                                 onOpenOptionsPage = { extension ->
                                     manager.openOptionsPage(extension.id) {
+                                        amoExtensionInstallTabId = null
                                         firefoxExtensionsVisible = false
                                     }
                                 },
-                                onPermissionDecision = manager::completePermissionRequest,
-                                onDismiss = {
-                                    manager.dismiss()
-                                    firefoxExtensionsVisible = false
+                                onPermissionDecision = { granted, allowPrivate ->
+                                    val tab = browserController.selectedTab
+                                    val sourceIsCurrent = amoExtensionInstallTabId?.let {
+                                        it == tab.id && !tab.isIncognito
+                                    } ?: true
+                                    manager.completePermissionRequest(granted && sourceIsCurrent, allowPrivate)
                                 },
+                                onDismiss = ::dismissFirefoxExtensions,
                             )
                         }
                     }
@@ -1495,10 +1506,12 @@ open class MainActivity : AppCompatActivity() {
         super.onDestroy()
     }
 
-    private fun openFirefoxExtensions() {
-        if (BuildConfig.SYSTEM_WEBVIEW_ONLY) return
-        if (!::browserController.isInitialized) return
+    private fun openFirefoxExtensions(initialInstallUri: String? = null): Boolean {
+        if (BuildConfig.SYSTEM_WEBVIEW_ONLY || !::browserController.isInitialized) return false
         val selectedTab = browserController.selectedTab
+        if (initialInstallUri != null && (firefoxExtensionsVisible || selectedTab.isIncognito)) {
+            return false
+        }
         val manager = firefoxExtensionManager ?: GeckoExtensionManagerCoordinator.create(
             context = applicationContext,
             scope = lifecycleScope,
@@ -1510,8 +1523,17 @@ open class MainActivity : AppCompatActivity() {
                 profileId = selectedTab.profileId,
                 isPrivate = selectedTab.isIncognito,
             ),
+            initialInstallUri = initialInstallUri,
         )
+        amoExtensionInstallTabId = initialInstallUri?.let { selectedTab.id }
         firefoxExtensionsVisible = true
+        return true
+    }
+
+    private fun dismissFirefoxExtensions() {
+        firefoxExtensionManager?.dismiss()
+        amoExtensionInstallTabId = null
+        firefoxExtensionsVisible = false
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
@@ -1831,8 +1853,7 @@ open class MainActivity : AppCompatActivity() {
     }
 
     private fun showIncomingBrowserNavigation() {
-        firefoxExtensionManager?.dismiss()
-        firefoxExtensionsVisible = false
+        dismissFirefoxExtensions()
         browserController.dismissFirefoxExtensionPopup()
         incomingBrowserNavigationRequestId++
     }
