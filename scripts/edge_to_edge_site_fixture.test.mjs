@@ -18,6 +18,7 @@ function readinessFixture({
   nativeTopHeader = false,
   systemNativeTopInset = null,
   headerTop = 32,
+  headerControlTops = [32, 44],
   headerReadyAfterFrames = 0,
   focusedSearchVisible = false,
   focusedSearchTop = 32,
@@ -27,6 +28,9 @@ function readinessFixture({
   const delays = [];
   const header = {
     getBoundingClientRect: () => ({ top: frames < headerReadyAfterFrames ? 0 : headerTop }),
+    querySelectorAll: () => headerControlTops.map((top) => ({
+      getBoundingClientRect: () => ({ top }),
+    })),
   };
   const focusedSearch = {
     hidden: !focusedSearchVisible,
@@ -74,7 +78,8 @@ function readinessFixture({
   }
   vm.runInContext(`
     const frame = ${helpers}
-    globalThis.fixture = { candyPolicyReady, settleCandyLayout, settleScrollLayout };
+    globalThis.fixture = { candyPolicyReady, settleCandyLayout, settleScrollLayout,
+      protectedHeaderTop, requiredHeaderTop };
   `, context);
   return { context, delays, get frames() { return frames; } };
 }
@@ -185,4 +190,17 @@ test('an exposed page function cannot substitute for missing safe-area policy', 
   await fixture.context.fixture.settleCandyLayout();
   assert.equal(fixture.frames, 124);
   assert.equal(Boolean(fixture.context.fixture.candyPolicyReady()), false);
+});
+
+test('cover fixture checks topmost interactive control rather than decorative header', () => {
+  const site = { layout: 'CoverWithSafeArea' };
+  const make = (headerControlTops) => readinessFixture({
+    rootInset: '52px', safeAreaPadding: '52px', headerTop: 0, headerControlTops,
+  }).context.fixture;
+  const safe = make([52, 64]);
+  const clipped = make([24, 64]);
+  assert.equal(safe.protectedHeaderTop(site), safe.requiredHeaderTop(site));
+  assert.ok(clipped.protectedHeaderTop(site) < clipped.requiredHeaderTop(site));
+  assert.ok(make([]).protectedHeaderTop(site) < safe.requiredHeaderTop(site));
+  assert.equal(safe.protectedHeaderTop({ layout: 'Fixed' }), 0);
 });

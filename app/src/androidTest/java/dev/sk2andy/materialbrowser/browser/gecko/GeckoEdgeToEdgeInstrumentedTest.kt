@@ -199,7 +199,7 @@ class GeckoEdgeToEdgeInstrumentedTest {
                     assertWindowTop(surfaceView, expectedTop = 0)
                     assertWindowBottom(surfaceView, expectedBottom = activity.window.decorView.height)
                     if (Build.VERSION.SDK_INT >= 37) {
-                        val region = requireNotNull(nativeBlurRegion)
+                        val region = requireNotNull(nativeBlurRegion).region
                         val requestedRegion = requireNotNull(
                             controller.selectedBrowserBackdropBlurRegionForTesting(),
                         )
@@ -465,10 +465,14 @@ class GeckoEdgeToEdgeInstrumentedTest {
         )
     }
 
+    // JUnit reflects on every method signature, including tests skipped on Android 15 and 16.
+    @RequiresApi(37)
+    private class NativeBlurSample(val region: RoundedRectBlurRegion)
+
     @RequiresApi(37)
     private fun awaitNativeBlurRegion(
         scenario: ActivityScenario<MainActivity>,
-    ): RoundedRectBlurRegion {
+    ): NativeBlurSample {
         val deadline = SystemClock.elapsedRealtime() + TIMEOUT_MILLIS
         var lastRequestedRegion = "null"
         while (SystemClock.elapsedRealtime() < deadline) {
@@ -484,7 +488,7 @@ class GeckoEdgeToEdgeInstrumentedTest {
                     ?.blurRegions
                     ?.singleOrNull() as? RoundedRectBlurRegion
             }
-            observedRegion?.let { return it }
+            observedRegion?.let { return NativeBlurSample(it) }
             SystemClock.sleep(POLL_MILLIS)
         }
         throw AssertionError(

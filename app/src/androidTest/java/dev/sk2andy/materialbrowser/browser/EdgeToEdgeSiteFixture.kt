@@ -135,6 +135,21 @@ internal object EdgeToEdgeSiteMatrix {
                     await new Promise((resolve) => setTimeout(resolve, 500));
                     for (let pass = 0; pass < 4; pass++) await frame();
                   };
+                  const protectedHeaderTop = (site, header = document.querySelector('#header')) => {
+                    // A cover-aware page may intentionally draw its header background into
+                    // the status bar. Measure the actual controls, not the background box.
+                    if (site.layout !== 'CoverWithSafeArea') return header.getBoundingClientRect().top;
+                    const controls = header.querySelectorAll('button, input');
+                    return controls.length ? Math.min(...Array.from(controls,
+                      (control) => control.getBoundingClientRect().top)) : -Infinity;
+                  };
+                  const requiredHeaderTop = (site, header = document.querySelector('#header')) => {
+                    if (nativeTopHeader()) return 0;
+                    const authoredInset = site.layout === 'CoverWithSafeArea'
+                      ? Number.parseFloat(getComputedStyle(header).paddingTop) || 0
+                      : 0;
+                    return Math.max(candyTopInset(), authoredInset);
+                  };
                   const headerClass = (layout) => ({
                     Fixed: 'fixed',
                     Sticky: 'sticky',
@@ -205,10 +220,9 @@ internal object EdgeToEdgeSiteMatrix {
                       document.title = 'Preparing Candy site matrix: ' + site.name + ' initial layout';
                       await settleCandyLayout();
                       const initialCandyTopInset = candyTopInset();
-                      const initialRequiredTop = nativeTopHeader() ? 0 : initialCandyTopInset;
-                      const beforeFocusTop = document.querySelector('#header')
-                        .getBoundingClientRect().top;
                       const header = document.querySelector('#header');
+                      const initialRequiredTop = requiredHeaderTop(site, header);
+                      const beforeFocusTop = protectedHeaderTop(site, header);
                       const topBeforeVisibilityChange = getComputedStyle(header).top;
                       if (site.name === 'Vimeo') {
                         document.title = 'Preparing Candy site matrix: ' + site.name + ' hidden layout';
@@ -223,19 +237,16 @@ internal object EdgeToEdgeSiteMatrix {
                         topBeforeVisibilityChange === topAfterVisibilityChange;
                       scrollTo(0, 480);
                       document.title = 'Preparing Candy site matrix: ' + site.name + ' scroll down';
-                      const immediateTopWhileScrolled = document.querySelector('#header')
-                        .getBoundingClientRect().top;
-                      const immediateRequiredTop = nativeTopHeader() ? 0 : candyTopInset();
+                      const immediateTopWhileScrolled = protectedHeaderTop(site, header);
+                      const immediateRequiredTop = requiredHeaderTop(site, header);
                       await settleScrollLayout(site);
-                      const topWhileScrolled = document.querySelector('#header')
-                        .getBoundingClientRect().top;
-                      const scrolledRequiredTop = nativeTopHeader() ? 0 : candyTopInset();
+                      const topWhileScrolled = protectedHeaderTop(site, header);
+                      const scrolledRequiredTop = requiredHeaderTop(site, header);
                       scrollTo(0, 0);
                       document.title = 'Preparing Candy site matrix: ' + site.name + ' scroll back';
                       await settleScrollLayout(site);
-                      const afterScrollTop = document.querySelector('#header')
-                        .getBoundingClientRect().top;
-                      const afterScrollRequiredTop = nativeTopHeader() ? 0 : candyTopInset();
+                      const afterScrollTop = protectedHeaderTop(site, header);
+                      const afterScrollRequiredTop = requiredHeaderTop(site, header);
                       if (site.focusedSearch) {
                         document.title = 'Preparing Candy site matrix: ' + site.name + ' focused search';
                         search.focus({ preventScroll: true });
@@ -250,7 +261,9 @@ internal object EdgeToEdgeSiteMatrix {
                       const protectedElement = site.focusedSearch
                         ? document.querySelector('#focused-search')
                         : document.querySelector('#header');
-                      const protectedTop = protectedElement.getBoundingClientRect().top;
+                      const protectedTop = site.focusedSearch
+                        ? protectedElement.getBoundingClientRect().top
+                        : protectedHeaderTop(site, header);
                       const protectedOwned = protectedElement.getAttribute(
                         'data-candy-browser-top-inset-offset'
                       );
@@ -279,11 +292,12 @@ internal object EdgeToEdgeSiteMatrix {
                         document.querySelector('style[data-candy-browser-owned="true"]')
                       ) || prototypeInset > 0;
                       const usesNativeTopHeader = nativeTopHeader();
-                      const usesEngineSafeArea = site.layout === 'CoverWithSafeArea' &&
-                        !candyCompatibilityApplied && safeAreaPaddingTop > 0;
-                      const protectionModeValid = usesNativeTopHeader || usesEngineSafeArea ||
+                      const usesAuthoredSafeArea = site.layout === 'CoverWithSafeArea' &&
+                        safeAreaPaddingTop > 0 &&
+                        safeAreaPaddingTop >= candyTopInset() - 0.5;
+                      const protectionModeValid = usesNativeTopHeader || usesAuthoredSafeArea ||
                         (candyCompatibilityApplied && candyTopInset() > 0);
-                      const ownedProtectionValid = usesNativeTopHeader || usesEngineSafeArea ||
+                      const ownedProtectionValid = usesNativeTopHeader || usesAuthoredSafeArea ||
                         site.layout === 'Flow' ||
                         prototypeInset > 0 && Number.isFinite(computedStickyTop) &&
                         computedStickyTop >= prototypeInset - 0.5 ||
@@ -293,9 +307,7 @@ internal object EdgeToEdgeSiteMatrix {
                         protectedStickyTop.length > 0 &&
                         CSS.supports('top', protectedStickyTop) &&
                         Number.isFinite(computedStickyTop);
-                      const requiredTop = usesNativeTopHeader || usesEngineSafeArea
-                        ? 0
-                        : candyTopInset();
+                      const requiredTop = requiredHeaderTop(site, header);
                       results.push({
                         name: site.name,
                         beforeFocusTop,
