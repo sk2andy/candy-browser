@@ -11,7 +11,7 @@
     <string name="userscript_runtime_unsupported">Gecko sistem za Toppings nije se mogao pokrenuti. Ponovo pokrenite ili ažurirajte Candy da omogućite Toppings.</string>
     <string name="userscript_scope_title">Pre nego što dodate Topping</string>
     <string name="userscript_regular_tabs_only">Toppings se izvršavaju samo u običnim karticama. Nikad se ne izvršavaju u privatnim karticama.</string>
-    <string name="userscript_no_gm_apis">Podržan je samo standardni JavaScript stranice. GM_* i API-ji proširenja nisu dostupni.</string>
+    <string name="userscript_selected_gm_apis">Toppings podržavaju odabrane GM API-je, ali ne i API-je za Firefox dodatke.</string>
     <string name="userscript_reload_notice">Sačuvane promene se primjenjuju na sledećoj navigaciji ili nakon ponovnog učitavanja otvorene stranice.</string>
     <string name="userscript_add">Novi Topping</string>
     <string name="userscript_import">Uvezi Topping iz .user.js</string>

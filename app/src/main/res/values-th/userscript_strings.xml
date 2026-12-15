@@ -10,7 +10,7 @@
     <string name="userscript_runtime_unsupported">โฮสต์ Gecko Topping ไม่สามารถเริ่มต้นได้ เปิดใหม่หรืออัพเดท Candy เพื่อเปิด Toppings</string>
     <string name="userscript_scope_title">ก่อนที่คุณจะเพิ่ม Topping</string>
     <string name="userscript_regular_tabs_only">Toppings ทำงานเฉพาะในแท็บปกติ และไม่ทำงานในแท็บไม่ระบุตัวตน</string>
-    <string name="userscript_no_gm_apis">รองรับเฉพาะ JavaScript มาตรฐานของหน้า ไม่รองรับ GM_* และ API ส่วนขยาย</string>
+    <string name="userscript_selected_gm_apis">Toppings รองรับ GM API บางส่วน แต่ไม่รองรับ API สำหรับส่วนขยาย Firefox</string>
     <string name="userscript_reload_notice">การเปลี่ยนแปลงที่บันทึกจะมีผลเมื่อเปลี่ยนหน้าครั้งถัดไปหรือโหลดหน้าที่เปิดอยู่ใหม่</string>
     <string name="userscript_add">ใหม่ Topping</string>
     <string name="userscript_import">การนําเข้า .user.js Topping</string>

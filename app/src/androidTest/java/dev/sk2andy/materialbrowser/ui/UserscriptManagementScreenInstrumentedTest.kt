@@ -13,6 +13,7 @@ import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import dev.sk2andy.materialbrowser.R
 import dev.sk2andy.materialbrowser.shared.topping.ToppingFrameScope
 import dev.sk2andy.materialbrowser.ui.theme.MaterialBrowserTheme
 import org.junit.Assert.assertEquals
@@ -207,7 +208,10 @@ class UserscriptManagementScreenInstrumentedTest {
             }
 
             val tags = UserscriptManagementTestTags
+            val support = ApplicationProvider.getApplicationContext<Context>()
+                .getString(R.string.userscript_selected_gm_apis)
             composeRule.onNodeWithTag(tags.SafetyDetails).assertExists()
+            composeRule.onNodeWithText(support).assertExists()
             composeRule.waitUntil(timeoutMillis = 5_000) {
                 prefs.getBoolean("safety_warning_seen", false)
             }
@@ -216,10 +220,12 @@ class UserscriptManagementScreenInstrumentedTest {
             composeRule.runOnIdle { show.value = true }
 
             composeRule.onNodeWithTag(tags.SafetyDetails).assertDoesNotExist()
+            composeRule.onNodeWithText(support).assertDoesNotExist()
             composeRule.onNodeWithTag(tags.SafetyRisk).assertIsDisplayed()
             composeRule.onNodeWithTag(tags.UnsupportedRuntime).assertIsDisplayed()
             composeRule.onNodeWithTag(tags.SafetyToggle).performClick()
             composeRule.onNodeWithTag(tags.SafetyDetails).assertIsDisplayed()
+            composeRule.onNodeWithText(support).assertExists()
             composeRule.onNodeWithTag(tags.SafetyToggle).performClick()
             composeRule.onNodeWithTag(tags.SafetyDetails).assertDoesNotExist()
             composeRule.onNodeWithTag(tags.Discover).assertIsDisplayed()

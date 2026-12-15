@@ -11,7 +11,7 @@
     <string name="userscript_runtime_unsupported">Hostitele Toppings v Gecko nelze spustit. Restartujte nebo aktualizujte Candy pro zapnutí Toppings.</string>
     <string name="userscript_scope_title">Před přidáním Topping</string>
     <string name="userscript_regular_tabs_only">Toppings se spouštějí pouze v běžných panelech. V soukromých panelech se nikdy nespouštějí.</string>
-    <string name="userscript_no_gm_apis">Podporován je pouze standardní JavaScript stránky. API GM_* a rozšíření nejsou dostupná.</string>
+    <string name="userscript_selected_gm_apis">Toppings podporují vybraná rozhraní GM API, nikoli však API pro rozšíření Firefoxu.</string>
     <string name="userscript_reload_notice">Uložené změny se použijí při další navigaci nebo po opětovném načtení otevřené stránky.</string>
     <string name="userscript_add">Nový Topping</string>
     <string name="userscript_import">Importovat Topping .user.js</string>

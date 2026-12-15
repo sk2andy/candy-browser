@@ -11,7 +11,7 @@
     <string name="userscript_runtime_unsupported">Gecko Topping makine başlatılamadı. Tekrar başlat veya Toppings etkinleştirmek için Candy güncelle.</string>
     <string name="userscript_scope_title">Topping eklemeden önce</string>
     <string name="userscript_regular_tabs_only">Toppings yalnızca normal sekmelerde çalışır. Gizli sekmelerde asla çalışmaz.</string>
-    <string name="userscript_no_gm_apis">Yalnızca standart sayfa JavaScript kodu desteklenir. GM_* ve eklenti API’leri kullanılamaz.</string>
+    <string name="userscript_selected_gm_apis">Toppings bazı GM API’lerini destekler, ancak Firefox eklenti API’lerini desteklemez.</string>
     <string name="userscript_reload_notice">Kaydedilen değişiklikler bir sonraki gezinmede veya açık bir sayfayı yeniden yükledikten sonra geçerlidir.</string>
     <string name="userscript_add">Yeni Topping</string>
     <string name="userscript_import">İthalat .user.js Topping</string>

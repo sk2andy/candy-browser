@@ -10,7 +10,7 @@
     <string name="userscript_runtime_unsupported">Gecko Topping 宿主無法啟動。請重啟或更新 Candy 以啟用 Toppings。</string>
     <string name="userscript_scope_title">在你新增一個Topping之前</string>
     <string name="userscript_regular_tabs_only">Toppings 僅在一般分頁中執行，不會在無痕分頁中執行。</string>
-    <string name="userscript_no_gm_apis">僅支援標準頁面 JavaScript。GM_* 和擴充功能 API 無法使用。</string>
+    <string name="userscript_selected_gm_apis">Toppings 支援部分 GM API，但不支援 Firefox 擴充套件 API。</string>
     <string name="userscript_reload_notice">儲存的變更將於下次瀏覽其他頁面，或重新載入已開啟的頁面後生效。</string>
     <string name="userscript_add">新的 Topping</string>
     <string name="userscript_import">匯入 .user.js Topping</string>

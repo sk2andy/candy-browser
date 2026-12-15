@@ -11,7 +11,7 @@
     <string name="userscript_runtime_unsupported">Gecko Topping værten kunne ikke starte. Genstart eller opdatering Candy for at aktivere Toppings.</string>
     <string name="userscript_scope_title">Før du tilføjer en Topping</string>
     <string name="userscript_regular_tabs_only">Toppings kører kun i almindelige faner. De kører aldrig i private faner.</string>
-    <string name="userscript_no_gm_apis">Kun almindelig JavaScript på siden understøttes. GM_* og udvidelses-API’er er ikke tilgængelige.</string>
+    <string name="userscript_selected_gm_apis">Toppings understøtter udvalgte GM-API’er, men ikke API’er til Firefox-udvidelser.</string>
     <string name="userscript_reload_notice">Gemte ændringer gælder på den næste navigation eller efter genindlæsning af en åben side.</string>
     <string name="userscript_add">Ny Topping</string>
     <string name="userscript_import">Import .user.js Topping</string>

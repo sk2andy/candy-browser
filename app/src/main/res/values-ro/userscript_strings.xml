@@ -11,7 +11,7 @@
     <string name="userscript_runtime_unsupported">Sistemul Gecko pentru Toppings nu a putut porni. Reporniți sau actualizați Candy pentru a activa Toppings.</string>
     <string name="userscript_scope_title">Înainte de a adăuga un Topping</string>
     <string name="userscript_regular_tabs_only">Toppings rulează numai în filele obișnuite. Nu rulează niciodată în filele private.</string>
-    <string name="userscript_no_gm_apis">Este acceptat numai JavaScript standard al paginii. GM_* și API-urile extensiilor nu sunt disponibile.</string>
+    <string name="userscript_selected_gm_apis">Toppings acceptă anumite API-uri GM, dar nu și API-urile extensiilor Firefox.</string>
     <string name="userscript_reload_notice">Modificările salvate se aplică la următoarea navigare sau după reloadarea unei pagini deschise.</string>
     <string name="userscript_add">Nouă Topping</string>
     <string name="userscript_import">Importă Topping din .user.js</string>

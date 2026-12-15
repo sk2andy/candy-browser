@@ -10,7 +10,7 @@
     <string name="userscript_runtime_unsupported">Gecko Topping 호스트가 시작되지 않았습니다. 다시 시작하거나 업데이트 Candy하여 Toppings를 활성화합니다.</string>
     <string name="userscript_scope_title">Topping를 추가하기 전에</string>
     <string name="userscript_regular_tabs_only">Toppings는 일반 탭에서만 실행됩니다. 시크릿 탭에서는 실행되지 않습니다.</string>
-    <string name="userscript_no_gm_apis">표준 페이지 JavaScript만 지원합니다. GM_* 및 확장 프로그램 API는 사용할 수 없습니다.</string>
+    <string name="userscript_selected_gm_apis">Toppings는 일부 GM API를 지원하지만 Firefox 확장 기능 API는 지원하지 않습니다.</string>
     <string name="userscript_reload_notice">저장한 변경 사항은 다음 페이지 이동 시 또는 열려 있는 페이지를 새로고침한 후 적용됩니다.</string>
     <string name="userscript_add">새로운 Topping</string>
     <string name="userscript_import">수입 .user.js Topping</string>

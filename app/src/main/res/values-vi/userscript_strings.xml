@@ -10,7 +10,7 @@
     <string name="userscript_runtime_unsupported">Máy chủ Gecko Topping không thể khởi động. Khởi động lại hoặc cập nhật Candy để cho phép Toppings.</string>
     <string name="userscript_scope_title">Trước khi bạn thêm một Topping</string>
     <string name="userscript_regular_tabs_only">Toppings chỉ chạy trong thẻ thường. Chúng không bao giờ chạy trong thẻ ẩn danh.</string>
-    <string name="userscript_no_gm_apis">Chỉ hỗ trợ JavaScript tiêu chuẩn của trang. Không hỗ trợ GM_* và API tiện ích mở rộng.</string>
+    <string name="userscript_selected_gm_apis">Toppings hỗ trợ một số API GM nhưng không hỗ trợ API tiện ích mở rộng của Firefox.</string>
     <string name="userscript_reload_notice">Các thay đổi đã lưu sẽ có hiệu lực khi điều hướng tiếp theo hoặc sau khi tải lại trang đang mở.</string>
     <string name="userscript_add">Mới Topping</string>
     <string name="userscript_import">Nhập khẩu .user.js Topping</string>

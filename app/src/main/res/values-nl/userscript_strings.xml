@@ -11,7 +11,7 @@
     <string name="userscript_runtime_unsupported">De Gecko Topping host kon niet starten. Herstart of update Candy om in te schakelen Toppings.</string>
     <string name="userscript_scope_title">Voordat u een Topping toevoegt</string>
     <string name="userscript_regular_tabs_only">Toppings werken alleen in gewone tabbladen. Ze werken nooit in privétabbladen.</string>
-    <string name="userscript_no_gm_apis">Alleen standaard JavaScript op de pagina wordt ondersteund. GM_* en extensie-API’s zijn niet beschikbaar.</string>
+    <string name="userscript_selected_gm_apis">Toppings ondersteunen bepaalde GM-API’s, maar geen API’s voor Firefox-extensies.</string>
     <string name="userscript_reload_notice">Opgeslagen wijzigingen gelden op de volgende navigatie of na het herladen van een geopende pagina.</string>
     <string name="userscript_add">Nieuw Topping</string>
     <string name="userscript_import">Invoer .user.js Topping</string>

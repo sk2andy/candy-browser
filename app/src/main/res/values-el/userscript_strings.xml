@@ -11,7 +11,7 @@
     <string name="userscript_runtime_unsupported">Ο Gecko Topping οικοδεσπότης δεν μπόρεσε να ξεκινήσει. Επανεκκίνηση ή επικαιροποίηση Candy για να καταστεί δυνατή Toppings.</string>
     <string name="userscript_scope_title">Πριν προσθέσετε ένα Topping</string>
     <string name="userscript_regular_tabs_only">Τα Toppings εκτελούνται μόνο σε κανονικές καρτέλες. Δεν εκτελούνται ποτέ σε ιδιωτικές καρτέλες.</string>
-    <string name="userscript_no_gm_apis">Υποστηρίζεται μόνο τυπικό JavaScript της σελίδας. Τα GM_* και τα API επεκτάσεων δεν είναι διαθέσιμα.</string>
+    <string name="userscript_selected_gm_apis">Τα Toppings υποστηρίζουν ορισμένα API του GM, αλλά όχι τα API επεκτάσεων του Firefox.</string>
     <string name="userscript_reload_notice">Οι αποθηκευμένες αλλαγές ισχύουν στην επόμενη πλοήγηση ή μετά την επαναφόρτωση ανοιχτής σελίδας.</string>
     <string name="userscript_add">Νέο Topping</string>
     <string name="userscript_import">Εισαγωγή .user.js Topping</string>

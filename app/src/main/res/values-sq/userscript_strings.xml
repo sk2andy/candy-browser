@@ -11,7 +11,7 @@
     <string name="userscript_runtime_unsupported">Sistemi Gecko për Toppings nuk mundi të nisej. Rinis ose përditëso Candy për të aktivizuar Toppings.</string>
     <string name="userscript_scope_title">Para se të shtoni një Topping</string>
     <string name="userscript_regular_tabs_only">Toppings ekzekutohen vetëm në skedat e zakonshme. Nuk ekzekutohen kurrë në skedat private.</string>
-    <string name="userscript_no_gm_apis">Mbështetet vetëm JavaScript standard i faqes. GM_* dhe API-të e shtesave nuk janë të disponueshme.</string>
+    <string name="userscript_selected_gm_apis">Toppings mbështesin disa API të GM, por jo API-të për zgjerimet e Firefox.</string>
     <string name="userscript_reload_notice">Ndryshimet e ruajtura zbatohen në navigacionin e ardhshëm ose pas ngarkimit të një faqeje të hapur.</string>
     <string name="userscript_add">I ri Topping</string>
     <string name="userscript_import">Importo Topping nga .user.js</string>

@@ -531,7 +531,7 @@ private fun UserscriptSafetyDetails() {
         style = MaterialTheme.typography.bodySmall,
     )
     Text(
-        stringResource(R.string.userscript_no_gm_apis),
+        stringResource(R.string.userscript_selected_gm_apis),
         style = MaterialTheme.typography.bodySmall,
     )
     Text(

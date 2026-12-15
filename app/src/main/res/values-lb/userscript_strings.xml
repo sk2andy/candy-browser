@@ -11,7 +11,7 @@
     <string name="userscript_runtime_unsupported">Den Gecko Topping Host konnt net starten. Neestart oder aktualiséiert Candy fir Toppings ze aktivéieren.</string>
     <string name="userscript_scope_title">Ier Dir e Topping addéiert</string>
     <string name="userscript_regular_tabs_only">Toppings lafen nëmmen an normalen Tabs. Si lafen ni a privaten Tabs.</string>
-    <string name="userscript_no_gm_apis">Nëmme Standard-JavaScript vun der Säit gëtt ënnerstëtzt. GM_* an Erweiderungs-APIs sinn net disponibel.</string>
+    <string name="userscript_selected_gm_apis">Toppings ënnerstëtzen ausgewielte GM-APIen, awer keng APIe fir Firefox-Erweiderungen.</string>
     <string name="userscript_reload_notice">Déi gespäichert Ännerungen gëllen bei der nächster Navigatioun oder no engem neien Opluede vun enger oppener Säit.</string>
     <string name="userscript_add">Neit Topping</string>
     <string name="userscript_import">Topping .user.js importéieren</string>

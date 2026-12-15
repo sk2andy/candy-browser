@@ -11,7 +11,7 @@
     <string name="userscript_runtime_unsupported">Системата Gecko за Toppings не можа да стартира. Рестартирайте или актуализирайте Candy, за да включите Toppings.</string>
     <string name="userscript_scope_title">Преди да добавите Topping</string>
     <string name="userscript_regular_tabs_only">Toppings се изпълняват само в обикновени раздели. Никога не се изпълняват в частни раздели.</string>
-    <string name="userscript_no_gm_apis">Поддържа се само стандартният JavaScript на страницата. GM_* и API за разширения не са достъпни.</string>
+    <string name="userscript_selected_gm_apis">Toppings поддържат някои GM API, но не и API за разширения на Firefox.</string>
     <string name="userscript_reload_notice">Запазените промени се прилагат при следващата навигация или след презареждане на отворена страница.</string>
     <string name="userscript_add">Нови Topping</string>
     <string name="userscript_import">Импортирай Topping от .user.js</string>

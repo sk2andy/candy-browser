@@ -11,7 +11,7 @@
     <string name="userscript_runtime_unsupported">Nie udało się uruchomić hosta Toppings w Gecko. Uruchom ponownie lub zaktualizuj Candy, aby włączyć Toppings.</string>
     <string name="userscript_scope_title">Zanim dodasz Topping</string>
     <string name="userscript_regular_tabs_only">Toppings działają tylko w zwykłych kartach. Nigdy nie działają w prywatnych kartach.</string>
-    <string name="userscript_no_gm_apis">Obsługiwany jest tylko standardowy JavaScript strony. Interfejsy GM_* i rozszerzeń są niedostępne.</string>
+    <string name="userscript_selected_gm_apis">Toppings obsługują wybrane interfejsy API GM, ale nie interfejsy API rozszerzeń Firefoksa.</string>
     <string name="userscript_reload_notice">Zapisane zmiany obowiązują po następnej nawigacji lub ponownym wczytaniu otwartej strony.</string>
     <string name="userscript_add">Nowy Topping</string>
     <string name="userscript_import">Importuj Topping .user.js</string>
