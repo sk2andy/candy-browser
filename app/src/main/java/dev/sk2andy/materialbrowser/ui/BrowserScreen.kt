@@ -2248,7 +2248,7 @@ internal fun BrowserScreen(
         BrowserSettingsOverlay(
             controller = controller,
             visible = settingsVisible,
-            backEnabled = feedsEntry == null,
+            backEnabled = feedsEntry == null && !filterStudioVisible,
             destination = settingsDestination,
             predictiveBackCommitted = settingsPredictiveBackCommitted,
             predictiveBackProgress = settingsBackProgress.value,

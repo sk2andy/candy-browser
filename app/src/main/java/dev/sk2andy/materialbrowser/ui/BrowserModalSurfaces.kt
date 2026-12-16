@@ -269,6 +269,8 @@ internal fun BoxScope.BrowserModalSurfaces(
             onApplySubscription = controller::applyFilterSubscription,
             onExport = controller::exportFilterRules,
             onDismiss = onFilterStudioDismiss,
+            // Settings stays underneath so Back restores the same Protection screen.
+            modifier = Modifier.zIndex(21f),
         )
     }
 

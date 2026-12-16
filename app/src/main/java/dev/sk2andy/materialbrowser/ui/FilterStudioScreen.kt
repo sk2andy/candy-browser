@@ -151,6 +151,7 @@ internal fun FilterStudioScreen(
     onApplySubscription: (String, CandyRulePreview) -> Int,
     onExport: () -> String,
     onDismiss: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     var query by rememberSaveable { mutableStateOf("") }
     var typeFilter by rememberSaveable { mutableStateOf(StudioTypeFilter.All) }
@@ -192,7 +193,7 @@ internal fun FilterStudioScreen(
     }
 
     Surface(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxSize()
             .testTag(FilterStudioTestTags.Screen),
         color = MaterialTheme.colorScheme.surface,
