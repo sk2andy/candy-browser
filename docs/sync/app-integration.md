@@ -52,7 +52,7 @@ Only the login session receives the account bridge; the SDK verifies OAuth state
 Mozilla account secrets use the SDK's Keystore-backed secure account storage. The native tabs cache
 is app-private `filesDir/tabs.sqlite`, not Candy's encrypted cache; it and Mozilla preferences/account
 state are excluded from Android backup and device transfer. Logout clears the native tabs cache.
-Android Favorites can open a separate **Firefox** collection from the linked regular profile.
+In Android debug and Nightly builds, Favorites can open a separate **Firefox** collection from the linked regular profile.
 Bookmarks are off by default. Local opt-in does not toggle the Mozilla account's engine setting.
 The collection uses the native Places tree and keeps its stable identities independently of the
 100-entry, URL-deduplicated Candy Favorites. An explicit one-time copy of Candy Favorites leaves

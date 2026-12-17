@@ -37,7 +37,7 @@ offer Candy's remote editing operations. See the [provider comparison](app-integ
 | Shared freely selectable 54-icon catalog | Implemented |
 | Private/internal/local-file exclusion | Implemented |
 | Native Mozilla account, device tabs, open locally, and outgoing Send Tab on Android | Implemented with Firefox Android public client / native WebChannel; authenticated compatibility remains to be verified |
-| Optional native Firefox bookmark collection on Android | Separate consent and local collection; live Firefox interoperability must be verified before release |
+| Optional native Firefox bookmark collection on Android | Debug and Nightly only until live Firefox interoperability is verified |
 | Parallel Candy and Mozilla bindings | Implemented on Android |
 | Zen Spaces, native Mozilla passwords/history | Not implemented |
 | Candy Sync bookmark and tab-group merge | Not implemented |

@@ -1,0 +1,1 @@
+Resize the tab grid and swipe into the overview with haptic feedback. Candy Player adds a refreshed design, subtitles for supported videos and an external-player option. Install compatible signed Firefox add-ons from Mozilla, save downloads to removable storage, and enjoy steadier page headers near the status bar.

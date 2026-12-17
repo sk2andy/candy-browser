@@ -141,7 +141,8 @@ class FavoritesActivity : ComponentActivity() {
                     val observation = mozilla.observe { mozillaState = it }
                     onDispose { observation.close() }
                 }
-                val mozillaAllowed = requestedProfile != null && mozillaState.localProfileId == requestedProfile &&
+                val mozillaAllowed = mozilla.bookmarksAvailable && requestedProfile != null &&
+                    mozillaState.localProfileId == requestedProfile &&
                     mozillaState.status == dev.sk2andy.materialbrowser.sync.MozillaSyncStatus.Connected
                 var showMozilla by remember { mutableStateOf(false) }
                 if (mozillaAllowed && showMozilla) {

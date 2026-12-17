@@ -65,8 +65,13 @@ class MozillaSyncRepository private constructor(context: Context) {
     private var manager: FxaAccountManager? = null
     private var webChannel: MozillaAccountWebChannel? = null
     private var started = false
+    // Keep bookmark writes out of stable builds until the live two-way smoke passes.
+    internal val bookmarksAvailable: Boolean
+        get() = configured && (BuildConfig.DEBUG || BuildConfig.NIGHTLY_BUILD)
+
     internal val bookmarks by lazy {
         MozillaBookmarksRepository(this.context) {
+            if (!bookmarksAvailable) return@MozillaBookmarksRepository null
             val accountManager = manager ?: return@MozillaBookmarksRepository null
             val binding = state
             if (binding.status != MozillaSyncStatus.Connected) return@MozillaBookmarksRepository null
