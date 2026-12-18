@@ -337,6 +337,125 @@ class GeckoPictureInPictureInstrumentedTest {
     }
 
     @Test
+    @SdkSuppress(minSdkVersion = 35)
+    fun automaticInlineVideoSurvivesHomeAndLauncherReturn() =
+        verifyInlinePlayerHomeAndReturn(InlineMediaPlayerMode.Automatic)
+
+    @Test
+    @SdkSuppress(minSdkVersion = 35)
+    fun manuallyStartedInlineVideoSurvivesHomeAndLauncherReturn() =
+        verifyInlinePlayerHomeAndReturn(InlineMediaPlayerMode.ButtonInlineAndFullscreen)
+
+    private fun verifyInlinePlayerHomeAndReturn(mode: InlineMediaPlayerMode) {
+        assertTrue(ReleaseNotesStore(context).markHandled(BuildConfig.VERSION_CODE.toLong()))
+        // This lifecycle test requires the page chrome outside video-only mode. Exact
+        // scroll-adjusted bounds have their own geometry tests below.
+        val html = INLINE_OFFSET_HTML
+            .replace("<video muted", "<video autoplay muted")
+            .replaceFirst(
+                Regex(
+                    """const restored =\n\s+(?:Math\.abs\(bounds\.\w+ - original\.\w+\) < 1 &&\s+){4}""",
+                ),
+                "const restored = ",
+            )
+            .replace(
+                "].includes(document.title)) return;",
+                "].includes(document.title) && !document.title.includes('-failed:')) return;",
+            )
+        FixtureServer(html).use { server ->
+            ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+                lateinit var activity: MainActivity
+                lateinit var renderer: View
+                scenario.onActivity { parent ->
+                    activity = parent
+                    val controller = activity.browserControllerForTesting()
+                    controller.updateVideoAutoplayBlocked(false)
+                    controller.updateInlineMediaPlayerMode(mode)
+                    assertTrue(controller.openUrl(server.url))
+                }
+                if (mode == InlineMediaPlayerMode.ButtonInlineAndFullscreen) {
+                    awaitCondition(description = { "No inline video detected" }) {
+                        var ready = false
+                        scenario.onActivity {
+                            ready = activity.browserControllerForTesting().canOpenInlineMediaPlayer
+                        }
+                        ready
+                    }
+                    scenario.onActivity {
+                        activity.browserControllerForTesting().openInlineMediaPlayer()
+                    }
+                }
+                awaitCondition(description = { "Inline playback did not arm Android PiP" }) {
+                    var ready = false
+                    scenario.onActivity {
+                        val controller = activity.browserControllerForTesting()
+                        ready = controller.isInlineMediaPlayerPresented &&
+                            !controller.isSelectedWebContentFullscreen &&
+                            activity.isPictureInPictureEligibleForTesting() &&
+                            activity.pictureInPictureSourceRectHintForTesting() != null
+                        if (ready) renderer = requireNotNull(controller.selectedGeckoViewForTesting())
+                    }
+                    ready
+                }
+
+                val device = UiDevice.getInstance(instrumentation)
+                assertTrue(device.pressHome())
+                awaitCondition(description = { "Home did not create an Android PiP window" }) {
+                    var inPictureInPicture = false
+                    instrumentation.runOnMainSync {
+                        inPictureInPicture = activity.isInPictureInPictureMode
+                    }
+                    inPictureInPicture
+                }
+                // Reopen while Android's first window animation is still settling.
+                SystemClock.sleep(250L)
+                val icon = requireNotNull(
+                    context.packageManager.getLaunchIntentForPackage(context.packageName)?.component,
+                )
+                val initialIntent = activity.intent
+                var previousState = ""
+                try {
+                    val launchResult = shell(
+                        "am start -f 0x10200000 -a android.intent.action.MAIN " +
+                            "-c android.intent.category.LAUNCHER -n ${icon.flattenToShortString()}",
+                    )
+                    awaitCondition(
+                        waitForIdle = false,
+                        description = { "Launcher did not restore the browser: $previousState; $launchResult" },
+                    ) {
+                        var ready = false
+                        instrumentation.runOnMainSync {
+                            val controller = activity.browserControllerForTesting()
+                            val matchingRenderer =
+                                controller.selectedGeckoViewForTesting() === renderer
+                            val title = controller.selectedTab.title
+                            val state = "focus=${activity.hasWindowFocus()} " +
+                                "pip=${activity.isInPictureInPictureMode} " +
+                                "pending=${controller.isMediaLayoutRestorationPending} " +
+                                "matchingRenderer=$matchingRenderer attached=${renderer.isAttachedToWindow} " +
+                                "presented=${controller.isInlineMediaPlayerPresented} title=$title"
+                            if (previousState != state) {
+                                Log.i("Candy437PiP", state)
+                                previousState = state
+                            }
+                            ready = activity.hasWindowFocus() &&
+                                !controller.isMediaLayoutRestorationPending &&
+                                matchingRenderer &&
+                                renderer.isAttachedToWindow &&
+                                title == INLINE_ACTIVE_TITLE
+                        }
+                        ready
+                    }
+                } finally {
+                    // MainActivity records the new launcher intent. ActivityScenario filters
+                    // destruction by the original launch intent and otherwise cannot close it.
+                    instrumentation.runOnMainSync { activity.intent = initialIntent }
+                }
+            }
+        }
+    }
+
+    @Test
     fun inlineVideoOpensInCandyPlayerWithoutWebsiteFullscreen() {
         FixtureServer(INLINE_PLAYER_HTML).use { server ->
             ActivityScenario.launch(MainActivity::class.java).use { scenario ->

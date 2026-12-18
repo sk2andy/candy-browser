@@ -748,10 +748,18 @@ open class MainActivity : AppCompatActivity() {
                     applyBrowserSystemUi()
                     updatePictureInPictureParams()
                     if (
-                        browserController.fullscreenVideoState == null &&
-                        isInPictureInPictureMode
+                        fullscreenVideoState == null &&
+                        pictureInPictureController.isInPictureInPicture
                     ) {
-                        moveTaskToBack(true)
+                        // A returning Activity can briefly report PiP with no video while
+                        // Android is expanding the task. Do not send that task back to Home.
+                        delay(EMPTY_PIP_SETTLE_MILLIS)
+                        if (
+                            browserController.fullscreenVideoState == null &&
+                            pictureInPictureController.canDismissEmptyWindow()
+                        ) {
+                            moveTaskToBack(true)
+                        }
                     }
                 }
                 LaunchedEffect(fullscreenVideoGesturesActive) {
@@ -1282,6 +1290,9 @@ open class MainActivity : AppCompatActivity() {
                 .putExtra(StatusBarScrollAccessibilityContract.EXTRA_APP_VISIBLE, hasFocus),
         )
         BrowserInputDiagnostics.activityWindowFocus(hasFocus, currentFocus)
+        if (::pictureInPictureController.isInitialized && !appDataTransferActive) {
+            pictureInPictureController.onWindowFocusChanged(hasFocus)
+        }
         if (hasFocus &&
             ::browserController.isInitialized &&
             !appDataTransferActive
@@ -1363,7 +1374,11 @@ open class MainActivity : AppCompatActivity() {
         }
         if (::browserController.isInitialized && !appDataTransferActive) {
             browserController.onStop(
-                isInPictureInPictureMode = isInPictureInPictureMode,
+                isInPictureInPictureMode = if (::pictureInPictureController.isInitialized) {
+                    pictureInPictureController.isInPictureInPicture
+                } else {
+                    isInPictureInPictureMode
+                },
                 protectedTabIds = setOfNotNull(geckoWebAuthnActivityIdentity?.tabId),
             )
         }
@@ -2139,6 +2154,7 @@ open class MainActivity : AppCompatActivity() {
 
     private companion object {
         const val SPLASH_DURATION_MILLIS = 1_050L
+        const val EMPTY_PIP_SETTLE_MILLIS = 700L
         const val STATE_CAPSULE_ID = "active_site_capsule_id"
         const val STATE_CAPSULE_TAB_ID = "active_site_capsule_tab_id"
         const val STATE_EXTERNAL_LINK_PREVIEW_ACTIVE = "external_link_preview_active"

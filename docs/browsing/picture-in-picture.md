@@ -114,7 +114,11 @@ explicit entry request because those releases cannot notify Candy early enough t
 before auto-enter captures the Activity. Android 15+ may use its early transition callback with
 prepared auto-enter. `onPictureInPictureRequested` handles an explicit system request on every
 supported release. Preparation preserves the original host and playback intent, while only
-Android's later mode callback tells Gecko that PiP is active. The transition source rectangle is
+Android's later mode callback tells Gecko that PiP is active. On Android 15+, a rapid return can restore the activity window without delivering
+the PiP-exit signal. A short foreground check requires a focused, resumed, expanded window
+before reusing the normal PiP restoration. It ignores a later duplicate exit notification.
+A temporarily empty PiP surface cannot send a returning full-size task back to Home.
+The transition source rectangle is
 entry-only: Candy stops publishing PiP parameters while the compact task or its return layout is
 active, so Android cannot repeatedly offset the window-coordinate source rectangle when media
 eligibility changes during the transition.

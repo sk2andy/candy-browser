@@ -9,6 +9,7 @@ import android.os.Build
 import android.util.Rational
 import android.view.View
 import androidx.core.view.ViewCompat
+import androidx.lifecycle.Lifecycle
 import dev.sk2andy.materialbrowser.browser.BrowserController
 import dev.sk2andy.materialbrowser.browser.FullscreenVideoAspectRatio
 import dev.sk2andy.materialbrowser.browser.FullscreenVideoBounds
@@ -32,6 +33,27 @@ internal class MainActivityPictureInPictureController(
     private var startedFullscreen = false
     private var modeEntered = false
     private var entryRequestGeneration = 0
+    private var recoveredExpandedWindow = false
+    private val reconcileExpandedWindow = Runnable {
+        if (
+            !isInPictureInPicture ||
+            !activity.hasWindowFocus() ||
+            !activity.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED) ||
+            !isCurrentWindowFullscreen()
+        ) return@Runnable
+
+        // A quick relaunch can expand the task before Android delivers the PiP-exit
+        // callback. The Activity's cached PiP state can remain true indefinitely.
+        recoveredExpandedWindow = true
+        if (modeEntered) {
+            beginReturn(activity.resources.configuration)
+        } else {
+            cancelTransition()
+        }
+    }
+
+    val isInPictureInPicture: Boolean
+        get() = activity.isInPictureInPictureMode && !recoveredExpandedWindow
 
     fun requestPictureInPicture(immediate: Boolean = false): Boolean {
         if (!canEnterPictureInPicture()) return false
@@ -46,14 +68,14 @@ internal class MainActivityPictureInPictureController(
                     ),
                 )
             }.getOrDefault(false)
-            if (!entered) cancelTransition()
+            if (entered) recoveredExpandedWindow = false else cancelTransition()
             return entered
         }
         val requestGeneration = ++entryRequestGeneration
         prepareForTransition { preparedBounds ->
             if (
                 requestGeneration != entryRequestGeneration ||
-                activity.isInPictureInPictureMode
+                isInPictureInPicture
             ) {
                 return@prepareForTransition
             }
@@ -72,7 +94,7 @@ internal class MainActivityPictureInPictureController(
                     ),
                 )
             }.getOrDefault(false)
-            if (!entered) cancelTransition()
+            if (entered) recoveredExpandedWindow = false else cancelTransition()
         }
         return true
     }
@@ -84,24 +106,35 @@ internal class MainActivityPictureInPictureController(
     }
 
     fun onModeChanged(isInPictureInPictureMode: Boolean, newConfig: Configuration) {
-        if (isInPictureInPictureMode) {
-            returnRestorationGeneration++
-            returnRestorationPending = false
-            setReturnRestorationPending(false)
-            modeEntered = true
-            setVideoOnlyPresentation(true)
-        } else {
-            setReturnRestorationPending(true)
+        activity.window.decorView.removeCallbacks(reconcileExpandedWindow)
+        if (!isInPictureInPictureMode) {
+            // Foreground reconciliation may have handled this same return already.
+            if (recoveredExpandedWindow) {
+                recoveredExpandedWindow = false
+                return
+            }
+            beginReturn(newConfig)
+            return
         }
-        browserController.onPictureInPictureModeChanged(isInPictureInPictureMode)
-        if (isInPictureInPictureMode) {
-            returnInProgress = false
-            cancelReturnLayoutWait()
-            sourceRectHint = null
-        } else {
-            returnInProgress = true
-            completeReturnAfterLayout(newConfig)
-        }
+        recoveredExpandedWindow = false
+        returnRestorationGeneration++
+        returnRestorationPending = false
+        setReturnRestorationPending(false)
+        modeEntered = true
+        setVideoOnlyPresentation(true)
+        browserController.onPictureInPictureModeChanged(true)
+        returnInProgress = false
+        cancelReturnLayoutWait()
+        sourceRectHint = null
+        applyBrowserSystemUi()
+        updateParams()
+    }
+
+    private fun beginReturn(configuration: Configuration) {
+        setReturnRestorationPending(true)
+        browserController.onPictureInPictureModeChanged(false)
+        returnInProgress = true
+        completeReturnAfterLayout(configuration)
         applyBrowserSystemUi()
         updateParams()
     }
@@ -111,18 +144,35 @@ internal class MainActivityPictureInPictureController(
             Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM &&
             pipState.isTransitioningToPip
         ) {
+            recoveredExpandedWindow = false
             prepareForTransition()
         }
     }
 
     fun onConfigurationChanged() {
-        if (activity.isInPictureInPictureMode) {
+        if (isInPictureInPicture) {
             sourceRectHint = null
             updateParams()
+            scheduleExpandedWindowReconciliation()
+        }
+    }
+
+    fun canDismissEmptyWindow(): Boolean =
+        isInPictureInPicture &&
+            modeEntered &&
+            !activity.hasWindowFocus() &&
+            !isCurrentWindowFullscreen()
+
+    fun onWindowFocusChanged(hasFocus: Boolean) {
+        if (hasFocus) {
+            scheduleExpandedWindowReconciliation()
+        } else {
+            activity.window.decorView.removeCallbacks(reconcileExpandedWindow)
         }
     }
 
     fun onDestroy() {
+        activity.window.decorView.removeCallbacks(reconcileExpandedWindow)
         entryRequestGeneration++
         returnRestorationGeneration++
         cancelReturnLayoutWait()
@@ -131,7 +181,7 @@ internal class MainActivityPictureInPictureController(
     fun onFullscreenVideoBoundsChanged(bounds: Rect) {
         if (fullscreenVideoBounds == bounds) return
         fullscreenVideoBounds = Rect(bounds)
-        if (activity.isInPictureInPictureMode && startedFullscreen) {
+        if (isInPictureInPicture && startedFullscreen) {
             sourceRectHint = null
         }
         updateParams()
@@ -172,7 +222,7 @@ internal class MainActivityPictureInPictureController(
         browserController.cancelPictureInPictureTransition {
             if (
                 restorationGeneration != returnRestorationGeneration ||
-                activity.isInPictureInPictureMode
+                isInPictureInPicture
             ) {
                 return@cancelPictureInPictureTransition
             }
@@ -184,8 +234,9 @@ internal class MainActivityPictureInPictureController(
     }
 
     fun reconcileStateOnResume() {
+        scheduleExpandedWindowReconciliation()
         if (
-            !activity.isInPictureInPictureMode &&
+            !isInPictureInPicture &&
             !modeEntered &&
             !returnInProgress &&
             isVideoOnlyPresentation()
@@ -194,10 +245,19 @@ internal class MainActivityPictureInPictureController(
         }
     }
 
+    private fun scheduleExpandedWindowReconciliation() {
+        if (!supportsPreparedAutoEnter() || !isInPictureInPicture) return
+        activity.window.decorView.removeCallbacks(reconcileExpandedWindow)
+        activity.window.decorView.postDelayed(
+            reconcileExpandedWindow,
+            FOREGROUND_RETURN_CHECK_DELAY_MILLIS,
+        )
+    }
+
     fun updateParams() {
         if (
             !supportsPictureInPicture() ||
-            activity.isInPictureInPictureMode ||
+            isInPictureInPicture ||
             returnInProgress
         ) {
             return
@@ -205,7 +265,7 @@ internal class MainActivityPictureInPictureController(
         val pictureInPictureEligible = canEnterPictureInPicture()
         val autoEnterEnabled = FullscreenVideoRules.enablesPreparedAutoEnter(
             isEligible = pictureInPictureEligible,
-            isInPictureInPicture = activity.isInPictureInPictureMode,
+            isInPictureInPicture = isInPictureInPicture,
             returnInProgress = returnInProgress,
             sdkInt = Build.VERSION.SDK_INT,
         )
@@ -247,7 +307,7 @@ internal class MainActivityPictureInPictureController(
         }
         val listener = View.OnLayoutChangeListener { _, left, top, right, bottom, _, _, _, _ ->
             if (
-                !activity.isInPictureInPictureMode &&
+                !isInPictureInPicture &&
                 isExpandedLayout(right - left, bottom - top)
             ) {
                 cancelReturnLayoutWait()
@@ -260,7 +320,7 @@ internal class MainActivityPictureInPictureController(
             {
                 if (
                     returnLayoutListener === listener &&
-                    !activity.isInPictureInPictureMode
+                    !isInPictureInPicture
                 ) {
                     cancelReturnLayoutWait()
                     finishReturn()
@@ -288,7 +348,7 @@ internal class MainActivityPictureInPictureController(
         browserController.completePictureInPictureReturn {
             if (
                 restorationGeneration != returnRestorationGeneration ||
-                activity.isInPictureInPictureMode ||
+                isInPictureInPicture ||
                 !returnRestorationPending
             ) {
                 return@completePictureInPictureReturn
@@ -321,7 +381,7 @@ internal class MainActivityPictureInPictureController(
         currentSourceRect()
             ?.takeIf {
                 autoEnterEnabled &&
-                    !activity.isInPictureInPictureMode &&
+                    !isInPictureInPicture &&
                     !it.isEmpty
             }
             ?.let(::Rect)
@@ -393,6 +453,7 @@ internal class MainActivityPictureInPictureController(
         FullscreenVideoRules.supportsPreparedAutoEnter(Build.VERSION.SDK_INT)
 
     private companion object {
+        const val FOREGROUND_RETURN_CHECK_DELAY_MILLIS = 300L
         const val RETURN_LAYOUT_TOLERANCE_DP = 8
         const val RETURN_LAYOUT_TIMEOUT_MILLIS = 3_000L
     }
