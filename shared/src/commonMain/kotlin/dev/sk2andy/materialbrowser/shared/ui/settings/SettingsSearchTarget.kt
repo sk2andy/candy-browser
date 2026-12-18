@@ -30,8 +30,14 @@ fun Modifier.settingsSearchTarget(title: String): Modifier {
             requester.bringIntoView()
         }
     }
+    // The first and last rows touch the preference group's wider, clipped corners.
+    val outlineShape = if (LocalSettingsPreferenceGroup.current) {
+        MaterialTheme.shapes.extraLarge
+    } else {
+        MaterialTheme.shapes.large
+    }
     return this
         .bringIntoViewRequester(requester)
         .onGloballyPositioned { placed = true }
-        .border(2.dp, MaterialTheme.colorScheme.primary, MaterialTheme.shapes.large)
+        .border(2.dp, MaterialTheme.colorScheme.primary, outlineShape)
 }

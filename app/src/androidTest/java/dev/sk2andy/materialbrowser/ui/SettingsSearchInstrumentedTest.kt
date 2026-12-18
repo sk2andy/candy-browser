@@ -128,6 +128,33 @@ class SettingsSearchInstrumentedTest {
     }
 
     @Test
+    fun filterStudioSearchHighlightFollowsBothRoundedGroupCorners() {
+        openSettings()
+        search(context.getString(R.string.filter_studio_title))
+        composeRule.onNodeWithTag(SettingsSearchTestTags.result("filter_studio_title"))
+            .performSemanticsAction(SemanticsActions.OnClick) { it() }
+        advanceRoute()
+
+        val row = composeRule.onNode(hasText(context.getString(R.string.filter_studio_title)) and hasClickAction())
+        // The last row touches the rounded group edge. Sample the outline's center and
+        // both bottom arcs on the default 28 dp rounded shape, away from text and icons.
+        val pixels = row.assertIsDisplayed().captureToImage().toPixelMap()
+        val oneDp = with(composeRule.density) { 1.dp.roundToPx() }
+        val inner = with(composeRule.density) { 8.5.dp.roundToPx() }
+        val outer = with(composeRule.density) { 10.5.dp.roundToPx() }
+        val border = pixels[pixels.width / 2, pixels.height - oneDp]
+        assertTrue("The row should have an outline", border != pixels[pixels.width / 2, pixels.height - outer])
+        fun arcHasOutline(right: Boolean): Boolean = (inner..outer).any { dy ->
+            (inner..outer).any { dx ->
+                val x = if (right) pixels.width - 1 - dx else dx
+                pixels[x, pixels.height - 1 - dy] == border
+            }
+        }
+        assertTrue("The bottom-left outline arc should be visible", arcHasOutline(right = false))
+        assertTrue("The bottom-right outline arc should be visible", arcHasOutline(right = true))
+    }
+
+    @Test
     fun menuStyleSearchOpensRadioPageAndBackRestoresSearch() {
         openSettings()
         val query = context.getString(R.string.settings_menu_presentation_title)
