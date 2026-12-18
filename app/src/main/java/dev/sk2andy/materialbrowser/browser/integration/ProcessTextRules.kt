@@ -3,6 +3,7 @@ package dev.sk2andy.materialbrowser.browser.integration
 import dev.sk2andy.materialbrowser.browser.BrowserProfile
 import dev.sk2andy.materialbrowser.browser.SearchEngine
 import dev.sk2andy.materialbrowser.browser.isSynced
+import dev.sk2andy.materialbrowser.shared.browser.BrowserUrlRules
 import java.util.UUID
 
 internal object ProcessTextRules {
@@ -26,9 +27,12 @@ internal object ProcessTextRules {
         !it.isSynced && it.protection == null && (profilesEnabled || it.id == activeProfileId)
     }
 
-    fun researchUrl(text: String, searchEngine: SearchEngine, searxngInstanceUrl: String = ""): String? {
+    fun navigationUrl(text: String, searchEngine: SearchEngine, searxngInstanceUrl: String = ""): String? {
         val query = selectedText(text, MAX_RESEARCH_CHARACTERS) ?: return null
-        return BrowserUriPolicy.normalizeHttpUrl(searchEngine.buildSearchUrl(query, searxngInstanceUrl = searxngInstanceUrl))
+        val directUrl = BrowserUriPolicy.normalizeHttpUrl(BrowserUrlRules.normalizeHttpUrl(query)?.value)
+        return directUrl ?: BrowserUriPolicy.normalizeHttpUrl(
+            searchEngine.buildSearchUrl(query, searxngInstanceUrl = searxngInstanceUrl),
+        )
     }
 }
 

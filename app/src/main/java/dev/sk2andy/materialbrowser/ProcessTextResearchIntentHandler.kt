@@ -21,7 +21,9 @@ internal object ProcessTextResearchIntentHandler {
             Toast.makeText(context, R.string.process_text_unavailable, Toast.LENGTH_LONG).show()
             return true
         }
-        val url = ProcessTextRules.researchUrl(request.text, controller.searchEngine, controller.searxngSettings.instanceUrl)
+        val url = ProcessTextRules.navigationUrl(
+            request.text, controller.searchEngine, controller.searxngSettings.instanceUrl,
+        )
         if (url == null || request.profileId != controller.activeProfileId && !controller.selectProfile(request.profileId)) {
             Toast.makeText(context, R.string.process_text_unavailable, Toast.LENGTH_LONG).show()
             return true

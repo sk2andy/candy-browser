@@ -26,16 +26,38 @@ class ProcessTextRulesTest {
     }
 
     @Test
-    fun `research always searches selected text instead of executing URLs or commands`() {
+    fun `standalone web addresses open directly even without a configured search provider`() {
         assertEquals(
-            "https://www.google.com/search?q=javascript%3Aalert%281%29",
-            ProcessTextRules.researchUrl("javascript:alert(1)", SearchEngine.Google),
+            "https://example.com/Keep%20Case?token=a%2Bb#ส่วน",
+            ProcessTextRules.navigationUrl("  HTTPS://EXAMPLE.COM/Keep%20Case?token=a%2Bb#ส่วน  ", SearchEngine.Google),
         )
         assertEquals(
-            "https://www.google.com/search?q=https%3A%2F%2Fexample.com",
-            ProcessTextRules.researchUrl("https://example.com", SearchEngine.Google),
+            "http://127.0.0.1:8080/article",
+            ProcessTextRules.navigationUrl("http://127.0.0.1:8080/article", SearchEngine.SearXNG),
         )
-        assertNull(ProcessTextRules.researchUrl("query", SearchEngine.SearXNG))
+    }
+
+    @Test
+    fun `plain text and unsupported or malformed addresses stay search queries`() {
+        val selections = mapOf(
+            "plain words" to "plain%20words",
+            "read https://example.com" to "read%20https%3A%2F%2Fexample.com",
+            "https://example.com and more" to "https%3A%2F%2Fexample.com%20and%20more",
+            "https://example.com%zz" to "https%3A%2F%2Fexample.com%25zz",
+            "https://example.com:99999" to "https%3A%2F%2Fexample.com%3A99999",
+            "https://name@example.com" to "https%3A%2F%2Fname%40example.com",
+            "example.com" to "example.com",
+            "mailto:hello@example.com" to "mailto%3Ahello%40example.com",
+            "javascript:alert(1)" to "javascript%3Aalert%281%29",
+        )
+        selections.forEach { (text, encoded) ->
+            assertEquals(
+                text,
+                "https://www.google.com/search?q=$encoded",
+                ProcessTextRules.navigationUrl(text, SearchEngine.Google),
+            )
+        }
+        assertNull(ProcessTextRules.navigationUrl("query", SearchEngine.SearXNG))
     }
 
     @Test
