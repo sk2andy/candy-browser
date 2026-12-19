@@ -11,6 +11,8 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -334,6 +336,8 @@ internal fun FeedsHost(
                         libraryRequest++
                     },
                     extraActions = {
+                        val actionColors =
+                            ButtonDefaults.textButtonColors(contentColor = LocalContentColor.current)
                         state.articles
                             .firstOrNull { it.id == articleId }
                             ?.let { current ->
@@ -393,6 +397,7 @@ internal fun FeedsHost(
                                     TextButton(
                                         onClick = { launchState.queueVisible = true },
                                         modifier = Modifier.testTag("feed_reader_open_queue"),
+                                        colors = actionColors,
                                     ) {
                                         Text(stringResource(R.string.feeds_queue))
                                     }
@@ -403,7 +408,7 @@ internal fun FeedsHost(
                                 it.id != articleId
                             }
                         if (articleId != null && next != null)
-                            TextButton(onClick = { openArticle(next) }) {
+                            TextButton(onClick = { openArticle(next) }, colors = actionColors) {
                                 Text(stringResource(R.string.feeds_next_unread))
                             }
                     },
