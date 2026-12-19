@@ -63,6 +63,12 @@ Link Peek can snooze its committed preview URL without first creating an active 
 adds one regular local-profile tab directly to the atomic snoozed snapshot; cancellation leaves no
 tab, history or Gecko session state. Private, synced and ephemeral sources cannot persist snoozed links.
 
+## Active private tab
+
+The Android address bar marks its tab counter with the incognito mask and exposes the same
+state to screen readers while the selected tab is private. The count still covers every tab in
+the active profile. The system notification reports private tabs across profiles.
+
 ## Private-tab notification
 
 Android posts one ongoing, privacy-safe notification while any private tab exists in memory. Its

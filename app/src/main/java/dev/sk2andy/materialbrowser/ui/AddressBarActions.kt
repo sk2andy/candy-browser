@@ -59,6 +59,7 @@ internal data class AddressBarActionState(
     val canCloseTab: Boolean,
     val canParkRight: Boolean,
     val newTabPulseScale: Float,
+    val isPrivate: Boolean = false,
 )
 
 internal data class AddressBarActionCallbacks(
@@ -99,6 +100,7 @@ internal fun AddressBarActionButton(
         AddressBarAction.Tabs -> Box(modifier) {
             AddressBarTabCounterButton(
                 tabCount = state.tabCount,
+                isPrivate = state.isPrivate,
                 onClick = callbacks.onTabs,
                 onLongPress = callbacks.onShowPinnedTabs,
             )

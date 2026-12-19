@@ -1,7 +1,12 @@
 package dev.sk2andy.materialbrowser.ui
 
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertContentDescriptionEquals
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onNodeWithTag
@@ -46,6 +51,30 @@ class AddressBarTabCounterButtonInstrumentedTest {
             .performClick()
 
         composeRule.runOnIdle { assertEquals(1, clicks.intValue) }
+    }
+
+    @Test
+    fun switchingBetweenPrivateAndRegularTabsUpdatesMaskAndSpokenStateAtTheSameCount() {
+        val privateTab = mutableStateOf(false)
+        composeRule.setContent {
+            MaterialBrowserTheme {
+                AddressBarTabCounterButton(tabCount = 2, isPrivate = privateTab.value, onClick = {}, onLongPress = {})
+            }
+        }
+        val counter = composeRule.onNodeWithTag(AddressBarTestTags.TabButton)
+        val mask = composeRule.onNodeWithTag(AddressBarTestTags.PrivateTabBadge, useUnmergedTree = true)
+        val description = context.resources.getQuantityString(R.plurals.cd_open_tab_overview_count, 2, 2)
+        mask.assertDoesNotExist()
+        composeRule.runOnIdle { privateTab.value = true }
+        mask.assertIsDisplayed()
+        counter.assertContentDescriptionEquals(description).assert(
+            SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, context.getString(R.string.incognito)),
+        )
+        composeRule.runOnIdle { privateTab.value = false }
+        counter.assertContentDescriptionEquals(description).assert(
+            SemanticsMatcher.keyNotDefined(SemanticsProperties.StateDescription),
+        )
+        mask.assertDoesNotExist()
     }
 
     @Test

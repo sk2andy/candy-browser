@@ -36,6 +36,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.isImeVisible
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
@@ -97,6 +98,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextOverflow
@@ -343,6 +345,7 @@ internal fun ExpandedBottomBarContent(
     }
     val actionState = AddressBarActionState(
         tabCount = tabCount,
+        isPrivate = tab.isIncognito,
         isLoading = tab.isLoading,
         canGoBack = tab.canGoBack,
         canGoForward = tab.canGoForward,
@@ -970,7 +973,9 @@ internal fun AddressBarTabCounterButton(
     tabCount: Int,
     onClick: () -> Unit,
     onLongPress: () -> Unit,
+    isPrivate: Boolean = false,
 ) {
+    val privateLabel = if (isPrivate) stringResource(R.string.incognito) else null
     val description = pluralStringResource(
         R.plurals.cd_open_tab_overview_count,
         tabCount,
@@ -980,13 +985,32 @@ internal fun AddressBarTabCounterButton(
         onClick = onClick,
         onLongPress = onLongPress,
         description = description,
-        modifier = Modifier.testTag(AddressBarTestTags.TabButton),
+        modifier = Modifier.testTag(AddressBarTestTags.TabButton).semantics {
+            if (privateLabel != null) stateDescription = privateLabel
+        },
     ) {
-        AddressBarTabCounterGlyph(tabCount = tabCount)
+        AddressBarTabCounterGlyph(
+            tabCount = tabCount,
+            modifier = if (isPrivate) Modifier.offset(y = (-4).dp) else Modifier,
+        )
+        if (isPrivate) {
+            Icon(
+                painterResource(R.drawable.ic_incognito_filled),
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onPrimary,
+                modifier = Modifier
+                    .offset(y = 10.dp)
+                    .size(18.dp)
+                    .background(MaterialTheme.colorScheme.primary, CircleShape)
+                    .padding(1.dp)
+                    .testTag(AddressBarTestTags.PrivateTabBadge),
+            )
+        }
     }
 }
 
 internal object AddressBarTestTags {
+    const val PrivateTabBadge = "address_bar_private_tab_badge"
     const val AiModeToggle = "address_bar_ai_mode_toggle"
     const val Editor = "address_bar_editor"
     const val PrimaryField = "address_bar_primary_field"
