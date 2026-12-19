@@ -91,9 +91,9 @@ fun SettingsPage(
             .statusBarsPadding()
             .navigationBarsPadding()
             .padding(horizontal = 16.dp)
-            .padding(bottom = 24.dp)
+            .imePadding()
             .then(if (pinnedContent == null) Modifier.verticalScroll(rememberScrollState()) else Modifier)
-            .imePadding(),
+            .padding(bottom = 24.dp),
     ) {
         Row(
             modifier = Modifier.padding(top = 8.dp, bottom = 12.dp),

@@ -361,7 +361,7 @@ path defect found while reviewing #204 and the measured verification scope.
 | Contract | Behavior |
 | --- | --- |
 | Short Android windows | Download folder, new favorite and search shortcut dialogs scroll the heading, input fields and actions together so large text cannot squeeze the fields out of view. |
-| Search presentation | Native Material 3 `SearchBar` and `SearchBarDefaults.InputField`, with a filled 56 dp pill, inline placeholder and theme colors. Results use native `ListItem` rows in one shared container below the bar, following the library-search pattern. |
+| Search presentation | Native Material 3 `SearchBar` and `SearchBarDefaults.InputField`, with a filled 56 dp pill, inline placeholder and theme colors. Results use native `ListItem` rows in one shared container below the bar, following the library-search pattern. Apply keyboard insets outside the scroll area so the query stays visible in landscape. |
 | Empty query | Show the existing Settings Home categories below the search bar. |
 | Matching | Match every word against localized title, description or page context, ignoring case and accents. Prefer exact titles, then title matches; preserve catalog order for ties. |
 | Availability | Build entries from current browser/search engine, suggestion provider, flavor capabilities, download manager, appearance and developer unlock. Do not index unavailable conditional controls or user-owned data. |
