@@ -122,6 +122,9 @@ address. It reuses the loaded icon and does not request another one.
 - System WebView 139 and later resize the visual viewport for the keyboard. Earlier providers
   use the same native keyboard margin as Gecko. On pause with the keyboard already dismissed,
   release the focused web editor so resuming the task does not reopen it while reading.
+  On WebView 139 and later, when the window regains focus and the keyboard returns, check the
+  resumed editor once at normal zoom. Center it only if the keyboard covers it and the entire
+  field fits in the visible viewport.
 - In Gecko, after rotation into landscape, keep the focused editor within the visible viewport
   at normal zoom. When a recentered short document regains its full viewport on dismissal,
   give the body one full-height layout frame to repaint the previously clipped content.

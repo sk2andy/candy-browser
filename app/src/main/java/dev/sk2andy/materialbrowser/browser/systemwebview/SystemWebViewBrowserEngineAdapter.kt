@@ -600,6 +600,8 @@ private class SystemWebViewBrowserEngineSession(
         this.active = active
         if (active) {
             webView.onResume()
+            webView.restoreEditorOnKeyboardShow = webView.resizesViewportForKeyboard &&
+                webView.onCheckIsTextEditor()
         } else {
             // A focused editor can reopen a dismissed keyboard when the task regains focus.
             if (
@@ -2382,6 +2384,7 @@ private class SystemWebViewHost(
     private val onFallback: (Int, Long, String?, Boolean) -> Unit,
     private val onBackdrop: (Int, Long, String?) -> Unit,
 ) : WebView(context), GeckoViewInsetHost {
+    var restoreEditorOnKeyboardShow = false
     var textDocumentGeneration = 0L
     var canHighlight = false
     var selectedTextActionsEnabled: () -> Boolean = { false }
@@ -2519,6 +2522,12 @@ private class SystemWebViewHost(
             ?.let(windowInsets::withSafeAreaOverride)
             ?: windowInsets
         ViewCompat.dispatchApplyWindowInsets(this, rendererInsets)
+        // WebView can reset the visual viewport offset while Android restores the keyboard.
+        // Wait for the focused window's IME insets, not the old snapshot at onResume.
+        if (restoreEditorOnKeyboardShow && hasWindowFocus() && windowInsets.isVisible(WindowInsetsCompat.Type.ime())) {
+            restoreEditorOnKeyboardShow = false
+            evaluateJavascript(TextInputOcclusionScript.restoreFocusedEditor, null)
+        }
         refreshSafeAreaConfiguration()
     }
 

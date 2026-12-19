@@ -421,3 +421,39 @@ test("Gecko recenters an obscured field after rotation and repaints a short page
   resize();
   assert.deepEqual(calls, ["center", "repaint", "release"]);
 });
+
+test("System WebView restores only a focused field hidden behind the returning keyboard", () => {
+  const kotlin = fs.readFileSync(new URL(
+    "../app/src/main/java/dev/sk2andy/materialbrowser/browser/TextInputOcclusionScript.kt",
+    import.meta.url,
+  ), "utf8");
+  const script = kotlin.match(/val restoreFocusedEditor = """([\s\S]*?)"""/)?.[1];
+  assert.ok(script);
+  const field = new FakeElement({
+    tagName: "INPUT",
+    type: "text",
+    rect: { top: 461.5, bottom: 499.5, height: 38, width: 299 },
+  });
+  const calls = [];
+  field.scrollIntoView = ({ block }) => calls.push(block);
+  const viewport = { height: 421, offsetTop: 270, scale: 1 };
+  const context = vm.createContext({
+    document: { activeElement: field },
+    innerHeight: 720,
+    visualViewport: viewport,
+    requestAnimationFrame: (action) => action(),
+  });
+
+  vm.runInContext(script, context);
+  viewport.offsetTop = 0;
+  viewport.scale = 2;
+  vm.runInContext(script, context);
+  viewport.scale = 1;
+  context.document.activeElement = null;
+  vm.runInContext(script, context);
+  assert.deepEqual(calls, []);
+
+  context.document.activeElement = field;
+  vm.runInContext(script, context);
+  assert.deepEqual(calls, ["center"]);
+});

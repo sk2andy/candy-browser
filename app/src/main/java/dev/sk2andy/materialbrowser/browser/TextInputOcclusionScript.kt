@@ -216,4 +216,18 @@ internal object TextInputOcclusionScript {
           return focusedTextInput ? 1 : 0;
         })()
     """.trimIndent()
+
+    val restoreFocusedEditor = """
+        requestAnimationFrame(() => {
+          const viewport = visualViewport;
+          if (viewport.scale !== 1 || viewport.height >= innerHeight - 1) return;
+          const field = document.activeElement;
+          if (!field?.matches("input,textarea,[contenteditable]")) return;
+          const rect = field.getBoundingClientRect();
+          if (rect.height > 0 && rect.height <= viewport.height &&
+              rect.bottom > viewport.offsetTop + viewport.height) {
+            field.scrollIntoView({ block: "center", inline: "nearest", behavior: "instant" });
+          }
+        })
+    """.trimIndent()
 }

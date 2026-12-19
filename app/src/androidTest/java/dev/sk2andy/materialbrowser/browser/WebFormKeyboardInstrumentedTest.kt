@@ -106,20 +106,23 @@ class WebFormKeyboardInstrumentedTest {
     fun systemWebViewRetainsTheEditorWhenLeavingWithKeyboardOpen() {
         withForm(AndroidBrowserEngineKind.SystemWebView) { scenario ->
             enterText(scenario, landscape = false)
-            leaveAndReturn(scenario)
-            instrumentation.sendStringSync("z")
-            awaitField(scenario, landscape = false, keyboard = true)
-            val read = CountDownLatch(1)
-            var value: String? = null
-            scenario.onActivity { activity ->
-                val view = activity.browserControllerForTesting().selectedBrowserEngineViewForTesting() as WebView
-                view.evaluateJavascript("document.activeElement.value") {
-                    value = it
-                    read.countDown()
+            repeat(3) { round ->
+                leaveAndReturn(scenario)
+                awaitField(scenario, landscape = false, keyboard = true)
+                instrumentation.sendStringSync("z")
+                awaitField(scenario, landscape = false, keyboard = true)
+                val read = CountDownLatch(1)
+                var value: String? = null
+                scenario.onActivity { activity ->
+                    val view = activity.browserControllerForTesting().selectedBrowserEngineViewForTesting() as WebView
+                    view.evaluateJavascript("document.activeElement.value") {
+                        value = it
+                        read.countDown()
+                    }
                 }
+                assertTrue(read.await(5, TimeUnit.SECONDS))
+                assertEquals("\"note${"z".repeat(round + 1)}\"", value)
             }
-            assertTrue(read.await(5, TimeUnit.SECONDS))
-            assertEquals("\"notez\"", value)
         }
     }
 
@@ -196,15 +199,20 @@ class WebFormKeyboardInstrumentedTest {
     ): Int {
         val deadline = SystemClock.elapsedRealtime() + TIMEOUT_MILLIS
         val minimumHeight = (24 * context.resources.displayMetrics.density).toInt()
+        var windowFocused = false
         var imeHeight = 0
         var fieldHeight = 0
         var previousCenter = 0
         while (SystemClock.elapsedRealtime() < deadline) {
             scenario.onActivity { activity ->
+                windowFocused = activity.hasWindowFocus()
                 val insets = ViewCompat.getRootWindowInsets(activity.window.decorView)
                 imeHeight = insets?.getInsets(WindowInsetsCompat.Type.ime())?.bottom ?: 0
             }
-            if ((device.displayWidth > device.displayHeight) == landscape && (imeHeight > 0) == keyboard) {
+            if (
+                windowFocused && (device.displayWidth > device.displayHeight) == landscape &&
+                (imeHeight > 0) == keyboard
+            ) {
                 val bitmap = requireNotNull(instrumentation.uiAutomation.takeScreenshot())
                 try {
                     val x = bitmap.width / 2
@@ -225,7 +233,7 @@ class WebFormKeyboardInstrumentedTest {
         }
         throw AssertionError(
             "Expected field in landscape=$landscape with keyboard=$keyboard, " +
-                "IME height=$imeHeight, visible field=$fieldHeight, minimum=$minimumHeight",
+                "focused=$windowFocused, IME height=$imeHeight, visible field=$fieldHeight, minimum=$minimumHeight",
         )
     }
 
