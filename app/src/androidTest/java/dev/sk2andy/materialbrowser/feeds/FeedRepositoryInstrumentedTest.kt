@@ -2,6 +2,12 @@ package dev.sk2andy.materialbrowser.feeds
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import androidx.work.Constraints
+import androidx.work.ExistingWorkPolicy
+import androidx.work.NetworkType
+import androidx.work.OneTimeWorkRequestBuilder
+import androidx.work.WorkInfo
+import androidx.work.WorkManager
 import dev.sk2andy.materialbrowser.browser.BrowserProfile
 import dev.sk2andy.materialbrowser.browser.ProfileLockTrigger
 import dev.sk2andy.materialbrowser.browser.ProfileProtection
@@ -10,6 +16,7 @@ import dev.sk2andy.materialbrowser.data.BrowserSessionStore
 import dev.sk2andy.materialbrowser.reader.ReaderLibraryStore
 import dev.sk2andy.materialbrowser.reader.ReaderSnapshot
 import java.util.UUID
+import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
@@ -53,6 +60,41 @@ class FeedRepositoryInstrumentedTest {
         ProfileProtectionSession.forget(firstId)
         ProfileProtectionSession.forget(secondId)
         profiles.saveProfiles(savedProfiles.first, savedProfiles.second)
+    }
+
+    @Test
+    fun disablingWifiOnlyReplacesThePendingDownloadWithConnectedWork() = runBlocking {
+        val manager = WorkManager.getInstance(context)
+        val name = "feeds-downloads-$firstId"
+        val repository = FeedRepository.get(context, firstId)
+        val pending =
+            OneTimeWorkRequestBuilder<FeedRefreshWorker>()
+                .setConstraints(
+                    Constraints.Builder().setRequiredNetworkType(NetworkType.UNMETERED).build()
+                )
+                .setInitialDelay(1, TimeUnit.DAYS)
+                .build()
+        try {
+            val story = preview().articles.single().copy(url = "http://127.0.0.1:1/story")
+            repository.subscribe(preview().copy(articles = listOf(story))).getOrThrow()
+            val article = repository.state.value.articles.single()
+            repository.updateOffline(article.id, FeedOfflineStatus.Waiting).getOrThrow()
+            manager
+                .enqueueUniqueWork(name, ExistingWorkPolicy.KEEP, pending)
+                .result
+                .get(10, TimeUnit.SECONDS)
+
+            repository.updateSettings(repository.state.value.settings.copy(wifiOnly = false))
+                .getOrThrow()
+
+            val work =
+                manager.getWorkInfosForUniqueWork(name).get(10, TimeUnit.SECONDS).single {
+                    it.state != WorkInfo.State.CANCELLED
+                }
+            assertEquals(NetworkType.CONNECTED, work.constraints.requiredNetworkType)
+        } finally {
+            manager.cancelUniqueWork(name).result.get(10, TimeUnit.SECONDS)
+        }
     }
 
     @Test

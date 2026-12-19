@@ -64,12 +64,12 @@ object FeedWorkScheduler {
         )
     }
 
-    fun enqueueDownloads(context: Context, profileId: String) {
+    fun enqueueDownloads(context: Context, profileId: String, replacePending: Boolean = false) {
         val settings = FeedRepository.get(context, profileId).state.value.settings
         WorkManager.getInstance(context)
             .enqueueUniqueWork(
                 "feeds-downloads-$profileId",
-                ExistingWorkPolicy.KEEP,
+                if (replacePending) ExistingWorkPolicy.REPLACE else ExistingWorkPolicy.KEEP,
                 OneTimeWorkRequestBuilder<FeedRefreshWorker>()
                     .setInputData(workDataOf(PROFILE to profileId, DOWNLOADS to true))
                     .setConstraints(

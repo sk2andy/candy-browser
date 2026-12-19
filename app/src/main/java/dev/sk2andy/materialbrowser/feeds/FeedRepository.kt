@@ -555,6 +555,12 @@ private constructor(context: Context, val profileId: String, val isPrivate: Bool
                 val committed = if (after != before) store.write(after, before) else before
                 requireAccess()
                 mutableState.value = committed
+                if (
+                    before.settings.wifiOnly != committed.settings.wifiOnly &&
+                        committed.articles.any { it.offlineStatus == FeedOfflineStatus.Waiting }
+                ) {
+                    FeedWorkScheduler.enqueueDownloads(appContext, profileId, replacePending = true)
+                }
                 if (committed != before) RssFeedWidgetProvider.updateAll(appContext)
             }
         }
