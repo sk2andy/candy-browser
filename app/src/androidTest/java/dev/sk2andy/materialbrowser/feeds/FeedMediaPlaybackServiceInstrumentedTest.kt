@@ -4,6 +4,7 @@ import android.app.ActivityManager
 import android.app.Notification
 import android.app.NotificationManager
 import android.content.ComponentName
+import android.content.ContextWrapper
 import android.os.Bundle
 import android.os.SystemClock
 import androidx.lifecycle.Lifecycle
@@ -26,6 +27,7 @@ import dev.sk2andy.materialbrowser.data.BrowserSessionStore
 import dev.sk2andy.materialbrowser.reader.ReaderSpeechModelRepository
 import dev.sk2andy.materialbrowser.reader.ReaderSpeechStatus
 import java.util.UUID
+import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 import kotlin.math.roundToInt
 import kotlinx.coroutines.runBlocking
@@ -80,6 +82,36 @@ class FeedMediaPlaybackServiceInstrumentedTest {
         instrumentation.runOnMainSync { manager.invalidate() }
         FeedRepository.deleteProfile(context, profileId).getOrThrow()
         profiles.saveProfiles(savedProfiles.first, savedProfiles.second)
+    }
+
+    @Test
+    fun firstVoiceChoiceDoesNotStartAndroidPlaybackAndCancelLeavesNoMediaCard() {
+        val voiceContext =
+            object : ContextWrapper(context) {
+                override fun getSharedPreferences(name: String, mode: Int) =
+                    super.getSharedPreferences("$profileId-$name", mode)
+            }
+        val io = Executors.newSingleThreadExecutor()
+        try {
+            val voices = ReaderSpeechModelRepository(voiceContext, io)
+            await("New voice preferences were not loaded") { voices.state.loaded }
+            instrumentation.runOnMainSync { manager.prepare(profileId) }
+            await("Saved queue was not prepared") { manager.state.value.articleId == articleIds.first() }
+
+            instrumentation.runOnMainSync { manager.play(profileId, voices) }
+            await("No first-use dialog requested") { manager.speechController?.choiceRequested == true }
+            assertFalse(manager.state.value.isActive)
+            assertFalse(hasForegroundMediaNotification())
+            instrumentation.runOnMainSync { manager.dismissVoiceChoice() }
+            assertTrue(manager.speechController == null)
+            assertFalse(manager.state.value.isActive)
+            assertFalse(isServiceForeground())
+            assertFalse(hasForegroundMediaNotification())
+            assertEquals(articleIds, repository.state.value.queue)
+        } finally {
+            io.shutdown()
+            context.deleteSharedPreferences("$profileId-reader_speech_model")
+        }
     }
 
     @Test

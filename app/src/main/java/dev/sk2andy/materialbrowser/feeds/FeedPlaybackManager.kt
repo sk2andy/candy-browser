@@ -10,6 +10,7 @@ import dev.sk2andy.materialbrowser.browser.BrowserMediaPlaybackService
 import dev.sk2andy.materialbrowser.browser.guest.GuestBubbleSessionStore
 import dev.sk2andy.materialbrowser.reader.OfflineSpeechRules
 import dev.sk2andy.materialbrowser.reader.ReaderSpeechController
+import dev.sk2andy.materialbrowser.reader.ReaderSpeechModelRepository
 import dev.sk2andy.materialbrowser.reader.ReaderSpeechStatus
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -18,6 +19,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -51,6 +53,7 @@ class FeedPlaybackManager private constructor(private val context: Context) {
     private var speechJob: Job? = null
     private var accessJob: Job? = null
     private var speechStartJob: Job? = null
+    private var voiceChoiceJob: Job? = null
     private var service: FeedMediaPlaybackService? = null
     internal var speechController by mutableStateOf<ReaderSpeechController?>(null)
         private set
@@ -93,7 +96,10 @@ class FeedPlaybackManager private constructor(private val context: Context) {
     /**
      * Called only by an explicit user play action; Android media controls reuse the live service.
      */
-    fun play(profileId: String) {
+    internal fun play(
+        profileId: String,
+        voices: ReaderSpeechModelRepository = ReaderSpeechModelRepository.get(context),
+    ) {
         if (GuestBubbleSessionStore(context).isLocked()) {
             invalidate()
             return
@@ -102,6 +108,10 @@ class FeedPlaybackManager private constructor(private val context: Context) {
         if (state.value.busy || state.value.loadFailed) return
         val snapshot = repository?.state?.value
         if (snapshot?.loaded == true && snapshot.queue.isEmpty()) return
+        if (service == null && (!voices.state.loaded || voices.state.needsVoiceChoice)) {
+            requestVoiceBeforePlayback(profileId, voices)
+            return
+        }
         BrowserMediaPlaybackService.stopAndClear(context)
         wantsPlay = true
         mutableState.value = state.value.copy(isActive = true)
@@ -115,6 +125,36 @@ class FeedPlaybackManager private constructor(private val context: Context) {
             }
         publish()
         trySpeak()
+    }
+
+    private fun requestVoiceBeforePlayback(profileId: String, voices: ReaderSpeechModelRepository) {
+        if (voiceChoiceJob != null) return
+        voiceChoiceJob = scope.launch {
+            val model = snapshotFlow { voices.state }.first { it.loaded }
+            if (model.needsVoiceChoice) {
+                val choice = ReaderSpeechController(context, repository = voices)
+                speechController = choice
+                choice.requestVoiceChoice()
+                snapshotFlow { voices.state }.first { !it.needsVoiceChoice }
+                choice.close()
+                speechController = null
+            }
+            voiceChoiceJob = null
+            play(profileId, voices)
+        }
+    }
+
+    internal fun dismissVoiceChoice() {
+        speech?.dismissChoice()
+        if (voiceChoiceJob != null) cancelVoiceChoice() else stop()
+    }
+
+    private fun cancelVoiceChoice() {
+        val pending = voiceChoiceJob ?: return
+        pending.cancel()
+        voiceChoiceJob = null
+        speechController?.close()
+        speechController = null
     }
 
     fun togglePlayback(profileId: String) {
@@ -214,6 +254,7 @@ class FeedPlaybackManager private constructor(private val context: Context) {
     }
 
     fun stop() {
+        cancelVoiceChoice()
         pause()
         documentJob?.cancel()
         accessJob?.cancel()
@@ -541,7 +582,7 @@ class FeedPlaybackManager private constructor(private val context: Context) {
                             ?: article.url.substringAfter("://").substringBefore('/'),
                     playWhenReady = wantsPlay,
                     loading =
-                        current.loading || speech?.state?.status == ReaderSpeechStatus.Initializing,
+                        current.loading || (wantsPlay && current.status != ReaderSpeechStatus.Speaking),
                     speed = current.speed,
                     hasNext = snapshot.queue.size > 1,
                     canPreviousSentence = canPreviousSentence,

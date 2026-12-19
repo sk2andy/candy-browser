@@ -20,7 +20,10 @@ internal data class ReaderSpeechModelState(
     val busy: Boolean = false,
     val progress: Float? = null,
     val error: Boolean = false,
-)
+) {
+    val needsVoiceChoice: Boolean
+        get() = !offered || (enabled && !ready)
+}
 
 /** Stores only the app-wide voice choice and public model assets, never speech text or audio. */
 internal class ReaderSpeechModelRepository(

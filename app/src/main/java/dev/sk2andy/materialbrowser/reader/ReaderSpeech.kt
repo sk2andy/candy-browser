@@ -216,6 +216,11 @@ internal class ReaderSpeechController(
         continuePlayback()
     }
 
+    /** Allow a first-use choice before a media service owns an article. */
+    fun requestVoiceChoice() {
+        if (!closed) setupRequested = true
+    }
+
     fun dismissChoice() {
         cancelLanguageIdentification()
         languageText = null
@@ -295,7 +300,7 @@ internal class ReaderSpeechController(
     private fun continuePlayback() {
         val text = pendingText ?: return
         if (!modelState.loaded || closed) return
-        if (!modelState.offered || (modelState.enabled && !modelState.ready)) {
+        if (modelState.needsVoiceChoice) {
             setupRequested = true
             return
         }

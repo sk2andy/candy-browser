@@ -40,10 +40,7 @@ internal fun FeedQueueSheet(repository: FeedRepository, onDismiss: () -> Unit) {
             ReaderSpeechOptions(
                 speech = speech,
                 stopOnBackground = false,
-                onDismissChoice = {
-                    speech.dismissChoice()
-                    manager.pause()
-                },
+                onDismissChoice = manager::dismissVoiceChoice,
             )
         }
     ModalBottomSheet(
