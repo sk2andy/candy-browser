@@ -13,7 +13,7 @@
 | --- | --- |
 | Saved snapshots | Newest 20 |
 | Font scale | 0.8–1.6 |
-| Reading progress | 0–1 |
+| Reading progress | 0–1. Typography changes anchor the first visible paragraph line by its first character while the settings sheet is open. |
 | Private reader state | Fresh in-memory state; no settings, progress or snapshots persisted |
 | Android document picker | Newly saved regular snapshots record their source profile. Unprotected local profiles can expose those snapshots as offline PDFs through [Candy's document provider](../browsing/documents-provider.md); legacy snapshots without provenance stay within Candy. |
 

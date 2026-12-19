@@ -24,7 +24,7 @@ internal object ReaderPdfExporter {
             setSpan(RelativeSizeSpan(1.5f), 0, length, 0)
             append("\n\n")
             append(document.sourceUrl)
-            document.blocks.forEach { block ->
+            document.bodyBlocks.forEach { block ->
                 append("\n\n")
                 append(block.text)
             }

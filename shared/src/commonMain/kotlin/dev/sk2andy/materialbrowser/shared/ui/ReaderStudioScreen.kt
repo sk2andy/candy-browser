@@ -71,6 +71,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -81,6 +82,7 @@ import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
@@ -762,6 +764,17 @@ private fun ReaderArticle(
     extraActions: @Composable () -> Unit,
 ) {
     val density = LocalDensity.current.density
+    val paragraphs = remember(document) { List(document.bodyBlocks.size) { ReaderParagraphLayout() } }
+    var readingLine by remember(document) { mutableStateOf<ReaderLineAnchor?>(null) }
+    LaunchedEffect(settings.font, settings.fontScale, settings.textAlignment) {
+        val anchor = readingLine ?: return@LaunchedEffect
+        // Text layout and the scroll range are updated after composition.
+        withFrameNanos { }
+        scrollState.scrollTo(scrollState.value + anchor.displacement())
+    }
+    LaunchedEffect(settingsVisible) {
+        if (!settingsVisible) readingLine = null
+    }
     val currentOnScroll by rememberUpdatedState(onScroll)
     val chromeScrollConnection = remember(document.sourceUrl, density, scrollState) {
         object : NestedScrollConnection {
@@ -852,7 +865,12 @@ private fun ReaderArticle(
                     speech.state.characterOffset,
                 ),
                 colors = colors,
-                onSettingsChanged = onSettingsChanged,
+                onSettingsChanged = { updated ->
+                    if (readingLine == null && scrollState.value > 0) {
+                        readingLine = paragraphs.firstNotNullOfOrNull { it.visibleLine() }
+                    }
+                    onSettingsChanged(updated)
+                },
                 onPlay = { speech.play(document.speechText) },
                 onPause = speech::pause,
                 onStop = speech::stop,
@@ -900,10 +918,12 @@ private fun ReaderArticle(
                         ),
                         fontWeight = FontWeight.Bold,
                     )
+                    document.titleHeading?.let { ReaderBlockLinks(it, colors, onOpenLink) }
                     Spacer(Modifier.height(22.dp))
-                    document.blocks.forEach { block ->
+                    document.bodyBlocks.forEachIndexed { index, block ->
                         ReaderBlockContent(
                             block = block,
+                            paragraph = paragraphs[index],
                             fontScale = settings.fontScale,
                             textAlignment = settings.textAlignment,
                             font = settings.font,
@@ -1270,6 +1290,7 @@ private fun ReaderSpeechTransport(
 @Composable
 private fun ReaderBlockContent(
     block: ReaderBlock,
+    paragraph: ReaderParagraphLayout,
     fontScale: Float,
     textAlignment: ReaderTextAlignment,
     font: ReaderFont,
@@ -1311,35 +1332,42 @@ private fun ReaderBlockContent(
         ) {
             Text(
                 prefix + block.text,
-                modifier = if (block.kind == ReaderBlockKind.Heading) {
-                    Modifier.semantics { heading() }
-                } else {
-                    Modifier
-                },
+                modifier = Modifier.onPlaced { paragraph.coordinates = it }
+                    .then(if (block.kind == ReaderBlockKind.Heading) Modifier.semantics { heading() } else Modifier),
+                onTextLayout = { paragraph.text = it },
                 style = style.copy(
                     fontFamily = font.composeFamily(),
                     textAlign = if (justify) TextAlign.Justify else TextAlign.Start,
                     hyphens = if (justify) Hyphens.Auto else Hyphens.None,
                 ),
             )
-            block.links.forEach { link ->
-                Surface(
-                    onClick = { onOpenLink(link.url) },
-                    modifier = Modifier.padding(top = 8.dp),
-                    color = colors.accent.copy(alpha = 0.12f),
-                    contentColor = colors.accent,
-                    shape = CircleShape,
-                ) {
-                    Text(
-                        "↗ ${link.label}",
-                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 9.dp),
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                        style = MaterialTheme.typography.labelLarge,
-                        fontWeight = FontWeight.SemiBold,
-                    )
-                }
-            }
+            ReaderBlockLinks(block, colors, onOpenLink)
+        }
+    }
+}
+
+@Composable
+private fun ReaderBlockLinks(
+    block: ReaderBlock,
+    colors: ReaderColors,
+    onOpenLink: (String) -> Unit,
+) {
+    block.links.forEach { link ->
+        Surface(
+            onClick = { onOpenLink(link.url) },
+            modifier = Modifier.padding(top = 8.dp),
+            color = colors.accent.copy(alpha = 0.12f),
+            contentColor = colors.accent,
+            shape = CircleShape,
+        ) {
+            Text(
+                "↗ ${link.label}",
+                modifier = Modifier.padding(horizontal = 14.dp, vertical = 9.dp),
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+                style = MaterialTheme.typography.labelLarge,
+                fontWeight = FontWeight.SemiBold,
+            )
         }
     }
 }

@@ -22,10 +22,16 @@ data class ReaderDocument(
     val siteName: String,
     val blocks: List<ReaderBlock>,
 ) {
+    // Keep the extracted blocks intact for snapshots, including links on the title.
+    val titleHeading = blocks.firstOrNull()?.takeIf {
+        it.kind == ReaderBlockKind.Heading && it.text == title
+    }
+    val bodyBlocks = if (titleHeading == null) blocks else blocks.drop(1)
+
     val speechText: String
         get() = buildString {
             append(title)
-            blocks.forEach { block ->
+            bodyBlocks.forEach { block ->
                 append("\n\n")
                 append(block.text)
             }

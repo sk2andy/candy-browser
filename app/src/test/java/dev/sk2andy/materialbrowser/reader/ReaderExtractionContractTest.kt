@@ -7,6 +7,26 @@ import org.junit.Test
 
 class ReaderExtractionContractTest {
     @Test
+    fun `speech skips only a matching first heading and keeps later headings`() {
+        val heading = ReaderBlock(ReaderBlockKind.Heading, "Kayak routes", level = 1)
+        val paragraph = ReaderBlock(ReaderBlockKind.Paragraph, "A day on the water.")
+        val article = ReaderDocument(
+            title = "Kayak routes",
+            sourceUrl = "https://example.org/kayak",
+            siteName = "Travel",
+            blocks = listOf(heading, paragraph, heading),
+        )
+
+        assertEquals("Kayak routes\n\nA day on the water.\n\nKayak routes", article.speechText)
+        assertTrue(article.copy(title = "Other").speechText.startsWith("Other\n\nKayak routes"))
+        val repeatedParagraph = heading.copy(kind = ReaderBlockKind.Paragraph)
+        assertEquals(
+            "Kayak routes\n\nKayak routes",
+            article.copy(blocks = listOf(repeatedParagraph)).speechText,
+        )
+    }
+
+    @Test
     fun `sanitization keeps semantic blocks and only safe links`() {
         val result = ReaderExtractionContract.sanitize(
             ReaderExtractionPayload(

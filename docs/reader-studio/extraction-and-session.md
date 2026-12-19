@@ -33,3 +33,5 @@ Android Gecko routes extraction through the existing session-bound Candy Privacy
 extension resolves the native session token to the matching Gecko tab, runs only in the top frame,
 and returns bounded plain data. `BrowserController` rejects results after tab, URL, navigation-generation,
 or engine-session changes. Private-page results remain memory-only under the existing Reader Studio rules.
+
+Reader text, speech and PDF output show an identical leading heading only once. The original blocks and title links remain available in saved snapshots.

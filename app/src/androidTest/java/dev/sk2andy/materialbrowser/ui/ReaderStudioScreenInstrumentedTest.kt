@@ -13,6 +13,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.swipeUp
@@ -33,6 +34,7 @@ import dev.sk2andy.materialbrowser.reader.ReaderDocument
 import dev.sk2andy.materialbrowser.reader.ReaderExtractionResult
 import dev.sk2andy.materialbrowser.reader.ReaderLibraryDataSource
 import dev.sk2andy.materialbrowser.reader.ReaderLibraryState
+import dev.sk2andy.materialbrowser.reader.ReaderLink
 import dev.sk2andy.materialbrowser.reader.ReaderSnapshot
 import dev.sk2andy.materialbrowser.shared.ui.CandyBrowserChromeEffects
 import dev.sk2andy.materialbrowser.shared.ui.DefaultCandyBrowserChromeEffects
@@ -63,6 +65,74 @@ class ReaderStudioScreenInstrumentedTest {
     @After
     fun tearDown() {
         store.clear()
+    }
+
+    @Test
+    fun offlineReaderDisplaysMatchingHeadingOnceAndKeepsItsLink() {
+        val link = ReaderLink("Map", "https://example.com/map")
+        val article = document().copy(
+            blocks = listOf(
+                ReaderBlock(ReaderBlockKind.Heading, document().title, level = 1, links = listOf(link)),
+                document().blocks.last(),
+            ),
+        )
+        var opened: String? = null
+        composeRule.setContent {
+            MaterialBrowserTheme {
+                ReaderStudioScreen(
+                    result = ReaderExtractionResult.Success(article),
+                    sourceUrl = article.sourceUrl,
+                    isPrivate = false,
+                    repository = repository,
+                    initialSnapshot = ReaderSnapshot("kayak", article, 0f, 1L),
+                    onRetry = {},
+                    onDismiss = {},
+                    onOpenOriginal = {},
+                    onOpenLink = { opened = it },
+                )
+            }
+        }
+        composeRule.onAllNodesWithText(article.title).assertCountEquals(1)
+        composeRule.onNodeWithText("Map", substring = true).performClick()
+        assertEquals(link.url, opened)
+    }
+
+    @Test
+    fun changingFontSizeKeepsTheVisibleParagraph() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val article = document().copy(
+            blocks = List(20) { index ->
+                ReaderBlock(ReaderBlockKind.Paragraph, "Section ${index + 1}. " + document().blocks.last().text.repeat(4))
+            },
+        )
+        composeRule.setContent {
+            MaterialBrowserTheme {
+                ReaderStudioScreen(
+                    result = ReaderExtractionResult.Success(article),
+                    sourceUrl = article.sourceUrl,
+                    isPrivate = true,
+                    repository = repository,
+                    onRetry = {},
+                    onDismiss = {},
+                    onOpenOriginal = {},
+                    onOpenLink = {},
+                )
+            }
+        }
+        val section = composeRule.onNodeWithText(article.blocks[13].text)
+        section.performScrollTo()
+        val offset = section.fetchSemanticsNode().boundsInRoot.top + 100f
+        composeRule.onNodeWithTag(ReaderStudioTestTags.Article)
+            .performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, offset) }
+        section.assertIsDisplayed()
+        for (command in listOf(R.string.reader_font_increase, R.string.reader_font_decrease)) {
+            composeRule.onNodeWithTag(ReaderStudioTestTags.Settings).performClick()
+            repeat(3) {
+                composeRule.onNodeWithContentDescription(context.getString(command)).performClick()
+            }
+            composeRule.onNodeWithTag(ReaderStudioTestTags.Continue).performScrollTo().performClick()
+            section.assertIsDisplayed()
+        }
     }
 
     @Test
