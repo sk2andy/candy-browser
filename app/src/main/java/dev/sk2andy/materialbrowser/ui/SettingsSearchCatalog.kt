@@ -143,11 +143,13 @@ internal fun settingsSearchDefinitions(
                 else -> R.string.settings_search_suggestions_summary
             },
         )
-        setting(
+        if (availability.searchSuggestionProvider == SearchSuggestionProvider.SearXNG) {
+            setting(
                 id = "settings_searxng_suggestion_fallback",
                 titleRes = R.string.settings_searxng_suggestion_fallback,
                 descriptionRes = R.string.settings_searxng_suggestion_fallback_summary,
             )
+        }
     }
 
     settingsPage(

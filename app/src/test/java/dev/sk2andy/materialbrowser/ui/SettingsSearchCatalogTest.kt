@@ -174,15 +174,22 @@ class SettingsSearchCatalogTest {
     }
 
     @Test
-    fun `AI and SearXNG controls remain searchable when inactive`() {
+    fun `AI and instance URL remain searchable when inactive`() {
         val defaultIds = ids(SettingsSearchAvailability())
         assertTrue("settings_ai_mode_toggle_title" in defaultIds)
         assertTrue("settings_searxng_instance_url" in defaultIds)
-        assertTrue("settings_searxng_suggestion_fallback" in defaultIds)
+    }
 
-        assertTrue("settings_ai_mode_toggle_title" in defaultIds)
-        assertTrue("settings_searxng_instance_url" in defaultIds)
-        assertTrue("settings_searxng_suggestion_fallback" in defaultIds)
+    @Test
+    fun `suggestion fallback is searchable only while its SearXNG setting is visible`() {
+        for (provider in SearchSuggestionProvider.entries) {
+            val entries = ids(SettingsSearchAvailability(searchSuggestionProvider = provider))
+            assertEquals(
+                provider.name,
+                provider == SearchSuggestionProvider.SearXNG,
+                "settings_searxng_suggestion_fallback" in entries,
+            )
+        }
     }
 
     @Test
