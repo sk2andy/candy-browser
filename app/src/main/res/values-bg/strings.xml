@@ -733,6 +733,16 @@
     <string name="downloads_time_thirty_days">30 дни</string>
     <string name="downloads_empty">Все още няма сваляне.</string>
     <string name="downloads_no_results">Няма съвпадащи изтегляния</string>
+    <string name="downloads_clear_all">Изтрий всички (%1$d)</string>
+    <string name="downloads_clear_matches_message">Ще бъдат изтрити завинаги само файловете от приключилите изтегляния, които отговарят на филтъра. Скритите файлове и активните изтегляния ще се запазят.</string>
+    <plurals name="downloads_clear_matches">
+        <item quantity="one">Изтрий %1$d съвпадение</item>
+        <item quantity="other">Изтрий %1$d съвпадения</item>
+    </plurals>
+    <plurals name="downloads_clear_hidden">
+        <item quantity="one">Това включва и %1$d изтегляне, скрито от филтъра.</item>
+        <item quantity="other">Това включва и %1$d изтегляния, скрити от филтъра.</item>
+    </plurals>
     <string name="downloads_clear_title">Изчистени са изтеглените файлове?</string>
     <string name="downloads_clear_message">Това изтрива завинаги всички завършени и неуспешни файлове за изтегляне. Активните изтегляния остават.</string>
     <string name="downloads_clear_failed">Не може да се изчисти изтеглянето</string>

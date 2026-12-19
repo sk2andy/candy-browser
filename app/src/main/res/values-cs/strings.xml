@@ -754,6 +754,20 @@
     <string name="downloads_time_thirty_days">30 dní</string>
     <string name="downloads_empty">Zatím žádné stažené soubory</string>
     <string name="downloads_no_results">Žádné odpovídající stažené soubory</string>
+    <string name="downloads_clear_all">Smazat vše (%1$d)</string>
+    <string name="downloads_clear_matches_message">Trvale se smažou jen soubory z dokončených stahování, která odpovídají filtru. Skryté soubory i probíhající stahování zůstanou zachovány.</string>
+    <plurals name="downloads_clear_matches">
+        <item quantity="one">Smazat %1$d výsledek</item>
+        <item quantity="few">Smazat %1$d výsledky</item>
+        <item quantity="other">Smazat %1$d výsledků</item>
+        <item quantity="many">Smazat %1$d výsledku</item>
+    </plurals>
+    <plurals name="downloads_clear_hidden">
+        <item quantity="one">Smaže se i %1$d soubor skrytý filtrem.</item>
+        <item quantity="few">Smažou se i %1$d soubory skryté filtrem.</item>
+        <item quantity="other">Smaže se i %1$d souborů skrytých filtrem.</item>
+        <item quantity="many">Smaže se i %1$d souboru skrytého filtrem.</item>
+    </plurals>
     <string name="downloads_clear_title">Vymazat dokončená stahování?</string>
     <string name="downloads_clear_message">Trvale smaže všechny dokončené a neúspěšně stažené soubory. Aktivní stahování zůstávají.</string>
     <string name="downloads_clear_failed">Stahování nelze vymazat</string>

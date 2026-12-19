@@ -744,6 +744,18 @@
     <string name="downloads_time_thirty_days">30 дана</string>
     <string name="downloads_empty">Још није било преузимања</string>
     <string name="downloads_no_results">Нема одговарајућих преузимања</string>
+    <string name="downloads_clear_all">Обриши све (%1$d)</string>
+    <string name="downloads_clear_matches_message">Трајно ће се обрисати само датотеке завршених преузимања која одговарају филтеру. Скривене датотеке и активна преузимања остају.</string>
+    <plurals name="downloads_clear_matches">
+        <item quantity="one">Обриши %1$d резултат</item>
+        <item quantity="few">Обриши %1$d резултата</item>
+        <item quantity="other">Обриши %1$d резултата</item>
+    </plurals>
+    <plurals name="downloads_clear_hidden">
+        <item quantity="one">То обухвата и %1$d преузимање које филтер скрива.</item>
+        <item quantity="few">То обухвата и %1$d преузимања која филтер скрива.</item>
+        <item quantity="other">То обухвата и %1$d преузимања која филтер скрива.</item>
+    </plurals>
     <string name="downloads_clear_title">Чисте завршене преузимање?</string>
     <string name="downloads_clear_message">Ово трајно брише све завршене и неуспеле датотеке за преузимање. Активни преузимања остају.</string>
     <string name="downloads_clear_failed">Немогуће је очистити преузимање</string>

@@ -721,6 +721,14 @@
     <string name="downloads_time_thirty_days">30 日</string>
     <string name="downloads_empty">まだダウンロードはありません.</string>
     <string name="downloads_no_results">ダウンロードが一致していない</string>
+    <string name="downloads_clear_all">全%1$d件を削除</string>
+    <string name="downloads_clear_matches_message">条件に一致するダウンロードのうち、完了または失敗したものだけを完全に削除します。非表示のファイルと進行中のダウンロードは残ります。</string>
+    <plurals name="downloads_clear_matches">
+        <item quantity="other">一致する%1$d件を削除</item>
+    </plurals>
+    <plurals name="downloads_clear_hidden">
+        <item quantity="other">フィルターで非表示になっているダウンロード%1$d件も削除されます。</item>
+    </plurals>
     <string name="downloads_clear_title">ダウンロード完了か?</string>
     <string name="downloads_clear_message">ダウンロードが完了したファイルやダウンロードが失敗したファイルを永久に削除します. アクティブダウンロードは残る</string>
     <string name="downloads_clear_failed">ダウンロードは削除できません.</string>

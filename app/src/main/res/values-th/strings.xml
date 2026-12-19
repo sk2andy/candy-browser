@@ -721,6 +721,14 @@
     <string name="downloads_time_thirty_days">30 วัน</string>
     <string name="downloads_empty">ยังไม่มีการดาวน์โหลด</string>
     <string name="downloads_no_results">ไม่มีการดาวน์โหลดที่ตรงกัน</string>
+    <string name="downloads_clear_all">ลบทั้งหมด %1$d รายการ</string>
+    <string name="downloads_clear_matches_message">ระบบจะลบอย่างถาวรเฉพาะรายการในผลลัพธ์ที่ดาวน์โหลดเสร็จแล้วหรือล้มเหลว ไฟล์ที่ซ่อนไว้และรายการที่กำลังดาวน์โหลดจะยังอยู่</string>
+    <plurals name="downloads_clear_matches">
+        <item quantity="other">ลบ %1$d รายการที่ตรงกัน</item>
+    </plurals>
+    <plurals name="downloads_clear_hidden">
+        <item quantity="other">รวมถึงรายการดาวน์โหลดที่ตัวกรองซ่อนไว้ %1$d รายการ</item>
+    </plurals>
     <string name="downloads_clear_title">เสร็จการดาวน์โหลดแล้วเหรอ?</string>
     <string name="downloads_clear_message">วิธีนี้จะลบไฟล์ดาวน์โหลดที่สําเร็จและล้มเหลวทั้งหมดอย่างถาวร การดาวน์โหลดที่ใช้งานอยู่</string>
     <string name="downloads_clear_failed">การดาวน์โหลดไม่สามารถเคลียร์ได้</string>

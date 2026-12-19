@@ -733,6 +733,16 @@
     <string name="downloads_time_thirty_days">30 dagen</string>
     <string name="downloads_empty">Nog geen downloads</string>
     <string name="downloads_no_results">Geen bijpassende downloads</string>
+    <string name="downloads_clear_all">Alles verwijderen (%1$d)</string>
+    <string name="downloads_clear_matches_message">Alleen afgeronde downloads die aan het filter voldoen, worden definitief verwijderd. Verborgen bestanden en actieve downloads blijven behouden.</string>
+    <plurals name="downloads_clear_matches">
+        <item quantity="one">%1$d resultaat verwijderen</item>
+        <item quantity="other">%1$d resultaten verwijderen</item>
+    </plurals>
+    <plurals name="downloads_clear_hidden">
+        <item quantity="one">Hiermee verwijder je ook %1$d download die door het filter is verborgen.</item>
+        <item quantity="other">Hiermee verwijder je ook %1$d downloads die door het filter zijn verborgen.</item>
+    </plurals>
     <string name="downloads_clear_title">Afgewerkte downloads wissen?</string>
     <string name="downloads_clear_message">Dit verwijdert permanent alle voltooide en mislukte bestanden. Actieve downloads blijven.</string>
     <string name="downloads_clear_failed">Downloads konden niet worden gecleard</string>

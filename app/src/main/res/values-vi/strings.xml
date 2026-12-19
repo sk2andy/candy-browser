@@ -721,6 +721,14 @@
     <string name="downloads_time_thirty_days">30 ngày</string>
     <string name="downloads_empty">Chưa tải xuống</string>
     <string name="downloads_no_results">Không có tải xuống phù hợp</string>
+    <string name="downloads_clear_all">Xóa tất cả (%1$d)</string>
+    <string name="downloads_clear_matches_message">Chỉ những lượt tải xuống đã hoàn tất hoặc thất bại và khớp với bộ lọc mới bị xóa vĩnh viễn. Các tệp bị ẩn và các lượt tải xuống đang diễn ra vẫn được giữ lại.</string>
+    <plurals name="downloads_clear_matches">
+        <item quantity="other">Xóa %1$d kết quả</item>
+    </plurals>
+    <plurals name="downloads_clear_hidden">
+        <item quantity="other">Có cả %1$d lượt tải xuống bị bộ lọc ẩn.</item>
+    </plurals>
     <string name="downloads_clear_title">Đã tải xong chưa?</string>
     <string name="downloads_clear_message">Điều này sẽ xóa vĩnh viễn tất cả các tập tin tải xuống đã hoàn thành và thất bại. Việc tải xuống vẫn đang hoạt động.</string>
     <string name="downloads_clear_failed">Không thể xóa tải xuống</string>

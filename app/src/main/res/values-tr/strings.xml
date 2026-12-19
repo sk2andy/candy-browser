@@ -733,6 +733,16 @@
     <string name="downloads_time_thirty_days">30 gün</string>
     <string name="downloads_empty">Henüz indirme yok.</string>
     <string name="downloads_no_results">Hiç eşleşen indirme yok .</string>
+    <string name="downloads_clear_all">%1$d öğenin tümünü sil</string>
+    <string name="downloads_clear_matches_message">Yalnızca filtreyle eşleşen tamamlanmış veya başarısız indirmeler kalıcı olarak silinir. Gizlenen dosyalar ve devam eden indirmeler korunur.</string>
+    <plurals name="downloads_clear_matches">
+        <item quantity="one">Eşleşen %1$d öğeyi sil</item>
+        <item quantity="other">Eşleşen %1$d öğeyi sil</item>
+    </plurals>
+    <plurals name="downloads_clear_hidden">
+        <item quantity="one">Filtrenin gizlediği %1$d indirme de silinecek.</item>
+        <item quantity="other">Filtrenin gizlediği %1$d indirme de silinecek.</item>
+    </plurals>
     <string name="downloads_clear_title">İndirmeler tamamlandı mı?</string>
     <string name="downloads_clear_message">Bu, tamamlanan ve başarısız olan tüm indirme dosyalarını kalıcı olarak silir. Aktif indirme devam ediyor.</string>
     <string name="downloads_clear_failed">İndirmeler temizlenemedi .</string>

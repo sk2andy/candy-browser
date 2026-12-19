@@ -755,6 +755,20 @@
     <string name="downloads_time_thirty_days">30 dni</string>
     <string name="downloads_empty">Še ni prenesenih.</string>
     <string name="downloads_no_results">Nobenih primerljivih prenosov</string>
+    <string name="downloads_clear_all">Izbriši vse (%1$d)</string>
+    <string name="downloads_clear_matches_message">Trajno bodo izbrisane samo datoteke končanih prenosov, ki ustrezajo filtru. Skrite datoteke in aktivni prenosi bodo ostali.</string>
+    <plurals name="downloads_clear_matches">
+        <item quantity="one">Izbriši %1$d zadetek</item>
+        <item quantity="two">Izbriši %1$d zadetka</item>
+        <item quantity="few">Izbriši %1$d zadetke</item>
+        <item quantity="other">Izbriši %1$d zadetkov</item>
+    </plurals>
+    <plurals name="downloads_clear_hidden">
+        <item quantity="one">To vključuje tudi %1$d prenos, ki ga skriva filter.</item>
+        <item quantity="two">To vključuje tudi %1$d prenosa, ki ju skriva filter.</item>
+        <item quantity="few">To vključuje tudi %1$d prenose, ki jih skriva filter.</item>
+        <item quantity="other">To vključuje tudi %1$d prenosov, ki jih skriva filter.</item>
+    </plurals>
     <string name="downloads_clear_title">Čisti, končani prenos?</string>
     <string name="downloads_clear_message">To trajno izbriše vse dokončane in neuspešne datoteke za prenos. Aktivni prenosi ostanejo.</string>
     <string name="downloads_clear_failed">Prenosi niso bili odobreni.</string>

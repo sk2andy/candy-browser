@@ -757,6 +757,20 @@
     <string name="downloads_time_thirty_days">30 дней</string>
     <string name="downloads_empty">Загрузок пока нет</string>
     <string name="downloads_no_results">Подходящих загрузок нет</string>
+    <string name="downloads_clear_all">Удалить все (%1$d)</string>
+    <string name="downloads_clear_matches_message">Без возможности восстановления будут удалены только файлы завершённых загрузок, подходящих под фильтр. Скрытые файлы и активные загрузки останутся.</string>
+    <plurals name="downloads_clear_matches">
+        <item quantity="one">Удалить %1$d совпадение</item>
+        <item quantity="few">Удалить %1$d совпадения</item>
+        <item quantity="many">Удалить %1$d совпадений</item>
+        <item quantity="other">Удалить %1$d совпадения</item>
+    </plurals>
+    <plurals name="downloads_clear_hidden">
+        <item quantity="one">В том числе %1$d загрузка, скрытая фильтром.</item>
+        <item quantity="few">В том числе %1$d загрузки, скрытые фильтром.</item>
+        <item quantity="many">В том числе %1$d загрузок, скрытых фильтром.</item>
+        <item quantity="other">В том числе %1$d загрузки, скрытой фильтром.</item>
+    </plurals>
     <string name="downloads_clear_title">Удалить завершённые загрузки?</string>
     <string name="downloads_clear_message">Все файлы завершённых и неудачных загрузок будут удалены без возможности восстановления. Активные загрузки останутся.</string>
     <string name="downloads_clear_failed">Не удалось очистить загрузки</string>

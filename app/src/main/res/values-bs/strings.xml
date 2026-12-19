@@ -744,6 +744,18 @@
     <string name="downloads_time_thirty_days">30 dana</string>
     <string name="downloads_empty">Još nema preuzimanja.</string>
     <string name="downloads_no_results">Nema odgovarajućih preuzimanja</string>
+    <string name="downloads_clear_all">Obriši sve (%1$d)</string>
+    <string name="downloads_clear_matches_message">Trajno će se obrisati samo datoteke završenih preuzimanja koja odgovaraju filteru. Skrivene datoteke i aktivna preuzimanja ostaju.</string>
+    <plurals name="downloads_clear_matches">
+        <item quantity="one">Obriši %1$d rezultat</item>
+        <item quantity="few">Obriši %1$d rezultata</item>
+        <item quantity="other">Obriši %1$d rezultata</item>
+    </plurals>
+    <plurals name="downloads_clear_hidden">
+        <item quantity="one">To uključuje i %1$d preuzimanje koje filter skriva.</item>
+        <item quantity="few">To uključuje i %1$d preuzimanja koja filter skriva.</item>
+        <item quantity="other">To uključuje i %1$d preuzimanja koja filter skriva.</item>
+    </plurals>
     <string name="downloads_clear_title">Čisti završeni preuzimanje?</string>
     <string name="downloads_clear_message">Ovo trajno briše sve završene i neuspešne fajlove za preuzimanje. Aktivni preuzimanje ostati.</string>
     <string name="downloads_clear_failed">Preuzimanje nije moguće.</string>

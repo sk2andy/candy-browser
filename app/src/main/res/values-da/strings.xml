@@ -733,6 +733,16 @@
     <string name="downloads_time_thirty_days">30 dage</string>
     <string name="downloads_empty">Ingen downloads endnu</string>
     <string name="downloads_no_results">Ingen matchende downloads</string>
+    <string name="downloads_clear_all">Slet alle (%1$d)</string>
+    <string name="downloads_clear_matches_message">Kun afsluttede downloads, der matcher filteret, slettes permanent. Skjulte filer og aktive downloads bevares.</string>
+    <plurals name="downloads_clear_matches">
+        <item quantity="one">Slet %1$d resultat</item>
+        <item quantity="other">Slet %1$d resultater</item>
+    </plurals>
+    <plurals name="downloads_clear_hidden">
+        <item quantity="one">Dette sletter også %1$d download, som filteret skjuler.</item>
+        <item quantity="other">Dette sletter også %1$d downloads, som filteret skjuler.</item>
+    </plurals>
     <string name="downloads_clear_title">Ryd de færdige downloads?</string>
     <string name="downloads_clear_message">Dette sletter permanent alle færdige og mislykkedes download filer. Aktive downloads bliver.</string>
     <string name="downloads_clear_failed">Downloads kunne ikke slettes</string>

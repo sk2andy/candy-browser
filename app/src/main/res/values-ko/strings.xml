@@ -721,6 +721,14 @@
     <string name="downloads_time_thirty_days">30일</string>
     <string name="downloads_empty">아직 다운로드가 안 됐어요</string>
     <string name="downloads_no_results">일치하는 다운로드가 없습니다.</string>
+    <string name="downloads_clear_all">%1$d개 모두 삭제</string>
+    <string name="downloads_clear_matches_message">조건에 맞는 다운로드 중 완료되거나 실패한 항목만 영구적으로 삭제됩니다. 숨겨진 파일과 진행 중인 다운로드는 유지됩니다.</string>
+    <plurals name="downloads_clear_matches">
+        <item quantity="other">일치하는 항목 %1$d개 삭제</item>
+    </plurals>
+    <plurals name="downloads_clear_hidden">
+        <item quantity="other">필터로 숨겨진 다운로드 %1$d개도 삭제됩니다.</item>
+    </plurals>
     <string name="downloads_clear_title">다운로드 완료 됐어?</string>
     <string name="downloads_clear_message">이렇게 하면 완료된 파일과 실패한 파일 모두 영구적으로 삭제됩니다. 활성 다운로드는 유지됩니다.</string>
     <string name="downloads_clear_failed">다운로드를 삭제할 수 없습니다.</string>

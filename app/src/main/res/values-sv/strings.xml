@@ -733,6 +733,16 @@
     <string name="downloads_time_thirty_days">30 dagar</string>
     <string name="downloads_empty">Inga nedladdningar ännu</string>
     <string name="downloads_no_results">Inga matchande nedladdningar</string>
+    <string name="downloads_clear_all">Ta bort alla (%1$d)</string>
+    <string name="downloads_clear_matches_message">Endast avslutade nedladdningar som matchar filtret tas bort permanent. Dolda filer och pågående nedladdningar behålls.</string>
+    <plurals name="downloads_clear_matches">
+        <item quantity="one">Ta bort %1$d träff</item>
+        <item quantity="other">Ta bort %1$d träffar</item>
+    </plurals>
+    <plurals name="downloads_clear_hidden">
+        <item quantity="one">Även %1$d nedladdning som döljs av filtret tas bort.</item>
+        <item quantity="other">Även %1$d nedladdningar som döljs av filtret tas bort.</item>
+    </plurals>
     <string name="downloads_clear_title">Rensa färdiga nedladdningar?</string>
     <string name="downloads_clear_message">Detta permanent raderar alla avslutade och misslyckade nedladdningsfiler. Aktiva nedladdningar stannar.</string>
     <string name="downloads_clear_failed">Nedladdningar kunde inte rensas</string>

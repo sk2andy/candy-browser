@@ -721,6 +721,14 @@
     <string name="downloads_time_thirty_days">30天時間</string>
     <string name="downloads_empty">目前還沒有下載.</string>
     <string name="downloads_no_results">沒有匹配的下載</string>
+    <string name="downloads_clear_all">全部刪除（%1$d 項）</string>
+    <string name="downloads_clear_matches_message">只會永久刪除符合篩選條件且已完成或失敗的下載項目。隱藏的檔案和進行中的下載將會保留。</string>
+    <plurals name="downloads_clear_matches">
+        <item quantity="other">刪除 %1$d 個相符項目</item>
+    </plurals>
+    <plurals name="downloads_clear_hidden">
+        <item quantity="other">其中包含因篩選條件而隱藏的 %1$d 個下載項目。</item>
+    </plurals>
     <string name="downloads_clear_title">清除完成的下載?</string>
     <string name="downloads_clear_message">這將永久刪除所有完成和失敗的下載檔案. 活躍的下載保持.</string>
     <string name="downloads_clear_failed">無法清除下載</string>

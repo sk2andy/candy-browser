@@ -733,6 +733,16 @@
     <string name="downloads_time_thirty_days">30 дена</string>
     <string name="downloads_empty">Се уште нема преземања.</string>
     <string name="downloads_no_results">Нема соодветни преземања</string>
+    <string name="downloads_clear_all">Избриши ги сите (%1$d)</string>
+    <string name="downloads_clear_matches_message">Трајно ќе се избришат само датотеките од завршените преземања што одговараат на филтерот. Скриените датотеки и активните преземања ќе останат.</string>
+    <plurals name="downloads_clear_matches">
+        <item quantity="one">Избриши %1$d резултат</item>
+        <item quantity="other">Избриши %1$d резултати</item>
+    </plurals>
+    <plurals name="downloads_clear_hidden">
+        <item quantity="one">Ова вклучува и %1$d преземање скриено со филтерот.</item>
+        <item quantity="other">Ова вклучува и %1$d преземања скриени со филтерот.</item>
+    </plurals>
     <string name="downloads_clear_title">Чисти завршени преземања?</string>
     <string name="downloads_clear_message">Ова трајно ги брише сите завршени и неуспешни датотеки за преземање. Активните преземања остануваат.</string>
     <string name="downloads_clear_failed">Не може да се исчистат преземањата</string>

@@ -733,6 +733,16 @@
     <string name="downloads_time_thirty_days">30 Deeg</string>
     <string name="downloads_empty">Kee Download nach</string>
     <string name="downloads_no_results">Keng passend Downloads</string>
+    <string name="downloads_clear_all">Alles läschen (%1$d)</string>
+    <string name="downloads_clear_matches_message">Nëmmen déi ofgeschloss Downloads, déi dem Filter entspriechen, ginn definitiv geläscht. Verstoppt Fichieren an aktiv Downloads bleiwen erhalen.</string>
+    <plurals name="downloads_clear_matches">
+        <item quantity="one">%1$d Treffer läschen</item>
+        <item quantity="other">%1$d Treffer läschen</item>
+    </plurals>
+    <plurals name="downloads_clear_hidden">
+        <item quantity="one">Och %1$d Download, deen de Filter ausblent, gëtt geläscht.</item>
+        <item quantity="other">Och %1$d Downloads, déi de Filter ausblent, gi geläscht.</item>
+    </plurals>
     <string name="downloads_clear_title">Kleng fäerdeg Downloads?</string>
     <string name="downloads_clear_message">Dëst läscht permanent all ofgeschloss a gescheitert Download Dateien. Aktiv Downloads bleiwen.</string>
     <string name="downloads_clear_failed">Downloads konnten net geläscht ginn</string>

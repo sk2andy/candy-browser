@@ -733,6 +733,16 @@
     <string name="downloads_time_thirty_days">30 ημέρες</string>
     <string name="downloads_empty">Καμία λήψη ακόμα</string>
     <string name="downloads_no_results">Δεν ταιριάζουν downloads</string>
+    <string name="downloads_clear_all">Διαγραφή όλων (%1$d)</string>
+    <string name="downloads_clear_matches_message">Θα διαγραφούν οριστικά μόνο οι λήψεις που ταιριάζουν στο φίλτρο και έχουν ολοκληρωθεί ή αποτύχει. Τα κρυμμένα αρχεία και οι ενεργές λήψεις θα διατηρηθούν.</string>
+    <plurals name="downloads_clear_matches">
+        <item quantity="one">Διαγραφή %1$d αποτελέσματος</item>
+        <item quantity="other">Διαγραφή %1$d αποτελεσμάτων</item>
+    </plurals>
+    <plurals name="downloads_clear_hidden">
+        <item quantity="one">Θα διαγραφεί και %1$d λήψη που κρύβει το φίλτρο.</item>
+        <item quantity="other">Θα διαγραφούν και %1$d λήψεις που κρύβει το φίλτρο.</item>
+    </plurals>
     <string name="downloads_clear_title">Καθαρά τελειωμένα λήψεις;</string>
     <string name="downloads_clear_message">Αυτό διαγράφει μόνιμα όλα τα συμπληρωμένα και αποτυχημένα αρχεία λήψης. Τα ενεργά downloads παραμένουν.</string>
     <string name="downloads_clear_failed">Τα downloads δεν ήταν δυνατόν να εκκαθαριστούν</string>

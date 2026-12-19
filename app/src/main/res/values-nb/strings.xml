@@ -733,6 +733,16 @@
     <string name="downloads_time_thirty_days">30 dager</string>
     <string name="downloads_empty">Ingen nedlastinger ennå</string>
     <string name="downloads_no_results">Ingen passende nedlastinger</string>
+    <string name="downloads_clear_all">Slett alle (%1$d)</string>
+    <string name="downloads_clear_matches_message">Bare avsluttede nedlastinger som samsvarer med filteret, slettes permanent. Skjulte filer og aktive nedlastinger beholdes.</string>
+    <plurals name="downloads_clear_matches">
+        <item quantity="one">Slett %1$d treff</item>
+        <item quantity="other">Slett %1$d treff</item>
+    </plurals>
+    <plurals name="downloads_clear_hidden">
+        <item quantity="one">Dette sletter også %1$d nedlasting som er skjult av filteret.</item>
+        <item quantity="other">Dette sletter også %1$d nedlastinger som er skjult av filteret.</item>
+    </plurals>
     <string name="downloads_clear_title">Tømming av ferdige nedlastinger?</string>
     <string name="downloads_clear_message">Dette sletter for alltid alle ferdige og klarte ikke å laste ned filer. Aktive nedlastinger blir værende.</string>
     <string name="downloads_clear_failed">Nedlastinger kunne ikke tømmes</string>

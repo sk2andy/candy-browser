@@ -718,6 +718,18 @@
     <string name="downloads_time_thirty_days">30 dias</string>
     <string name="downloads_empty">Ainda não há transferências</string>
     <string name="downloads_no_results">Nenhuma transferência correspondente</string>
+    <string name="downloads_clear_all">Eliminar tudo (%1$d)</string>
+    <string name="downloads_clear_matches_message">Só serão eliminadas permanentemente as transferências terminadas que correspondam ao filtro. Os ficheiros ocultos e as transferências em curso serão mantidos.</string>
+    <plurals name="downloads_clear_matches">
+        <item quantity="one">Eliminar %1$d resultado</item>
+        <item quantity="many">Eliminar %1$d resultados</item>
+        <item quantity="other">Eliminar %1$d resultados</item>
+    </plurals>
+    <plurals name="downloads_clear_hidden">
+        <item quantity="one">Também será eliminada %1$d transferência oculta pelo filtro.</item>
+        <item quantity="many">Também serão eliminadas %1$d transferências ocultas pelo filtro.</item>
+        <item quantity="other">Também serão eliminadas %1$d transferências ocultas pelo filtro.</item>
+    </plurals>
     <string name="downloads_clear_title">Limpar transferências concluídas?</string>
     <string name="downloads_clear_message">Isto elimina permanentemente todos os ficheiros de transferência concluídos ou falhados. As transferências ativas são mantidas.</string>
     <string name="downloads_clear_failed">Não foi possível limpar as transferências</string>

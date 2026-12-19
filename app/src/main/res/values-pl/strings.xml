@@ -754,6 +754,20 @@
     <string name="downloads_time_thirty_days">30 dni</string>
     <string name="downloads_empty">Brak pobranych plików</string>
     <string name="downloads_no_results">Brak pasujących pobranych plików</string>
+    <string name="downloads_clear_all">Usuń wszystkie (%1$d)</string>
+    <string name="downloads_clear_matches_message">Trwale usunięte zostaną tylko pliki z zakończonych pobrań pasujących do filtra. Ukryte pliki i aktywne pobrania pozostaną bez zmian.</string>
+    <plurals name="downloads_clear_matches">
+        <item quantity="one">Usuń %1$d wynik</item>
+        <item quantity="few">Usuń %1$d wyniki</item>
+        <item quantity="many">Usuń %1$d wyników</item>
+        <item quantity="other">Usuń %1$d wyniku</item>
+    </plurals>
+    <plurals name="downloads_clear_hidden">
+        <item quantity="one">Obejmuje to też %1$d pobranie ukryte przez filtr.</item>
+        <item quantity="few">Obejmuje to też %1$d pobrania ukryte przez filtr.</item>
+        <item quantity="many">Obejmuje to też %1$d pobrań ukrytych przez filtr.</item>
+        <item quantity="other">Obejmuje to też %1$d pobrania ukrytego przez filtr.</item>
+    </plurals>
     <string name="downloads_clear_title">Usunąć zakończone pobrania?</string>
     <string name="downloads_clear_message">Trwale usuwa wszystkie pliki zakończonych i nieudanych pobrań. Aktywne pobrania pozostają.</string>
     <string name="downloads_clear_failed">Nie udało się usunąć pobrań</string>

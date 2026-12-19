@@ -718,6 +718,18 @@
     <string name="downloads_time_thirty_days">30 días</string>
     <string name="downloads_empty">Aún no hay descargas</string>
     <string name="downloads_no_results">No hay descargas coincidentes</string>
+    <string name="downloads_clear_all">Eliminar todo (%1$d)</string>
+    <string name="downloads_clear_matches_message">Solo se eliminarán de forma permanente las descargas finalizadas que coincidan con el filtro. Se conservarán los archivos ocultos y las descargas activas.</string>
+    <plurals name="downloads_clear_matches">
+        <item quantity="one">Eliminar %1$d coincidencia</item>
+        <item quantity="many">Eliminar %1$d coincidencias</item>
+        <item quantity="other">Eliminar %1$d coincidencias</item>
+    </plurals>
+    <plurals name="downloads_clear_hidden">
+        <item quantity="one">También se eliminará %1$d descarga oculta por el filtro.</item>
+        <item quantity="many">También se eliminarán %1$d descargas ocultas por el filtro.</item>
+        <item quantity="other">También se eliminarán %1$d descargas ocultas por el filtro.</item>
+    </plurals>
     <string name="downloads_clear_title">¿Limpiar las descargas finalizadas?</string>
     <string name="downloads_clear_message">Esto elimina permanentemente todos los archivos de descarga completados o fallidos. Las descargas activas se conservan.</string>
     <string name="downloads_clear_failed">No se pudieron limpiar las descargas</string>
