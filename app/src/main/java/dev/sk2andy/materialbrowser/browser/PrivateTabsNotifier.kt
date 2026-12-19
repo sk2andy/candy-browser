@@ -50,6 +50,7 @@ internal class PrivateTabsNotifier(context: Context) {
         )
         val notification = Notification.Builder(appContext, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_incognito_filled)
+            .setGroup(CHANNEL_ID)
             .setContentTitle(
                 appContext.resources.getQuantityString(
                     R.plurals.private_tabs_notification_title,

@@ -82,6 +82,7 @@ internal class CandyDownloadNotifier(
         post(
             transferId = transferId,
             notification = baseBuilder(fileName)
+                .setGroup(FINISHED_GROUP)
                 .setContentText(appContext.getString(R.string.download_notification_complete))
                 .setCategory(NotificationCompat.CATEGORY_STATUS)
                 .setOngoing(false)
@@ -97,6 +98,7 @@ internal class CandyDownloadNotifier(
         post(
             transferId,
             baseBuilder(entry.name)
+                .setGroup(FINISHED_GROUP)
                 .setContentText(appContext.getString(R.string.download_notification_failed))
                 .setCategory(NotificationCompat.CATEGORY_ERROR)
                 .setContentIntent(openDownloadsIntent(transferId))
@@ -107,9 +109,14 @@ internal class CandyDownloadNotifier(
 
     fun cancel(transferId: Int) {
         synchronized(notificationLock) {
-            notificationQueue.remove(notificationId(transferId))
-            pendingNotifications.remove(notificationId(transferId))
-            manager.cancel(notificationId(transferId))
+            val id = notificationId(transferId)
+            notificationQueue.remove(id)
+            pendingNotifications.remove(id)
+            manager.cancel(id)
+            val remaining = manager.activeNotifications.any {
+                it.notification.group == FINISHED_GROUP && it.id != id && it.id != FINISHED_SUMMARY_ID
+            }
+            if (!remaining) manager.cancel(FINISHED_SUMMARY_ID)
         }
     }
 
@@ -277,11 +284,30 @@ internal class CandyDownloadNotifier(
         if (!canNotify()) {
             if (permissionRequestPending) pendingNotifications[id] = notification
             else pendingNotifications.remove(id)
-        } else if (runCatching { manager.notify(id, notification) }.isSuccess) {
-            pendingNotifications.remove(id)
-        } else if (permissionRequestPending) {
-            pendingNotifications[id] = notification
+            return
         }
+        runCatching {
+            manager.notify(id, notification)
+            if (notification.group == FINISHED_GROUP) ensureFinishedSummary(id)
+        }.onSuccess {
+            pendingNotifications.remove(id)
+        }.onFailure {
+            if (permissionRequestPending) pendingNotifications[id] = notification
+        }
+    }
+
+    // Android can fold ungrouped downloads and the private-tab close action into one
+    // launcher shortcut. A real download summary keeps the close broadcast independent.
+    private fun ensureFinishedSummary(id: Int) {
+        val active = manager.activeNotifications
+        if (active.any { it.id == FINISHED_SUMMARY_ID }) return
+        if (active.none { it.id != id && it.notification.group == FINISHED_GROUP }) return
+        val summary = baseBuilder(appContext.getString(R.string.downloads_title))
+            .setGroup(FINISHED_GROUP)
+            .setGroupSummary(true)
+            .setContentIntent(openDownloadsIntent(0))
+            .build()
+        manager.notify(FINISHED_SUMMARY_ID, summary)
     }
 
     private fun canNotify(): Boolean {
@@ -297,6 +323,8 @@ internal class CandyDownloadNotifier(
         const val EXTRA_TRANSFER_ID = "download_transfer_id"
         private const val PROGRESS_MAX = 100
         private const val NOTIFICATION_ID_NAMESPACE = 0x40000000
+        private const val FINISHED_GROUP = "candy_finished_downloads"
+        private const val FINISHED_SUMMARY_ID = NOTIFICATION_ID_NAMESPACE
         private val notificationLock = Any()
         private data class QueuedNotification(
             val notifier: CandyDownloadNotifier,

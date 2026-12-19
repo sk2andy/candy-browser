@@ -78,6 +78,8 @@ dedicated `private_tabs` notification channel is independent from snoozed-tab al
 notification closes every private tab across profiles without opening the activity; no private
 title or URL enters notification state. `PrivateTabsNotifier` owns the Android notification edge,
 while `BrowserController.closeAllPrivateTabs` owns tab cleanup and regular-tab replacement.
+Finished downloads have their own notification summary so tapping the private close text still
+reaches the broadcast when several download alerts are present.
 
 ## System WebView private sessions
 
