@@ -8,11 +8,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -157,19 +155,14 @@ private fun SearchShortcutEditorDialog(
         SearchShortcutRules.update(shortcuts, editedKeyword, keyword, template)
     }
     val hasInvalidInput = keyword.isNotBlank() && template.isNotBlank() && updatedShortcuts == null
-    AlertDialog(
+    ScrollableFormDialog(
         onDismissRequest = onDismiss,
-        title = {
-            Text(
-                stringResource(
-                    if (editedKeyword == null) R.string.settings_search_shortcut_add
-                    else R.string.settings_search_shortcut_edit,
-                ),
-            )
-        },
+        title = stringResource(
+            if (editedKeyword == null) R.string.settings_search_shortcut_add
+            else R.string.settings_search_shortcut_edit,
+        ),
         text = {
             Column(
-                modifier = Modifier.verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 if (editedKeyword == null) {

@@ -214,10 +214,10 @@ internal fun DownloadsSettingsPage(
     }
     if (directoryDialogVisible) {
         val validDirectory = DownloadDirectoryRules.isValidSubdirectoryInput(directoryDraft)
-        AlertDialog(
+        ScrollableFormDialog(
             onDismissRequest = { directoryDialogVisible = false },
             modifier = Modifier.testTag(DownloadSettingsTestTags.DirectoryDialog),
-            title = { Text(stringResource(R.string.settings_download_folder_title)) },
+            title = stringResource(R.string.settings_download_folder_title),
             text = {
                 OutlinedTextField(
                     value = directoryDraft,

@@ -3,7 +3,6 @@ package dev.sk2andy.materialbrowser.ui
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -32,9 +31,9 @@ internal fun AddFavoriteDialog(
     var saving by remember { mutableStateOf(false) }
     var saveFailed by rememberSaveable { mutableStateOf(false) }
     val valid = FavoriteAddRules.entry(url, title, addedAt = 0L) != null
-    AlertDialog(
+    ScrollableFormDialog(
         onDismissRequest = { if (!saving) onDismiss() },
-        title = { Text(stringResource(R.string.action_add_favorite)) },
+        title = stringResource(R.string.action_add_favorite),
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 OutlinedTextField(
