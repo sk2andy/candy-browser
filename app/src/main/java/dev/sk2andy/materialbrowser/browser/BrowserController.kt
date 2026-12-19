@@ -9707,21 +9707,23 @@ class BrowserController(
         return selectedTabId == targetTabId
     }
 
-    fun openSnoozedWakeTab(tabId: String): Boolean {
+    fun openSnoozedWakeTab(tabId: String, onOpened: () -> Unit = {}): Boolean {
         val tab = tabs.firstOrNull { it.id == tabId && !it.isIncognito } ?: return false
         if (tab.profileId != activeProfileId || tab.profileId in lockedProfileIds) {
             requestProfileSelection(tab.profileId) { selected ->
-                if (selected) openSnoozedWakeTabNow(tabId)
+                if (selected) openSnoozedWakeTabNow(tabId, onOpened)
             }
             return true
         }
-        return openSnoozedWakeTabNow(tabId)
+        return openSnoozedWakeTabNow(tabId, onOpened)
     }
 
-    private fun openSnoozedWakeTabNow(tabId: String): Boolean {
+    private fun openSnoozedWakeTabNow(tabId: String, onOpened: () -> Unit): Boolean {
         if (activeTabs.none { tab -> tab.id == tabId && !tab.isIncognito }) return false
         selectTab(tabId)
-        return selectedTabId == tabId
+        if (selectedTabId != tabId) return false
+        onOpened()
+        return true
     }
 
     fun switchToOpenTab(tabId: String): Boolean {

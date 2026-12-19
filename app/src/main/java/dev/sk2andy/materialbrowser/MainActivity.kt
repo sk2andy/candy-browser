@@ -1787,7 +1787,7 @@ open class MainActivity : AppCompatActivity() {
         if (launcherShortcutIntentHandler.open(intent)) return
         if (intent.action == SnoozeWakeNotifier.ACTION_OPEN_RESTORED_TAB) {
             intent.getStringExtra(SnoozeWakeNotifier.EXTRA_TAB_ID)?.let { tabId ->
-                browserController.openSnoozedWakeTab(tabId)
+                browserController.openSnoozedWakeTab(tabId, ::showIncomingBrowserNavigation)
             }
             return
         }
