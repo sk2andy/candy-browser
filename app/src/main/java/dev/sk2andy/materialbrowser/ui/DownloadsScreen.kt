@@ -56,6 +56,7 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -72,6 +73,12 @@ import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
+
+private data class DownloadClearSelection(
+    val entries: List<DownloadEntry>,
+    val matchesOnly: Boolean = false,
+    val hiddenCount: Int = 0,
+)
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -96,7 +103,7 @@ internal fun DownloadsScreen(
     }
     var query by rememberSaveable { mutableStateOf("") }
     var timeFilterName by rememberSaveable { mutableStateOf(DownloadTimeFilter.All.name) }
-    var clearConfirmationVisible by rememberSaveable { mutableStateOf(false) }
+    var clearSelection by remember { mutableStateOf<DownloadClearSelection?>(null) }
     val timeFilter = DownloadTimeFilter.valueOf(timeFilterName)
     val visibleDownloads = remember(downloads, query, timeFilter, zoneId) {
         DownloadHistoryRules.visibleEntries(
@@ -107,9 +114,9 @@ internal fun DownloadsScreen(
             zoneId = zoneId,
         )
     }
-    val clearableDownloads = remember(downloads) {
-        downloads.filter { entry -> entry.status.isTerminal }
-    }
+    val filtered = query.isNotBlank() || timeFilter != DownloadTimeFilter.All
+    val clearableDownloads = remember(downloads) { downloads.filter { it.status.isTerminal } }
+    val clearableMatches = remember(visibleDownloads) { visibleDownloads.filter { it.status.isTerminal } }
 
     Scaffold(
         snackbarHost = { SnackbarHost(snackbarHostState) },
@@ -125,12 +132,14 @@ internal fun DownloadsScreen(
                     }
                 },
                 actions = {
-                    TextButton(
-                        onClick = { clearConfirmationVisible = true },
-                        enabled = clearableDownloads.isNotEmpty() && !isClearing,
-                        modifier = Modifier.testTag(DownloadsScreenTestTags.Clear),
-                    ) {
-                        Text(stringResource(R.string.downloads_clear))
+                    if (!filtered) {
+                        TextButton(
+                            onClick = { clearSelection = DownloadClearSelection(clearableDownloads) },
+                            enabled = clearableDownloads.isNotEmpty() && !isClearing,
+                            modifier = Modifier.testTag(DownloadsScreenTestTags.Clear),
+                        ) {
+                            Text(stringResource(R.string.downloads_clear))
+                        }
                     }
                 },
             )
@@ -173,10 +182,41 @@ internal fun DownloadsScreen(
                 }
             }
 
+            if (filtered) {
+                item(key = "filtered-clear") {
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    ) {
+                        TextButton(
+                            onClick = {
+                                clearSelection = DownloadClearSelection(clearableMatches, matchesOnly = true)
+                            },
+                            enabled = clearableMatches.isNotEmpty() && !isClearing,
+                            modifier = Modifier.weight(1f).testTag(DownloadsScreenTestTags.Clear),
+                        ) {
+                            Text(clearMatchesLabel(clearableMatches.size))
+                        }
+                        TextButton(
+                            onClick = {
+                                clearSelection = DownloadClearSelection(
+                                    entries = clearableDownloads,
+                                    hiddenCount = clearableDownloads.size - clearableMatches.size,
+                                )
+                            },
+                            enabled = clearableDownloads.isNotEmpty() && !isClearing,
+                            modifier = Modifier.weight(1f).testTag(DownloadsScreenTestTags.ClearAll),
+                        ) {
+                            Text(stringResource(R.string.downloads_clear_all, clearableDownloads.size))
+                        }
+                    }
+                }
+            }
+
             if (visibleDownloads.isEmpty()) {
                 item(key = "empty") {
                     DownloadsEmptyState(
-                        searching = query.isNotBlank() || timeFilter != DownloadTimeFilter.All,
+                        searching = filtered,
                         modifier = Modifier.fillParentMaxHeight(0.65f),
                     )
                 }
@@ -202,32 +242,57 @@ internal fun DownloadsScreen(
         }
     }
 
-    if (clearConfirmationVisible) {
+    clearSelection?.let { selection ->
         AlertDialog(
-            onDismissRequest = { clearConfirmationVisible = false },
+            onDismissRequest = { clearSelection = null },
             modifier = Modifier.testTag(DownloadsScreenTestTags.ClearDialog),
             title = { Text(stringResource(R.string.downloads_clear_title)) },
-            text = { Text(stringResource(R.string.downloads_clear_message)) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(
+                        stringResource(
+                            if (selection.matchesOnly) R.string.downloads_clear_matches_message
+                            else R.string.downloads_clear_message,
+                        ),
+                    )
+                    if (selection.hiddenCount > 0) {
+                        Text(
+                            pluralStringResource(
+                                R.plurals.downloads_clear_hidden,
+                                selection.hiddenCount,
+                                selection.hiddenCount,
+                            ),
+                        )
+                    }
+                }
+            },
             confirmButton = {
                 TextButton(
                     onClick = {
-                        clearConfirmationVisible = false
-                        onClearFinished(clearableDownloads)
+                        clearSelection = null
+                        onClearFinished(selection.entries)
                     },
                     enabled = !isClearing,
                     modifier = Modifier.testTag(DownloadsScreenTestTags.ClearConfirm),
                 ) {
-                    Text(stringResource(R.string.downloads_clear))
+                    Text(
+                        if (selection.matchesOnly) clearMatchesLabel(selection.entries.size)
+                        else stringResource(R.string.downloads_clear_all, selection.entries.size),
+                    )
                 }
             },
             dismissButton = {
-                TextButton(onClick = { clearConfirmationVisible = false }) {
+                TextButton(onClick = { clearSelection = null }) {
                     Text(stringResource(R.string.action_cancel))
                 }
             },
         )
     }
 }
+
+@Composable
+private fun clearMatchesLabel(count: Int): String =
+    pluralStringResource(R.plurals.downloads_clear_matches, count, count)
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -450,6 +515,7 @@ internal object DownloadsScreenTestTags {
     const val List = "downloads_list"
     const val SearchField = "downloads_search_field"
     const val Clear = "downloads_clear"
+    const val ClearAll = "downloads_clear_all"
     const val ClearDialog = "downloads_clear_dialog"
     const val ClearConfirm = "downloads_clear_confirm"
 

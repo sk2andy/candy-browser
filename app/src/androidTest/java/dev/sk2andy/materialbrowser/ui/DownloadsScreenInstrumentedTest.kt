@@ -1,15 +1,25 @@
 package dev.sk2andy.materialbrowser.ui
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.width
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import dev.sk2andy.materialbrowser.R
 import dev.sk2andy.materialbrowser.data.AppearanceSettings
 import dev.sk2andy.materialbrowser.data.DownloadEntry
 import dev.sk2andy.materialbrowser.data.DownloadStatus
@@ -106,6 +116,68 @@ class DownloadsScreenInstrumentedTest {
         composeRule.onNodeWithTag(DownloadsScreenTestTags.ClearConfirm).performClick()
 
         assertEquals(listOf(completed, failed), cleared.get())
+    }
+
+    @Test
+    fun filteredClearKeepsHiddenFilesAndUsesConfirmedEntriesDuringPolling() {
+        val cleared = AtomicReference<List<DownloadEntry>>()
+        val first = entry(id = 1, name = "alpha.bin", status = DownloadStatus.Successful)
+        val second = entry(id = 2, name = "alpha (1).bin", status = DownloadStatus.Successful)
+        val hidden = entry(id = 3, name = "hello.txt", status = DownloadStatus.Successful)
+        val running = entry(id = 4, name = "slow.bin", status = DownloadStatus.Running)
+        val downloads = mutableStateOf(listOf(first, second, hidden, running))
+        composeRule.setContent {
+            MaterialBrowserTheme {
+                DownloadsScreen(
+                    downloads = downloads.value,
+                    onClearFinished = cleared::set,
+                    onOpenDownload = {},
+                    onBack = {},
+                )
+            }
+        }
+        composeRule.onNodeWithTag(DownloadsScreenTestTags.SearchField).performTextInput("alpha")
+        val resources = InstrumentationRegistry.getInstrumentation().targetContext.resources
+        composeRule.onNodeWithTag(DownloadsScreenTestTags.ClearAll)
+            .assertTextEquals(resources.getString(R.string.downloads_clear_all, 3))
+        composeRule.onNodeWithTag(DownloadsScreenTestTags.Clear)
+            .assertTextEquals(resources.getQuantityString(R.plurals.downloads_clear_matches, 2, 2))
+            .performClick()
+        composeRule.onNodeWithTag(DownloadsScreenTestTags.ClearDialog).assertIsDisplayed()
+        composeRule.runOnIdle {
+            downloads.value += entry(id = 5, name = "alpha-new.bin", status = DownloadStatus.Successful)
+        }
+        composeRule.onNodeWithTag(DownloadsScreenTestTags.ClearConfirm).performClick()
+
+        assertEquals(setOf(first, second), cleared.get().toSet())
+    }
+
+    @Test
+    fun narrowLargeTextTimeFilterRequiresExplicitClearAllToIncludeHiddenFiles() {
+        val cleared = AtomicReference<List<DownloadEntry>>()
+        val yesterday = LocalDate.now().minusDays(1).atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli()
+        val old = entry(id = 1, name = "hello.txt", status = DownloadStatus.Successful, lastModified = yesterday)
+        val active = entry(id = 2, name = "running.bin", status = DownloadStatus.Running)
+        composeRule.setContent {
+            val density = LocalDensity.current
+            CompositionLocalProvider(LocalDensity provides Density(density.density, fontScale = 1.5f)) {
+                MaterialBrowserTheme {
+                    Box(Modifier.width(320.dp)) {
+                        DownloadsScreen(
+                            downloads = listOf(old, active),
+                            onClearFinished = cleared::set,
+                            onOpenDownload = {},
+                            onBack = {},
+                        )
+                    }
+                }
+            }
+        }
+        composeRule.onNodeWithTag(DownloadsScreenTestTags.timeFilter(DownloadTimeFilter.Today)).performClick()
+        composeRule.onNodeWithTag(DownloadsScreenTestTags.Clear).assertIsDisplayed().assertIsNotEnabled()
+        composeRule.onNodeWithTag(DownloadsScreenTestTags.ClearAll).assertIsDisplayed().performClick()
+        composeRule.onNodeWithTag(DownloadsScreenTestTags.ClearConfirm).performClick()
+        assertEquals(listOf(old), cleared.get())
     }
 
     @Test

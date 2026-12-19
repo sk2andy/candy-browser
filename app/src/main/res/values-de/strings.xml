@@ -772,6 +772,16 @@
     <string name="downloads_time_thirty_days">30 Tage</string>
     <string name="downloads_empty">Noch keine Downloads</string>
     <string name="downloads_no_results">Keine passenden Downloads</string>
+    <string name="downloads_clear_all">Alle %1$d löschen</string>
+    <string name="downloads_clear_matches_message">Nur fertige Downloads aus den Treffern werden dauerhaft gelöscht. Ausgeblendete Dateien und laufende Downloads bleiben erhalten.</string>
+    <plurals name="downloads_clear_matches">
+        <item quantity="one">%1$d Treffer löschen</item>
+        <item quantity="other">%1$d Treffer löschen</item>
+    </plurals>
+    <plurals name="downloads_clear_hidden">
+        <item quantity="one">Dazu gehört %1$d ausgeblendeter Download.</item>
+        <item quantity="other">Dazu gehören %1$d ausgeblendete Downloads.</item>
+    </plurals>
     <string name="downloads_clear_title">Fertige Downloads aufräumen?</string>
     <string name="downloads_clear_message">Dadurch werden alle abgeschlossenen und fehlgeschlagenen Download-Dateien dauerhaft gelöscht. Laufende Downloads bleiben erhalten.</string>
     <string name="downloads_clear_failed">Downloads konnten nicht aufgeräumt werden</string>

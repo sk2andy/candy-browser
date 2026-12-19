@@ -813,6 +813,16 @@
     <string name="downloads_time_thirty_days">30 days</string>
     <string name="downloads_empty">No downloads yet</string>
     <string name="downloads_no_results">No matching downloads</string>
+    <string name="downloads_clear_all">Clear all %1$d</string>
+    <string name="downloads_clear_matches_message">This permanently deletes only the matching finished downloads. Hidden files and active downloads stay.</string>
+    <plurals name="downloads_clear_matches">
+        <item quantity="one">Clear %1$d match</item>
+        <item quantity="other">Clear %1$d matches</item>
+    </plurals>
+    <plurals name="downloads_clear_hidden">
+        <item quantity="one">This includes %1$d download hidden by the filter.</item>
+        <item quantity="other">This includes %1$d downloads hidden by the filter.</item>
+    </plurals>
     <string name="downloads_clear_title">Clear finished downloads?</string>
     <string name="downloads_clear_message">This permanently deletes all completed and failed download files. Active downloads stay.</string>
     <string name="downloads_clear_failed">Downloads could not be cleared</string>
