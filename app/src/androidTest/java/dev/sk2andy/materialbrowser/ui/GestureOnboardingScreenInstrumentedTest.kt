@@ -1,11 +1,17 @@
 package dev.sk2andy.materialbrowser.ui
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
@@ -16,6 +22,8 @@ import androidx.compose.ui.test.swipe
 import androidx.compose.ui.test.swipeDown
 import androidx.compose.ui.test.swipeLeft
 import androidx.compose.ui.test.swipeUp
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import dev.sk2andy.materialbrowser.ui.theme.MaterialBrowserTheme
 import java.util.concurrent.atomic.AtomicBoolean
@@ -122,6 +130,25 @@ class GestureOnboardingScreenInstrumentedTest {
         } finally {
             composeRule.mainClock.autoAdvance = true
         }
+    }
+
+    @Test
+    fun welcomeScrollAreaStaysBelowSkipAtDoubleFontScale() {
+        composeRule.setContent {
+            MaterialBrowserTheme {
+                val density = LocalDensity.current.density
+                CompositionLocalProvider(LocalDensity provides Density(density, fontScale = 2f)) {
+                    Box(Modifier.size(320.dp, 600.dp)) {
+                        GestureOnboardingScreen(onCompleted = {})
+                    }
+                }
+            }
+        }
+
+        composeRule.onNodeWithTag("gesture_onboarding_start").performScrollTo().assertIsDisplayed()
+        val skip = composeRule.onNodeWithTag("gesture_onboarding_skip").assertIsDisplayed()
+        val scrolling = composeRule.onNode(hasScrollAction()).fetchSemanticsNode().boundsInRoot
+        assertTrue(scrolling.top >= skip.fetchSemanticsNode().boundsInRoot.bottom)
     }
 
     @Test

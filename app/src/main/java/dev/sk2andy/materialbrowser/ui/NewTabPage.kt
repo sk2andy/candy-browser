@@ -12,6 +12,7 @@ import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.PaddingValues
@@ -59,6 +60,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.sk2andy.materialbrowser.R
@@ -130,7 +132,7 @@ internal fun NewTabPage(
                     .background(colors.surface.copy(alpha = 0.92f)),
             )
         }
-        Box(
+        BoxWithConstraints(
             modifier = Modifier
                 .fillMaxSize()
                 .then(
@@ -143,14 +145,8 @@ internal fun NewTabPage(
                     },
                 ),
         ) {
-            Column(
-                modifier = Modifier
-                    .align(Alignment.Center)
-                    .fillMaxWidth(0.82f)
-                    .heightIn(max = 664.dp)
-                    .padding(vertical = BlankTabModeMorphRules.HERO_SHADOW_CLEARANCE_DP.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
+            val compactHeader = !incognito && NewTabFavoriteGridRules.useCompactHeader(maxHeight.value.toInt())
+            val searchHero: @Composable () -> Unit = {
                 Surface(
                     onClick = onSearch,
                     enabled = contentEnabled,
@@ -165,17 +161,17 @@ internal fun NewTabPage(
                         BlankTabModeMorphRules.heroCornerRadiusDp(boundedProgress).dp,
                     ),
                     color = lerp(NewTabHeroRegularColor, blankTabColors.incognitoHero, boundedProgress),
-                    shadowElevation = BlankTabModeMorphRules.HERO_SHADOW_ELEVATION_DP.dp,
+                    shadowElevation = if (compactHeader) 0.dp else BlankTabModeMorphRules.HERO_SHADOW_ELEVATION_DP.dp,
                 ) {
                     Box(
-                        modifier = Modifier.size(96.dp),
+                        modifier = Modifier.size(if (compactHeader) 48.dp else 96.dp),
                         contentAlignment = Alignment.Center,
                     ) {
                         Icon(
                             painter = painterResource(R.drawable.ic_launcher_foreground_art),
                             contentDescription = null,
                             modifier = Modifier
-                                .size(68.dp)
+                                .size(if (compactHeader) 34.dp else 68.dp)
                                 .graphicsLayer {
                                     alpha = regularIconAlpha
                                     scaleX = BlankTabModeMorphRules.iconScale(regularIconAlpha)
@@ -187,7 +183,7 @@ internal fun NewTabPage(
                             painter = painterResource(R.drawable.ic_incognito_filled),
                             contentDescription = null,
                             modifier = Modifier
-                                .size(48.dp)
+                                .size(if (compactHeader) 24.dp else 48.dp)
                                 .graphicsLayer {
                                     alpha = incognitoIconAlpha
                                     scaleX = BlankTabModeMorphRules.iconScale(incognitoIconAlpha)
@@ -197,6 +193,16 @@ internal fun NewTabPage(
                         )
                     }
                 }
+            }
+            Column(
+                modifier = Modifier
+                    .align(Alignment.Center)
+                    .fillMaxWidth(if (compactHeader) 0.94f else 0.82f)
+                    .heightIn(max = 664.dp)
+                    .padding(vertical = if (compactHeader) 0.dp else BlankTabModeMorphRules.HERO_SHADOW_CLEARANCE_DP.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                if (!compactHeader) searchHero()
                 if (!incognito) {
                     Column(
                         modifier = Modifier
@@ -206,7 +212,7 @@ internal fun NewTabPage(
                                 alpha = favoritesAlpha().coerceIn(0f, 1f)
                             },
                     ) {
-                        Spacer(Modifier.height(24.dp))
+                        if (!compactHeader) Spacer(Modifier.height(24.dp))
                         Surface(
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -227,13 +233,16 @@ internal fun NewTabPage(
                                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                                     verticalAlignment = Alignment.CenterVertically,
                                 ) {
+                                    if (compactHeader) searchHero()
                                     Text(
                                         text = stringResource(R.string.favorites_title),
+                                        modifier = Modifier.weight(1f),
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
                                         color = colors.onSurfaceVariant,
                                         style = MaterialTheme.typography.titleSmall,
                                         fontWeight = FontWeight.SemiBold,
                                     )
-                                    Spacer(Modifier.weight(1f))
                                     IconButton(
                                         onClick = onOpenFavorites,
                                         enabled = contentEnabled,

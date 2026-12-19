@@ -125,6 +125,12 @@ internal object NewTabFavoriteGridRules {
     const val CELL_HEIGHT_DP = 84
     const val VERTICAL_CONTENT_PADDING_DP = 12
 
+    fun useCompactHeader(availableHeightDp: Int): Boolean {
+        val heroHeight = 96 + 2 * BlankTabModeMorphRules.HERO_SHADOW_CLEARANCE_DP
+        val gapAndHeading = 24 + 60
+        return availableHeightDp < heroHeight + gapAndHeading + containerHeightDp(1)
+    }
+
     fun rowCount(itemCount: Int): Int =
         (itemCount.coerceAtLeast(0) + COLUMN_COUNT - 1) / COLUMN_COUNT
 

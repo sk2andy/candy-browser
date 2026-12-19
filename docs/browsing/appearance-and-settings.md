@@ -275,6 +275,7 @@ Frosted keeps three persisted controls together in its surface group. They remai
   global native safe-area fallback.
 - Developer presentation actions show gesture onboarding or the bundled release notes again without
   resetting either completion store. Settings closes before the requested presentation opens.
+  On the welcome screen, the Skip button has a fixed row above the scrolling content.
 - Full-screen platform overlays launched from Settings preserve the Settings destination below
   them. They own predictive-back handling, so a system edge gesture dismisses only the overlay and
   returns to Settings instead of reaching the underlying browser/settings back target.

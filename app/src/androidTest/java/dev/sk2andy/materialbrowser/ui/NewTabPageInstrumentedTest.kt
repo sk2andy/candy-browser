@@ -221,6 +221,17 @@ class NewTabPageInstrumentedTest {
     }
 
     @Test
+    fun landscapeHeightLeavesRoomForAnEntireFavoriteAndScrollingToTheLastRow() {
+        val favorites = (1..16).map(::favorite)
+        setNewTab(favorites = favorites, viewportHeight = 240.dp)
+
+        composeRule.onNodeWithText(favorites.first().title, useUnmergedTree = true).assertIsDisplayed()
+        composeRule.onNodeWithTag(NewTabFavoritesTestTags.Container)
+            .performScrollToNode(hasTestTag(NewTabFavoritesTestTags.favorite(favorites.last().url)))
+        composeRule.onNodeWithText(favorites.last().title, useUnmergedTree = true).assertIsDisplayed()
+    }
+
+    @Test
     fun shortViewportKeepsFavoritesInsideAndScrollable() {
         val favorites = (1..21).map(::favorite)
         setNewTab(

@@ -7,6 +7,14 @@ import org.junit.Test
 
 class NewTabFavoriteGridRulesTest {
     @Test
+    fun `search moves into the heading only when a full first row would be clipped`() {
+        assertEquals(true, NewTabFavoriteGridRules.useCompactHeader(192))
+        assertEquals(true, NewTabFavoriteGridRules.useCompactHeader(351))
+        assertEquals(false, NewTabFavoriteGridRules.useCompactHeader(352))
+        assertEquals(false, NewTabFavoriteGridRules.useCompactHeader(600))
+    }
+
+    @Test
     fun `four columns produce expected row boundaries`() {
         assertEquals(0, NewTabFavoriteGridRules.rowCount(0))
         assertEquals(1, NewTabFavoriteGridRules.rowCount(1))

@@ -422,7 +422,7 @@ private fun GestureOnboardingWelcome(
     onSkip: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Box(
+    Column(
         modifier = modifier
             .fillMaxSize()
             .testTag("gesture_onboarding_welcome")
@@ -434,93 +434,13 @@ private fun GestureOnboardingWelcome(
                         CandyPurple.copy(alpha = 0.24f),
                     ),
                 ),
-            ),
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .safeDrawingPadding()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 24.dp, vertical = 28.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center,
-        ) {
-        CandyWelcomeHero()
-        Spacer(Modifier.height(20.dp))
-        Text(
-            text = stringResource(R.string.onboarding_welcome_title),
-            modifier = Modifier.fillMaxWidth(),
-            textAlign = TextAlign.Center,
-            style = MaterialTheme.typography.headlineLarge,
-            fontWeight = FontWeight.Bold,
-        )
-        Spacer(Modifier.height(12.dp))
-        Text(
-            text = stringResource(R.string.onboarding_welcome_body),
-            modifier = Modifier.fillMaxWidth(),
-            textAlign = TextAlign.Center,
-            style = MaterialTheme.typography.bodyLarge,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        Spacer(Modifier.height(28.dp))
-        Card(
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(28.dp),
-            colors = CardDefaults.cardColors(
-                containerColor = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.94f),
-            ),
-            elevation = CardDefaults.cardElevation(defaultElevation = 8.dp),
-        ) {
-            Column(modifier = Modifier.padding(horizontal = 20.dp, vertical = 18.dp)) {
-                Text(
-                    text = stringResource(R.string.onboarding_welcome_card_title),
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                )
-                Spacer(Modifier.height(14.dp))
-                WelcomeGestureRow(
-                    symbol = "↔",
-                    title = stepTitle(GestureOnboardingStep.SwitchTabs),
-                    color = CandyPurple,
-                )
-                WelcomeGestureRow(
-                    symbol = "↑",
-                    title = stepTitle(GestureOnboardingStep.OpenTabOverview),
-                    color = CandyPink,
-                )
-                WelcomeGestureRow(
-                    symbol = "↑",
-                    title = stepTitle(GestureOnboardingStep.CloseTab),
-                    color = CandyPurple,
-                )
-            }
-        }
-        Spacer(Modifier.height(28.dp))
-        Button(
-            onClick = onStart,
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(56.dp)
-                .testTag("gesture_onboarding_start"),
-            shape = RoundedCornerShape(20.dp),
-            colors = ButtonDefaults.buttonColors(
-                containerColor = CandyPurple,
-                contentColor = Color.White,
-            ),
-        ) {
-            Text(
-                text = stringResource(R.string.onboarding_welcome_start),
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold,
             )
-        }
-            Spacer(Modifier.height(12.dp))
-        }
+            .safeDrawingPadding(),
+    ) {
         TextButton(
             onClick = onSkip,
             modifier = Modifier
-                .align(Alignment.TopEnd)
-                .safeDrawingPadding()
+                .align(Alignment.End)
                 .padding(top = 6.dp, end = 8.dp)
                 .testTag("gesture_onboarding_skip"),
         ) {
@@ -529,6 +449,85 @@ private fun GestureOnboardingWelcome(
                 color = CandyPurple,
                 fontWeight = FontWeight.Bold,
             )
+        }
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .verticalScroll(rememberScrollState())
+                .padding(start = 24.dp, end = 24.dp, bottom = 28.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center,
+        ) {
+            CandyWelcomeHero()
+            Spacer(Modifier.height(20.dp))
+            Text(
+                text = stringResource(R.string.onboarding_welcome_title),
+                modifier = Modifier.fillMaxWidth(),
+                textAlign = TextAlign.Center,
+                style = MaterialTheme.typography.headlineLarge,
+                fontWeight = FontWeight.Bold,
+            )
+            Spacer(Modifier.height(12.dp))
+            Text(
+                text = stringResource(R.string.onboarding_welcome_body),
+                modifier = Modifier.fillMaxWidth(),
+                textAlign = TextAlign.Center,
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Spacer(Modifier.height(28.dp))
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(28.dp),
+                colors = CardDefaults.cardColors(
+                    containerColor = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.94f),
+                ),
+                elevation = CardDefaults.cardElevation(defaultElevation = 8.dp),
+            ) {
+                Column(modifier = Modifier.padding(horizontal = 20.dp, vertical = 18.dp)) {
+                    Text(
+                        text = stringResource(R.string.onboarding_welcome_card_title),
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                    )
+                    Spacer(Modifier.height(14.dp))
+                    WelcomeGestureRow(
+                        symbol = "↔",
+                        title = stepTitle(GestureOnboardingStep.SwitchTabs),
+                        color = CandyPurple,
+                    )
+                    WelcomeGestureRow(
+                        symbol = "↑",
+                        title = stepTitle(GestureOnboardingStep.OpenTabOverview),
+                        color = CandyPink,
+                    )
+                    WelcomeGestureRow(
+                        symbol = "↑",
+                        title = stepTitle(GestureOnboardingStep.CloseTab),
+                        color = CandyPurple,
+                    )
+                }
+            }
+            Spacer(Modifier.height(28.dp))
+            Button(
+                onClick = onStart,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(56.dp)
+                    .testTag("gesture_onboarding_start"),
+                shape = RoundedCornerShape(20.dp),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = CandyPurple,
+                    contentColor = Color.White,
+                ),
+            ) {
+                Text(
+                    text = stringResource(R.string.onboarding_welcome_start),
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                )
+            }
+            Spacer(Modifier.height(12.dp))
         }
     }
 }
