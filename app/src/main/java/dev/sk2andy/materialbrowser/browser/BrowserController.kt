@@ -773,6 +773,7 @@ class BrowserController(
         get() = selectedTabIdState
         private set(value) {
             if (selectedTabIdState == value) return
+            addressBarSwipeOrder = null
             if (restorationPreviewTabId != null && restorationPreviewTabId != value) invalidateRestorationPreview()
             if (findInPageState?.tabId != value) closeFindInPage()
             selectedTabIdState = value
@@ -2004,9 +2005,13 @@ class BrowserController(
             }
         }
 
+    private var addressBarSwipeOrder by mutableStateOf<AddressBarSwipeOrder?>(null)
+    private val addressBarSwipeTabs: List<BrowserTab>
+        get() = addressBarSwipeOrder?.orderedTabs(activeTabs) ?: activeTabs
+
     internal val addressBarSwipeTargets by derivedStateOf {
         TabStackRules.swipeTargets(
-            tabs = activeTabs,
+            tabs = addressBarSwipeTabs,
             stacks = tabStacks,
             selectedTabId = selectedTabId,
         )
@@ -9677,6 +9682,17 @@ class BrowserController(
         persist()
     }
 
+    internal fun selectTabFromAddressBarSwipe(tabId: String) {
+        // Selection updates recency and clears the swipe order. Only a swipe carries it forward.
+        val order = if (automaticTabSortingEnabled) {
+            AddressBarSwipeOrder(addressBarSwipeTabs, SystemClock.elapsedRealtime())
+        } else {
+            null
+        }
+        selectTab(tabId)
+        addressBarSwipeOrder = order
+    }
+
     fun selectAdjacentTab(forward: Boolean): Boolean {
         val activeTabIds = activeTabs.map(BrowserTab::id)
         val targetTabId = BrowserHardwareInputRules.adjacentTabId(
@@ -11745,6 +11761,7 @@ class BrowserController(
     }
 
     fun prepareTabOverview(onReady: () -> Unit = {}) {
+        addressBarSwipeOrder = null
         pruneStaleTabs()
         refreshSelectedTabPreview(onReady)
     }
@@ -11753,12 +11770,12 @@ class BrowserController(
         captureVisiblePreview(selectedTabId, onComplete = onReady)
     }
 
-    fun refreshSelectedTabPreviewBeforeDeparture(onReady: () -> Unit = {}) {
-        captureVisiblePreview(
-            selectedTabId,
-            onComplete = onReady,
-            acceptAfterDeparture = true,
-        )
+    internal fun beginAddressBarTabSwipe() {
+        // Check once per drag so the preview and the final selection use the same order.
+        if (addressBarSwipeOrder?.isExpired(SystemClock.elapsedRealtime()) == true) {
+            addressBarSwipeOrder = null
+        }
+        captureVisiblePreview(selectedTabId, acceptAfterDeparture = true)
     }
 
     fun setPreviewContentBottomInWindowPx(bottomPx: Int) {
@@ -12344,6 +12361,7 @@ class BrowserController(
     }
 
     fun updateAutomaticTabSortingEnabled(enabled: Boolean) {
+        addressBarSwipeOrder = null
         automaticTabSortingEnabled = enabled
         store.saveAutomaticTabSortingEnabled(enabled)
         persist()

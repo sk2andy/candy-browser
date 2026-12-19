@@ -519,7 +519,7 @@ internal fun BoxScope.BrowserAddressChrome(
         onTabDrag = { delta ->
             if (tabSwipeEnabled && !addressEditorVisible && !tabOverviewVisible) {
                 if (browserDragOffset.floatValue == 0f && delta != 0f) {
-                    controller.refreshSelectedTabPreviewBeforeDeparture()
+                    controller.beginAddressBarTabSwipe()
                 }
                 val proposed = browserDragOffset.floatValue + delta
                 val hasTarget = controller.addressBarSwipeTargets
@@ -582,7 +582,7 @@ internal fun BoxScope.BrowserAddressChrome(
                     ),
                 )
                 browserDragOffset.floatValue = 0f
-                controller.selectTab(targetTab.id)
+                controller.selectTabFromAddressBarSwipe(targetTab.id)
                 rootView.performConfirmHaptic()
             } else {
                 browserDragOffset.floatValue = 0f

@@ -25,6 +25,7 @@ import dev.sk2andy.materialbrowser.ui.theme.MaterialBrowserTheme
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -64,6 +65,31 @@ class AddressBarStackSwipeInstrumentedTest {
         composeRule.onNodeWithTag(AddressBarTestTags.PrimaryField)
             .performTouchInput { swipeLeft() }
         composeRule.runOnIdle { assertEquals("linked", browser.selectedTabId) }
+    }
+
+    @Test
+    fun recentSortingKeepsSwipeNeighborsUntilOverviewOpens() {
+        val browser = showBrowser(selectedId = "after", createStack = false)
+        composeRule.runOnIdle { browser.updateAutomaticTabSortingEnabled(true) }
+        val bar = composeRule.onNodeWithTag(AddressBarTestTags.PrimaryField)
+
+        bar.performTouchInput { swipeRight() }
+        composeRule.runOnIdle {
+            assertEquals("linked", browser.selectedTabId)
+            assertEquals("linked", browser.activeTabs.last().id)
+        }
+        bar.performTouchInput { swipeRight() }
+        composeRule.runOnIdle { assertEquals("between", browser.selectedTabId) }
+        bar.performTouchInput { swipeLeft() }
+        composeRule.runOnIdle { assertEquals("linked", browser.selectedTabId) }
+
+        val density = composeRule.activity.resources.displayMetrics.density
+        bar.performTouchInput { swipe(start = center, end = center - Offset(0f, 90f * density)) }
+        composeRule.onNodeWithTag(TabOverviewChromeTestTags.Root).assertExists()
+        composeRule.runOnIdle {
+            assertEquals("linked", browser.stackAwareOverviewTabs.last().id)
+            assertNull(browser.addressBarSwipeTargets.next)
+        }
     }
 
     @Test
@@ -110,7 +136,7 @@ class AddressBarStackSwipeInstrumentedTest {
         }
     }
 
-    private fun showBrowser(selectedId: String): BrowserController {
+    private fun showBrowser(selectedId: String, createStack: Boolean = true): BrowserController {
         lateinit var browser: BrowserController
         composeRule.runOnIdle {
             clearSession()
@@ -127,7 +153,9 @@ class AddressBarStackSwipeInstrumentedTest {
             browser = BrowserController(composeRule.activity)
             controller = browser
             browser.updateAddressBarActionLayout(AddressBarActionLayout.Default)
-            assertNotNull(browser.createTabStack(listOf("source", "linked"), "Test", TabStackColor.Grape))
+            if (createStack) {
+                assertNotNull(browser.createTabStack(listOf("source", "linked"), "Test", TabStackColor.Grape))
+            }
         }
         composeRule.setContent {
             MaterialBrowserTheme { BrowserScreen(browser) }
