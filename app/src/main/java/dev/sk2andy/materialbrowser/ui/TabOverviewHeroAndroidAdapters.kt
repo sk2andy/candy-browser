@@ -1,12 +1,15 @@
 package dev.sk2andy.materialbrowser.ui
 
 import android.graphics.Bitmap
+import android.view.RoundedCorner
+import android.view.WindowInsets
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.FloatState
+import androidx.compose.runtime.remember
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -22,9 +25,21 @@ import dev.sk2andy.materialbrowser.browser.BrowserTab
 import dev.sk2andy.materialbrowser.data.FavoriteEntry
 import dev.sk2andy.materialbrowser.data.FavoriteLibrary
 import dev.sk2andy.materialbrowser.shared.ui.TabCardHeroContent
+import dev.sk2andy.materialbrowser.shared.ui.TabCornerRadii
 import dev.sk2andy.materialbrowser.shared.ui.TabListHeroContent
 import dev.sk2andy.materialbrowser.shared.ui.TabOverviewHeroVisuals
 import dev.sk2andy.materialbrowser.ui.theme.browserChromeColor
+
+@Composable
+internal fun rememberTabDisplayCorners(insets: WindowInsets?): TabCornerRadii = remember(insets) {
+    if (insets == null) return@remember TabCornerRadii.Zero
+    TabCornerRadii(
+        topLeft = insets.getRoundedCorner(RoundedCorner.POSITION_TOP_LEFT)?.radius?.toFloat() ?: 0f,
+        topRight = insets.getRoundedCorner(RoundedCorner.POSITION_TOP_RIGHT)?.radius?.toFloat() ?: 0f,
+        bottomRight = insets.getRoundedCorner(RoundedCorner.POSITION_BOTTOM_RIGHT)?.radius?.toFloat() ?: 0f,
+        bottomLeft = insets.getRoundedCorner(RoundedCorner.POSITION_BOTTOM_LEFT)?.radius?.toFloat() ?: 0f,
+    )
+}
 
 @Composable
 internal fun tabOverviewHeroVisuals(

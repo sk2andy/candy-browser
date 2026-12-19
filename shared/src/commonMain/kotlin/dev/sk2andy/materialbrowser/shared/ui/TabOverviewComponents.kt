@@ -29,6 +29,7 @@ import androidx.compose.foundation.pager.PageSize
 import androidx.compose.foundation.pager.PagerDefaults
 import androidx.compose.foundation.pager.PagerSnapDistance
 import androidx.compose.foundation.pager.PagerState
+import androidx.compose.foundation.shape.AbsoluteRoundedCornerShape
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -127,6 +128,13 @@ object TabOverviewPagerRules {
     fun tabAt(tabs: List<BrowserTab>, page: Int): BrowserTab? = tabs.getOrNull(page)
 }
 
+fun TabCornerRadii.toShape(): AbsoluteRoundedCornerShape = AbsoluteRoundedCornerShape(
+    topLeft = topLeft,
+    topRight = topRight,
+    bottomRight = bottomRight,
+    bottomLeft = bottomLeft,
+)
+
 @Composable
 fun TabCard(
     cardWidth: Dp,
@@ -209,6 +217,7 @@ fun TabOverviewHeroPager(
     onSwipeOpenProgress: ((BrowserTab, Rect, Float) -> Unit)? = null,
     onSwipeOpenStopped: (() -> Unit)? = null,
     canSwipeOpen: (BrowserTab) -> Boolean = { true },
+    displayCorners: TabCornerRadii = TabCornerRadii.Zero,
 ) {
     val pagerFlingBehavior = PagerDefaults.flingBehavior(
         state = pagerState,
@@ -324,6 +333,19 @@ fun TabOverviewHeroPager(
             progress = if (heroCompleted) 1f else 0f,
             isExitTarget = exitHeroTabId == tab.id,
         )
+        fun currentDismissOffset(): Float = if (dragActive) {
+            -TabDismissPhysics.visualDistance(
+                rawDistance = -rawDismissOffset,
+                releaseProgress = breakFreeProgress.value,
+            )
+        } else {
+            dismissOffset
+        }
+        fun dismissProgress(): Float =
+            (-currentDismissOffset() / (dismissThreshold * 1.7f)).coerceIn(0f, 1f)
+
+        fun dismissScale(): Float = 1f - dismissProgress() * 0.05f
+
         Box(
             modifier = Modifier
                 .fillMaxSize()
@@ -352,17 +374,7 @@ fun TabOverviewHeroPager(
                     .graphicsLayer {
                         clip = false
                         compositingStrategy = CompositingStrategy.ModulateAlpha
-                        val currentDismissOffset = if (dragActive) {
-                            -TabDismissPhysics.visualDistance(
-                                rawDistance = -rawDismissOffset,
-                                releaseProgress = breakFreeProgress.value,
-                            )
-                        } else {
-                            dismissOffset
-                        }
-                        translationY = currentDismissOffset
-                        val dismissProgress =
-                            (-currentDismissOffset / (dismissThreshold * 1.7f)).coerceIn(0f, 1f)
+                        translationY = currentDismissOffset()
                         val entryAlpha = if (isInitialCard) {
                             1f
                         } else {
@@ -373,12 +385,11 @@ fun TabOverviewHeroPager(
                         } else {
                             0f
                         }
-                        alpha = (1f - dismissProgress * 0.72f) *
+                        alpha = (1f - dismissProgress() * 0.72f) *
                             entryAlpha *
                             (1f - tabMovingProgress * 0.82f)
                         translationX = tabMovingProgress * 48f
-                        val scale = (1f - dismissProgress * 0.05f) *
-                            (1f - tabMovingProgress * 0.06f)
+                        val scale = dismissScale() * (1f - tabMovingProgress * 0.06f)
                         scaleX = scale
                         scaleY = scale
                     }
@@ -515,7 +526,13 @@ fun TabOverviewHeroPager(
                                 cardWidth = tabCardWidth,
                                 cardAspectRatio = cardAspectRatio,
                                 modifier = Modifier
-                                    .graphicsLayer { alpha = if (realCardVisible) 1f else 0f }
+                                    .graphicsLayer {
+                                        alpha = if (realCardVisible) 1f else 0f
+                                        if (displayCorners != TabCornerRadii.Zero) {
+                                            shape = displayCorners.forLayer(dismissScale()).toShape()
+                                            clip = true
+                                        }
+                                    }
                                     .then(cardModifier(tab))
                                     .onGloballyPositioned { coordinates ->
                                         val bounds = coordinates.boundsInRoot()
@@ -561,6 +578,7 @@ fun TabHeroLayer(
     targetCornerRadius: Dp = 28.dp,
     targetFraction: () -> Float,
     modifier: Modifier = Modifier,
+    displayCorners: TabCornerRadii = TabCornerRadii.Zero,
     content: @Composable () -> Unit,
 ) {
     val density = LocalDensity.current
@@ -589,7 +607,10 @@ fun TabHeroLayer(
                 val scale = width / rootWidthPx
                 val visibleHeight = height / scale
                 val clipTop = (rootHeightPx - visibleHeight) * PREVIEW_CROP_TOP_FRACTION
-                val cornerRadius = targetCornerRadiusPx * fraction / scale
+                val corners = displayCorners.forLayer(
+                    scale = scale,
+                    radiusPx = targetCornerRadiusPx * fraction,
+                )
                 heroClipPath.reset()
                 heroClipPath.addRoundRect(
                     RoundRect(
@@ -597,7 +618,10 @@ fun TabHeroLayer(
                         top = clipTop,
                         right = rootWidthPx,
                         bottom = clipTop + visibleHeight,
-                        cornerRadius = CornerRadius(cornerRadius),
+                        topLeftCornerRadius = CornerRadius(corners.topLeft),
+                        topRightCornerRadius = CornerRadius(corners.topRight),
+                        bottomRightCornerRadius = CornerRadius(corners.bottomRight),
+                        bottomLeftCornerRadius = CornerRadius(corners.bottomLeft),
                     ),
                 )
                 clipPath(heroClipPath) { this@drawWithContent.drawContent() }

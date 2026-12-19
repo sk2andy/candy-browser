@@ -8,6 +8,7 @@ package dev.sk2andy.materialbrowser.ui
 
 import dev.sk2andy.materialbrowser.shared.ui.TabOverviewHeroRules
 import dev.sk2andy.materialbrowser.shared.ui.TabSwitchPreviewLayoutRules
+import dev.sk2andy.materialbrowser.shared.ui.toShape
 
 import android.graphics.Bitmap
 import android.content.ClipData
@@ -451,6 +452,7 @@ internal fun BrowserViewport(
         }
     }
     val hapticView = LocalView.current
+    val displayCorners = rememberTabDisplayCorners(hapticView.rootWindowInsets)
     val pictureInPictureAspectRatio = controller.pictureInPictureAspectRatio
     val dragDirection by remember(dragOffset) {
         derivedStateOf { dragOffset.floatValue.compareTo(0f) }
@@ -568,9 +570,12 @@ internal fun BrowserViewport(
                 translationY = TabOverviewSwipeMotion.translationDp(overviewLift).dp.toPx()
                 scaleX = scale
                 scaleY = scale
-                shape = RoundedCornerShape(
-                    maxOf(32f * cardProgress, TabOverviewSwipeMotion.cornerDp(overviewLift)).dp,
-                )
+                val radius = maxOf(32f * cardProgress, TabOverviewSwipeMotion.cornerDp(overviewLift)).dp
+                shape = if (overviewLift > 0f) {
+                    displayCorners.forLayer(scale = scale, radiusPx = radius.toPx() * scale).toShape()
+                } else {
+                    RoundedCornerShape(radius)
+                }
                 clip = cardProgress > 0f || overviewLift > 0f
                 shadowElevation = with(density) { (8f * cardProgress).dp.toPx() }
             }

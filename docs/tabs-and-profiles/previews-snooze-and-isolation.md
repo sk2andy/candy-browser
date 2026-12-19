@@ -21,6 +21,10 @@
 Hero and Grid use the same shared `TabCardHeroContent` interpolation on entry and exit. Android
 supplies platform bitmaps and renderer readiness at the edge; the transition geometry, durations and
 card crop stay in shared Compose so iOS and Android do not fork the tab-overview animation.
+During vertical tab gestures, Android uses each display corner's radius as the minimum visible
+radius for the live page, the animated preview and the Coverflow card. The clip compensates
+for scaling in both directions. Corners without a reported radius keep the usual animation.
+
 Android captures the selected tab again before opening the overview, so existing lower-resolution
 stored previews are replaced when that tab becomes active. An unloaded tab initially falls back to
 its compact cached image while its larger stored snapshot loads. The larger capture keeps the existing

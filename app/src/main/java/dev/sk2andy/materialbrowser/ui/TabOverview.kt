@@ -134,7 +134,6 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntSize
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
@@ -214,6 +213,13 @@ internal fun TabOverview(
     val guestBubbleStore = remember(context) { GuestBubbleSessionStore(context) }
     val guestBubbleEnabled by rememberGuestBubbleEnabled(guestBubbleStore)
     val rootView = LocalView.current
+    val displayCorners = rememberTabDisplayCorners(rootView.rootWindowInsets)
+    val overviewChromeTokens = browserChromeSurfaceTokens(BrowserChromeSurfaceRole.AddressBar)
+    val cardCornerRadius = if (controller.tabOverviewMode == TabOverviewMode.Hero) {
+        overviewChromeTokens.cornerRadius
+    } else {
+        22.dp
+    }
     val lifecycleOwner = LocalLifecycleOwner.current
     // Frosted content moves into a nested ComposeView whose parent already consumed these insets.
     val statusBarInsets = WindowInsets.statusBars
@@ -465,11 +471,17 @@ internal fun TabOverview(
         if (profileProtectionTargetId in lockedProfileIds) profileProtectionTargetId = null
         if (emojiPickerTargetId in lockedProfileIds) emojiPickerTargetId = null
     }
-    fun startExitHero(
-        tab: BrowserTab,
-        bounds: Rect,
-        cornerRadius: Dp = 28.dp,
-    ) {
+    fun exitHeroFor(tab: BrowserTab, bounds: Rect) = TabExitHero(
+        tabId = tab.id,
+        preview = controller.previews[tab.id]?.takeIf { !tab.isIncognito && !it.isRecycled },
+        startBounds = bounds,
+        isIncognito = tab.isIncognito,
+        startCornerRadius = cardCornerRadius,
+        previewTopInsetPx = controller.previewTopInsetPx(tab.id),
+        mode = controller.tabOverviewMode,
+    )
+
+    fun startExitHero(tab: BrowserTab, bounds: Rect) {
         if (
             dismissingTabId != null ||
             movingTabId != null ||
@@ -480,20 +492,7 @@ internal fun TabOverview(
         ) {
             return
         }
-        val mode = controller.tabOverviewMode
-        val preview = controller.previews[tab.id]
-            ?.takeIf { !tab.isIncognito && !it.isRecycled }
-        updateExitHero(
-            TabExitHero(
-                tabId = tab.id,
-                preview = preview,
-                startBounds = bounds,
-                isIncognito = tab.isIncognito,
-                startCornerRadius = cornerRadius,
-                previewTopInsetPx = controller.previewTopInsetPx(tab.id),
-                mode = mode,
-            ),
-        )
+        updateExitHero(exitHeroFor(tab, bounds))
         overviewScope.launch {
             try {
                 exitHeroProgress.snapTo(0f)
@@ -1446,6 +1445,7 @@ internal fun TabOverview(
             when (controller.tabOverviewMode) {
                 TabOverviewMode.Hero -> TabOverviewHeroPager(
                     pagerState = pagerState,
+                    displayCorners = displayCorners,
                     tabs = pagerTabs,
                     initialTabId = initialStackAwareTabId,
                     tabCardWidth = tabCardWidth,
@@ -1510,17 +1510,7 @@ internal fun TabOverview(
                     },
                     onSwipeOpenProgress = { tab, bounds, distance ->
                         if (exitHero == null) {
-                            updateExitHero(
-                                TabExitHero(
-                                    tabId = tab.id,
-                                    preview = controller.previews[tab.id]
-                                        ?.takeIf { !tab.isIncognito && !it.isRecycled },
-                                    startBounds = bounds,
-                                    isIncognito = tab.isIncognito,
-                                    previewTopInsetPx = controller.previewTopInsetPx(tab.id),
-                                    mode = TabOverviewMode.Hero,
-                                ),
-                            )
+                            updateExitHero(exitHeroFor(tab, bounds))
                         }
                         if (exitHero?.tabId == tab.id) {
                             exitDragProgress = TabOverviewHeroRules.swipeOpenProgress(
@@ -1762,7 +1752,7 @@ internal fun TabOverview(
                     onSelect = { tab, bounds ->
                         val stack = controller.tabStackFor(tab.id)
                         if (stack?.isCollapsed == true) { openStackFolderId = stack.id }
-                        else startExitHero(tab, bounds, 22.dp)
+                        else startExitHero(tab, bounds)
                     },
                     cardFrame = { tab, content ->
                         stackCardFrame(tab, gridLayout.previewAspectRatio, content)
@@ -1853,7 +1843,7 @@ internal fun TabOverview(
                         if (tabCardBounds[tab.id] == bounds) tabCardBounds.remove(tab.id)
                         if (tabReorderBounds[tab.id] == bounds) tabReorderBounds.remove(tab.id)
                     },
-                    onSelect = { tab, bounds -> startExitHero(tab, bounds, 22.dp) },
+                    onSelect = ::startExitHero,
                     onCloseTab = { tab -> closeCompactTab(tab, emitHaptic = true) },
                     listTestTag = TabOverviewChromeTestTags.List,
                     tabTestTag = { tab -> SnoozeTestTags.overviewTab(tab.id) },
@@ -1879,9 +1869,6 @@ internal fun TabOverview(
                 !heroReorderDropAnimating &&
                 activeTabReorder == null &&
                 tabActionsTabId == null
-            val overviewChromeTokens = browserChromeSurfaceTokens(
-                BrowserChromeSurfaceRole.AddressBar,
-            )
             val pinnedTabsJumpVisible = destinationChromeVisible &&
                 controller.activeTabs.any(BrowserTab::isPinned) &&
                 !pinnedTabsVisible
@@ -2024,11 +2011,8 @@ internal fun TabOverview(
                 targetBounds = heroTarget,
                 rootWidthPx = rootWidthPx,
                 rootHeightPx = rootHeightPx,
-                targetCornerRadius = if (controller.tabOverviewMode == TabOverviewMode.Hero) {
-                    28.dp
-                } else {
-                    22.dp
-                },
+                targetCornerRadius = cardCornerRadius,
+                displayCorners = displayCorners,
                 targetFraction = heroFraction,
                 modifier = Modifier
                     .graphicsLayer {
@@ -2121,6 +2105,7 @@ internal fun TabOverview(
                 rootWidthPx = rootWidthPx,
                 rootHeightPx = rootHeightPx,
                 targetCornerRadius = hero.startCornerRadius,
+                displayCorners = displayCorners,
                 targetFraction = { 1f - (exitDragProgress ?: exitHeroProgress.value) },
                 modifier = Modifier.zIndex(20f),
             ) {
@@ -2285,20 +2270,7 @@ internal fun TabOverview(
                             onSelect(candyTrailTab.id)
                             onClose()
                         } else {
-                            val preview = controller.previews[candyTrailTab.id]
-                                ?.takeIf { !candyTrailTab.isIncognito && !it.isRecycled }
-                            updateExitHero(
-                                TabExitHero(
-                                    candyTrailTab.id,
-                                    preview,
-                                    bounds,
-                                    candyTrailTab.isIncognito,
-                                    previewTopInsetPx = controller.previewTopInsetPx(
-                                        candyTrailTab.id,
-                                    ),
-                                    mode = controller.tabOverviewMode,
-                                ),
-                            )
+                            updateExitHero(exitHeroFor(candyTrailTab, bounds))
                             overviewScope.launch {
                                 try {
                                     exitHeroProgress.snapTo(0f)

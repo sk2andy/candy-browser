@@ -3,6 +3,25 @@ package dev.sk2andy.materialbrowser.shared.ui
 import dev.sk2andy.materialbrowser.shared.browser.BrowserTabOverviewLayoutRules
 import dev.sk2andy.materialbrowser.shared.browser.BrowserTabPreviewCropLayout
 
+data class TabCornerRadii(
+    val topLeft: Float,
+    val topRight: Float,
+    val bottomRight: Float,
+    val bottomLeft: Float,
+) {
+    // The clip is applied before scaling, but both radii are measured on screen.
+    fun forLayer(scale: Float, radiusPx: Float = 0f): TabCornerRadii = TabCornerRadii(
+        topLeft = maxOf(topLeft, radiusPx) / scale,
+        topRight = maxOf(topRight, radiusPx) / scale,
+        bottomRight = maxOf(bottomRight, radiusPx) / scale,
+        bottomLeft = maxOf(bottomLeft, radiusPx) / scale,
+    )
+
+    companion object {
+        val Zero = TabCornerRadii(0f, 0f, 0f, 0f)
+    }
+}
+
 object TabOverviewHeroRules {
     const val ENTRY_DURATION_MILLIS = 160
     const val EXIT_DURATION_MILLIS = 200
