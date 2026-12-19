@@ -4,6 +4,7 @@ import androidx.annotation.StringRes
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -31,6 +32,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -38,6 +40,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import dev.sk2andy.materialbrowser.R
 import dev.sk2andy.materialbrowser.data.AddressBarAction
@@ -420,10 +423,18 @@ internal fun AddressBarTabCounterGlyph(
             .clearAndSetSemantics { },
         contentAlignment = Alignment.Center,
     ) {
+        // This fixed-size icon has 21 dp inside the stroke, even at 200% system font size.
+        val style = MaterialTheme.typography.labelMedium
+        val density = LocalDensity.current
         Text(
             text = AddressBarControlRules.tabCountLabel(tabCount),
-            style = MaterialTheme.typography.labelMedium,
+            modifier = Modifier.width(20.dp),
+            textAlign = TextAlign.Center,
+            style = style,
+            fontSize = with(density) { style.fontSize.toDp().coerceAtMost(14.dp).toSp() },
+            lineHeight = with(density) { 15.dp.toSp() },
             fontWeight = FontWeight.SemiBold,
+            maxLines = 1,
         )
     }
 }

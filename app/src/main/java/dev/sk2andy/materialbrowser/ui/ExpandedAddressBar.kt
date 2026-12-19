@@ -991,7 +991,7 @@ internal fun AddressBarTabCounterButton(
     ) {
         AddressBarTabCounterGlyph(
             tabCount = tabCount,
-            modifier = if (isPrivate) Modifier.offset(y = (-4).dp) else Modifier,
+            modifier = if (isPrivate) Modifier.offset(y = (-5).dp) else Modifier,
         )
         if (isPrivate) {
             Icon(
@@ -999,11 +999,11 @@ internal fun AddressBarTabCounterButton(
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.onPrimary,
                 modifier = Modifier
-                    .offset(y = 10.dp)
-                    .size(18.dp)
+                    .offset(x = 5.dp, y = 12.dp)
+                    .size(15.dp)
                     .background(MaterialTheme.colorScheme.primary, CircleShape)
-                    .padding(1.dp)
-                    .testTag(AddressBarTestTags.PrivateTabBadge),
+                    .testTag(AddressBarTestTags.PrivateTabBadge)
+                    .padding(1.dp),
             )
         }
     }
