@@ -3,11 +3,14 @@ package dev.sk2andy.materialbrowser.ui
 import android.content.Context
 import android.content.Intent
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isDisplayed
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
-import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -92,13 +95,26 @@ class SnoozeWakeNavigationInstrumentedTest {
                 composeRule.onNodeWithContentDescription(closeAddress).performClick()
             }
             composeRule.onNodeWithContentDescription(context.getString(R.string.cd_more_options)).performClick()
-            composeRule.onNodeWithTag(menuEntry).assertIsDisplayed().performClick()
-            val overlay = if (menuEntry == BrowserMainMenuTestTags.Settings) {
-                composeRule.onNodeWithText(context.getString(R.string.settings_protection_data_title))
+            val entry = composeRule.onNodeWithTag(menuEntry)
+            composeRule.waitUntil(timeoutMillis = 10_000L) { entry.isDisplayed() }
+            entry.assertIsDisplayed().performClick()
+
+            val settings = menuEntry == BrowserMainMenuTestTags.Settings
+            val overlay = if (settings) {
+                hasText(context.getString(R.string.settings_title)) and !hasClickAction()
             } else {
-                composeRule.onNodeWithTag(SnoozeTestTags.Management)
+                hasTestTag(SnoozeTestTags.Management)
             }
-            overlay.assertExists()
+            composeRule.waitUntil(timeoutMillis = 10_000L) { composeRule.onNode(overlay).isDisplayed() }
+            composeRule.onNode(overlay).assertIsDisplayed()
+            // The protection row can be below the fold even when the settings title is visible.
+            val content = if (settings) {
+                hasText(context.getString(R.string.settings_protection_data_title))
+            } else {
+                overlay
+            }
+            composeRule.onNode(content).assertExists()
+
             val wake = Intent(context, MainActivity::class.java)
                 .setAction(SnoozeWakeNotifier.ACTION_OPEN_RESTORED_TAB)
                 .putExtra(SnoozeWakeNotifier.EXTRA_TAB_ID, tabId)
@@ -107,7 +123,11 @@ class SnoozeWakeNavigationInstrumentedTest {
                 instrumentation.callActivityOnNewIntent(activity, wake)
                 assertEquals(tabId, activity.browserControllerForTesting().selectedTabId)
             }
-            overlay.assertDoesNotExist()
+            val overlayNodes = overlay or content
+            composeRule.waitUntil(timeoutMillis = 10_000L) {
+                composeRule.onAllNodes(overlayNodes).fetchSemanticsNodes().isEmpty()
+            }
+            composeRule.onNode(overlayNodes).assertDoesNotExist()
         } finally {
             instrumentation.runOnMainSync { activity.finish() }
             instrumentation.waitForIdleSync()
