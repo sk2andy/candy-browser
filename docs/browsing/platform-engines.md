@@ -252,6 +252,20 @@ removed. Supporting an optional helper requires a coordinated, tested native Gec
 See [the exact native startup](https://github.com/mozilla-firefox/firefox/blob/fdd757a2e09c9471cddf383e64e631e4ce178499/toolkit/crashreporter/nsExceptionHandler.cpp)
 and [native Android IPC connector](https://github.com/mozilla-firefox/firefox/blob/fdd757a2e09c9471cddf383e64e631e4ce178499/toolkit/crashreporter/crash_helper_common/src/ipc_connector/unix.rs).
 
+## Gecko cold start on Android
+
+Use a dedicated emulator with an installed Candy debug build and Gecko selected. The T1/R1
+regression check keeps the page alive for 120 seconds after its first JavaScript callback.
+
+```sh
+python3 scripts/check_gecko_cold_start.py "$ANDROID_SERIAL" --settle 120
+```
+
+The check force-stops Candy, opens a local HTTP page via Android VIEW and waits for two JavaScript
+callbacks from Gecko. It verifies a stable app PID and checks Android crash and ANR events.
+App data stays intact. For a build with a different application ID, pass `--package`.
+Omit `--settle` for a five-second smoke check.
+
 ## Android Gecko and extension invariants
 
 - `GeckoRuntimeOwner` creates exactly one `GeckoRuntime` for the app process. Sessions are cheap,
