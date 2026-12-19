@@ -255,7 +255,6 @@ private fun SnoozeDateTimeDialogs(
     }
     var step by remember(initialMillis) { mutableStateOf(SnoozeDateTimeStep.Date) }
     var selectedDate by remember(initialMillis) { mutableStateOf(initialLocal.toLocalDate()) }
-    var invalidTime by remember(initialMillis) { mutableStateOf(false) }
 
     when (step) {
         SnoozeDateTimeStep.Date -> {
@@ -301,13 +300,29 @@ private fun SnoozeDateTimeDialogs(
                 initialMinute = initialLocal.minute,
                 is24Hour = true,
             )
+            val wakeAtMillis = SnoozeTimeRules.customWakeAtMillis(
+                selectedDate,
+                LocalTime.of(timeState.hour, timeState.minute),
+                zoneId,
+            )
+            var attemptedSave by remember { mutableStateOf(false) }
+            var rejected by remember(wakeAtMillis) { mutableStateOf(false) }
+            val dateLabel = remember(selectedDate, zoneId) {
+                val date = Date.from(selectedDate.atStartOfDay(zoneId).toInstant())
+                DateFormat.getDateInstance(DateFormat.MEDIUM).format(date)
+            }
             AlertDialog(
                 onDismissRequest = onDismiss,
-                title = { Text(stringResource(R.string.snooze_select_time)) },
+                title = {
+                    Column {
+                        Text(stringResource(R.string.snooze_select_time))
+                        Text(dateLabel, style = MaterialTheme.typography.titleSmall)
+                    }
+                },
                 text = {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         TimePicker(state = timeState)
-                        if (invalidTime) {
+                        if (attemptedSave && (rejected || wakeAtMillis <= System.currentTimeMillis())) {
                             Text(
                                 stringResource(R.string.snooze_invalid_time),
                                 modifier = Modifier.padding(top = 8.dp),
@@ -319,13 +334,8 @@ private fun SnoozeDateTimeDialogs(
                 confirmButton = {
                     Button(
                         onClick = {
-                            val wakeAtMillis = SnoozeTimeRules.customWakeAtMillis(
-                                selectedDate,
-                                LocalTime.of(timeState.hour, timeState.minute),
-                                zoneId,
-                            )
-                            invalidTime = wakeAtMillis <= System.currentTimeMillis() ||
-                                !onConfirm(wakeAtMillis)
+                            attemptedSave = true
+                            if (wakeAtMillis > System.currentTimeMillis()) rejected = !onConfirm(wakeAtMillis)
                         },
                     ) {
                         Text(stringResource(R.string.action_save))

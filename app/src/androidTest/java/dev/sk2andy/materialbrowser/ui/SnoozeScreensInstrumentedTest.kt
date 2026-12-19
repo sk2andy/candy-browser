@@ -25,6 +25,7 @@ import androidx.compose.ui.test.assertIsNotDisplayed
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.isDialog
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -49,6 +50,10 @@ import dev.sk2andy.materialbrowser.shared.browser.BrowserMenuLayout
 import dev.sk2andy.materialbrowser.shared.browser.BrowserMenuLayoutRules
 import dev.sk2andy.materialbrowser.shared.browser.BrowserMenuLocation
 import dev.sk2andy.materialbrowser.ui.theme.MaterialBrowserTheme
+import java.text.DateFormat
+import java.time.LocalDate
+import java.time.ZoneId
+import java.util.Date
 import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.AtomicLong
 import java.util.concurrent.atomic.AtomicReference
@@ -421,6 +426,39 @@ class SnoozeScreensInstrumentedTest {
         assertEquals(1, openCalls.get())
         assertEquals(1, backCalls.get())
         assertEquals(1, deleteCalls.get())
+    }
+
+    @Test
+    fun correctingRejectedTimeClearsWarningAndKeepsChosenDateVisible() {
+        val tomorrow = LocalDate.now().plusDays(1)
+        val initial = tomorrow.atTime(4, 15).atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
+        val submitted = AtomicLong()
+        composeRule.setContent {
+            MaterialBrowserTheme {
+                SnoozedTabsScreen(
+                    snoozedTabs = listOf(SnoozedTab(BrowserTab("saved", 1L), initial, 1L)),
+                    profiles = listOf(BrowserProfile("default", "🍬")),
+                    onBack = {},
+                    onReschedule = { _, time ->
+                        submitted.set(time)
+                        time > initial
+                    },
+                    onOpenNow = { false },
+                    onDelete = { false },
+                )
+            }
+        }
+        composeRule.onNodeWithText(context.getString(R.string.action_reschedule)).performClick()
+        composeRule.onNodeWithText(context.getString(R.string.action_done)).performClick()
+        composeRule.onNodeWithText(context.getString(R.string.action_save)).performClick()
+        composeRule.onNodeWithText(context.getString(R.string.snooze_invalid_time)).assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("14", substring = true, useUnmergedTree = true).performClick()
+        composeRule.onNodeWithText(context.getString(R.string.snooze_invalid_time)).assertDoesNotExist()
+        val date = DateFormat.getDateInstance(DateFormat.MEDIUM).format(Date(initial))
+        composeRule.onNodeWithText(date).assertIsDisplayed()
+        composeRule.onNodeWithText(context.getString(R.string.action_save)).performClick()
+        val expected = tomorrow.atTime(14, 15).atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
+        assertEquals(expected, submitted.get())
     }
 
     @Test
