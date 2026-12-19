@@ -8,6 +8,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import dev.sk2andy.materialbrowser.browser.BrowserMediaPlaybackService
 import dev.sk2andy.materialbrowser.browser.guest.GuestBubbleSessionStore
+import dev.sk2andy.materialbrowser.reader.OfflineSpeechRules
 import dev.sk2andy.materialbrowser.reader.ReaderSpeechController
 import dev.sk2andy.materialbrowser.reader.ReaderSpeechStatus
 import kotlinx.coroutines.CoroutineScope
@@ -20,6 +21,8 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
+import kotlin.math.roundToInt
 
 data class FeedPlaybackState(
     val profileId: String? = null,
@@ -32,6 +35,7 @@ data class FeedPlaybackState(
     val mutationFailed: Boolean = false,
     val busy: Boolean = false,
     val isActive: Boolean = false,
+    val canPreviousSentence: Boolean = false,
 )
 
 /** Process-local playback and durable queue writes; no Activity or composable owns these jobs. */
@@ -55,6 +59,8 @@ class FeedPlaybackManager private constructor(private val context: Context) {
         get() = speechController
 
     private var text = ""
+    private var sentenceStarts = IntArray(0)
+    private var pendingSentenceOffset: Int? = null
     private var wantsPlay = false
     private var completing = false
     private var generation = 0L
@@ -133,6 +139,44 @@ class FeedPlaybackManager private constructor(private val context: Context) {
         publish()
     }
 
+    fun previousSentence(): Boolean {
+        val selected = repository ?: return false
+        val speaker = speech ?: return false
+        val current = state.value
+        if (
+            selected.state.value.queue.firstOrNull() != current.articleId ||
+                GuestBubbleSessionStore(context).isLocked()
+        ) return false
+        val offset = previousSentenceOffset(current) ?: return false
+        speechStartJob?.cancel()
+        accessJob?.cancel()
+        accessJob = null
+        pendingSentenceOffset = offset
+        speaker.suspendForPositionChange()
+        mutableState.value = current.copy(
+            progress = offset.toFloat() / text.length,
+            status = ReaderSpeechStatus.Paused,
+        )
+        saveProgress()
+        publish()
+        trySpeak()
+        return true
+    }
+
+    private fun previousSentenceOffset(current: FeedPlaybackState): Int? {
+        val speaker = speech ?: return null
+        if (
+            !current.isActive || current.loading || current.loadFailed || current.busy || completing ||
+                current.status == ReaderSpeechStatus.Unavailable
+        ) return null
+        val speechState = speaker.state
+        val offset = pendingSentenceOffset ?: speechState.characterOffset.takeIf {
+            speechState.status == ReaderSpeechStatus.Speaking ||
+                speechState.status == ReaderSpeechStatus.Paused
+        } ?: return null
+        return OfflineSpeechRules.previousSentenceStart(sentenceStarts, offset)
+    }
+
     fun next() {
         val selected = repository ?: return
         val id = state.value.articleId ?: return
@@ -174,6 +218,7 @@ class FeedPlaybackManager private constructor(private val context: Context) {
         documentJob?.cancel()
         accessJob?.cancel()
         generation++
+        pendingSentenceOffset = null
         stopSpeech()
         mutableState.value = state.value.copy(isActive = false, loading = false)
         publish()
@@ -191,6 +236,7 @@ class FeedPlaybackManager private constructor(private val context: Context) {
         repositoryJob = null
         repository = null
         text = ""
+        sentenceStarts = IntArray(0)
         mutableState.value = FeedPlaybackState(speed = state.value.speed)
         service?.publish(null)
     }
@@ -205,6 +251,7 @@ class FeedPlaybackManager private constructor(private val context: Context) {
                 audioAttributes = attached.speechAudioAttributes,
                 manageAudioFocus = false,
                 playbackGate = ::startSpeechWhenAllowed,
+                trackSentences = true,
             )
         speechJob =
             scope.launch {
@@ -212,6 +259,9 @@ class FeedPlaybackManager private constructor(private val context: Context) {
                     .collect { current ->
                         current ?: return@collect
                         if (completing) return@collect
+                        if (current.status == ReaderSpeechStatus.Speaking) pendingSentenceOffset = null
+                        val pendingRewind = pendingSentenceOffset != null &&
+                            current.status == ReaderSpeechStatus.Ready
                         val progress =
                             if (
                                 text.isNotEmpty() &&
@@ -226,7 +276,10 @@ class FeedPlaybackManager private constructor(private val context: Context) {
                                 state.value.progress
                             }
                         mutableState.value =
-                            state.value.copy(status = current.status, progress = progress)
+                            state.value.copy(
+                                status = if (pendingRewind) ReaderSpeechStatus.Paused else current.status,
+                                progress = progress,
+                            )
                         if (current.status == ReaderSpeechStatus.Unavailable) {
                             wantsPlay = false
                             attached.abandonAudioFocus()
@@ -254,6 +307,7 @@ class FeedPlaybackManager private constructor(private val context: Context) {
         speechJob = null
         speech?.close()
         speechController = null
+        pendingSentenceOffset = null
         documentJob?.cancel()
         generation++
         mutableState.value =
@@ -282,9 +336,11 @@ class FeedPlaybackManager private constructor(private val context: Context) {
         accessJob = null
         documentJob?.cancel()
         val token = ++generation
+        pendingSentenceOffset = null
         stopSpeech()
         completing = false
         text = ""
+        sentenceStarts = IntArray(0)
         val selected = repository ?: return
         val article = selected.state.value.articles.firstOrNull { it.id == id }
         savedProgress = article?.readingProgress ?: 0f
@@ -309,8 +365,12 @@ class FeedPlaybackManager private constructor(private val context: Context) {
                 try {
                     val document = FeedArticleLoader(context, selected).read(article)
                     val content = document.speechText
+                    val starts = withContext(Dispatchers.Default) {
+                        OfflineSpeechRules.sentenceStarts(content)
+                    }
                     if (token != generation || repository !== selected) return@launch
                     text = content
+                    sentenceStarts = starts
                     if (content.isBlank()) {
                         wantsPlay = false
                         service?.abandonAudioFocus()
@@ -363,7 +423,9 @@ class FeedPlaybackManager private constructor(private val context: Context) {
                     return@launch
                 if (!attached.acquireAudioFocus()) return@launch
                 speaker.setRate(state.value.speed)
-                speaker.playFrom(text, state.value.progress.takeIf { it < 1f } ?: 0f)
+                val progress = state.value.progress.takeIf { it < 1f } ?: 0f
+                val offset = pendingSentenceOffset ?: (text.length * progress).roundToInt()
+                speaker.playFromOffset(text, offset)
             }
     }
 
@@ -464,6 +526,10 @@ class FeedPlaybackManager private constructor(private val context: Context) {
         val snapshot = selected?.state?.value
         val article = snapshot?.articles?.firstOrNull { it.id == state.value.articleId }
         val current = state.value
+        val canPreviousSentence = previousSentenceOffset(current) != null
+        if (canPreviousSentence != current.canPreviousSentence) {
+            mutableState.value = current.copy(canPreviousSentence = canPreviousSentence)
+        }
         service?.publish(
             if (current.isActive && article != null && snapshot.loaded) {
                 FeedMediaPlaybackSnapshot(
@@ -478,6 +544,7 @@ class FeedPlaybackManager private constructor(private val context: Context) {
                         current.loading || speech?.state?.status == ReaderSpeechStatus.Initializing,
                     speed = current.speed,
                     hasNext = snapshot.queue.size > 1,
+                    canPreviousSentence = canPreviousSentence,
                 )
             } else {
                 null

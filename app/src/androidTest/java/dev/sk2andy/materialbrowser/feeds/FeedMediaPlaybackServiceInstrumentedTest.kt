@@ -4,22 +4,30 @@ import android.app.ActivityManager
 import android.app.Notification
 import android.app.NotificationManager
 import android.content.ComponentName
+import android.os.Bundle
 import android.os.SystemClock
 import androidx.lifecycle.Lifecycle
 import androidx.media3.common.C
 import androidx.media3.common.Player
 import androidx.media3.session.MediaController
+import androidx.media3.session.SessionResult
 import androidx.media3.session.SessionToken
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import androidx.test.uiautomator.By
+import androidx.test.uiautomator.UiDevice
+import androidx.test.uiautomator.Until
+import com.google.common.util.concurrent.ListenableFuture
 import dev.sk2andy.materialbrowser.MainActivity
+import dev.sk2andy.materialbrowser.R
 import dev.sk2andy.materialbrowser.browser.BrowserProfile
 import dev.sk2andy.materialbrowser.data.BrowserSessionStore
 import dev.sk2andy.materialbrowser.reader.ReaderSpeechModelRepository
 import dev.sk2andy.materialbrowser.reader.ReaderSpeechStatus
 import java.util.UUID
 import java.util.concurrent.TimeUnit
+import kotlin.math.roundToInt
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -132,6 +140,82 @@ class FeedMediaPlaybackServiceInstrumentedTest {
                 await("Invalidation retained media metadata") {
                     manager.state.value.profileId == null && !hasForegroundMediaNotification()
                 }
+            } finally {
+                instrumentation.runOnMainSync { controller.release() }
+            }
+        }
+    }
+
+    @Test
+    fun previousSentenceFromBackgroundControlKeepsSingleArticlePaused() {
+        val first = articleIds.first()
+        val article = repository.state.value.articles.first { it.id == first }
+        val text = FeedRules.document(article).speechText
+        val starts = listOf(0) +
+            Regex("A long saved article").findAll(text).map { it.range.first }.toList()
+        runBlocking {
+            repository.setQueue(listOf(first)).getOrThrow()
+            repository.updateProgress(first, starts[4].toFloat() / text.length).getOrThrow()
+        }
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            instrumentation.runOnMainSync { manager.play(profileId) }
+            awaitSpeaking()
+            scenario.moveToState(Lifecycle.State.CREATED)
+            val controller = MediaController.Builder(
+                context,
+                SessionToken(context, ComponentName(context, FeedMediaPlaybackService::class.java)),
+            ).buildAsync().get(10, TimeUnit.SECONDS)
+            try {
+                val label = context.getString(R.string.feeds_speech_previous_sentence)
+                await("Previous sentence media button unavailable") {
+                    var found = false
+                    instrumentation.runOnMainSync {
+                        found = controller.mediaButtonPreferences.any {
+                            it.sessionCommand == FeedMediaPlaybackService.PREVIOUS_SENTENCE &&
+                                it.displayName == label
+                        }
+                    }
+                    found
+                }
+                instrumentation.runOnMainSync { controller.pause() }
+                await("Pause was not applied") {
+                    manager.state.value.status == ReaderSpeechStatus.Paused
+                }
+                val offset = (manager.state.value.progress * text.length).roundToInt()
+                val current = starts.indexOfLast { it <= offset }
+                assertTrue(current >= 1)
+                val previous = starts[current - 1]
+                instrumentation.runOnMainSync {
+                    assertFalse(controller.availableCommands.contains(Player.COMMAND_SEEK_IN_CURRENT_MEDIA_ITEM))
+                }
+                if (InstrumentationRegistry.getArguments().getString("verify_feed_system_ui") == "true") {
+                    val device = UiDevice.getInstance(instrumentation)
+                    try {
+                        assertTrue(device.openQuickSettings())
+                        val action = device.wait(Until.findObject(By.desc(label)), 10_000)
+                        checkNotNull(action) { "Android Quick Settings did not show $label" }.click()
+                    } finally {
+                        device.pressBack()
+                    }
+                } else {
+                    lateinit var command: ListenableFuture<SessionResult>
+                    instrumentation.runOnMainSync {
+                        command = controller.sendCustomCommand(
+                            FeedMediaPlaybackService.PREVIOUS_SENTENCE, Bundle.EMPTY,
+                        )
+                    }
+                    assertEquals(SessionResult.RESULT_SUCCESS, command.get(10, TimeUnit.SECONDS).resultCode)
+                }
+                await("Previous did not reach the exact sentence start") {
+                    (manager.state.value.progress * text.length).roundToInt() == previous
+                }
+                assertEquals(ReaderSpeechStatus.Paused, manager.state.value.status)
+                assertEquals(first, manager.state.value.articleId)
+                assertEquals(listOf(first), repository.state.value.queue)
+                assertFalse(repository.state.value.articles.first { it.id == first }.isRead)
+                instrumentation.runOnMainSync { controller.play() }
+                awaitSpeaking()
+                assertEquals(first, manager.state.value.articleId)
             } finally {
                 instrumentation.runOnMainSync { controller.release() }
             }

@@ -99,6 +99,35 @@ class FeedQueueContentInstrumentedTest {
     }
 
     @Test
+    fun previousSentenceIsSeparateFromNextArticleAndUnavailableAtStart() {
+        var canRewind by mutableStateOf(false)
+        val events = mutableListOf<String>()
+        val item = article("first", "First article")
+        composeRule.setContent {
+            MaterialBrowserTheme {
+                FeedQueueContent(
+                    state = FeedState(articles = listOf(item), queue = listOf(item.id)),
+                    playback = FeedQueuePlaybackState(canPreviousSentence = canRewind),
+                    onTogglePlayback = {},
+                    onPreviousSentence = { events += "previous sentence" },
+                    onNext = { events += "next article" },
+                    onSpeedChange = {},
+                    onMoveUp = {},
+                    onRemove = {},
+                    onImportSaved = {},
+                    onRetry = {},
+                )
+            }
+        }
+        val previous = composeRule.onNodeWithTag("feeds_queue_previous_sentence")
+        previous.assertIsNotEnabled()
+        composeRule.runOnIdle { canRewind = true }
+        previous.assertIsEnabled().performClick()
+        composeRule.onNodeWithTag("feeds_queue_next").performClick()
+        composeRule.runOnIdle { assertEquals(listOf("previous sentence", "next article"), events) }
+    }
+
+    @Test
     fun unavailableVoiceExplainsWhyPlaybackCannotStart() {
         composeRule.setContent {
             MaterialBrowserTheme {

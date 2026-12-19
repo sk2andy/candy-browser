@@ -9,16 +9,20 @@ import android.content.pm.ApplicationInfo
 import android.media.AudioAttributes
 import android.media.AudioFocusRequest
 import android.media.AudioManager
+import android.os.Bundle
 import android.os.Looper
 import android.os.PowerManager
 import androidx.annotation.OptIn
 import androidx.annotation.VisibleForTesting
 import androidx.core.content.ContextCompat
 import androidx.media3.common.util.UnstableApi
+import androidx.media3.session.CommandButton
 import androidx.media3.session.DefaultMediaNotificationProvider
 import androidx.media3.session.MediaSession
 import androidx.media3.session.MediaSessionService
+import androidx.media3.session.SessionCommand
 import androidx.media3.session.SessionCommands
+import androidx.media3.session.SessionResult
 import com.google.common.util.concurrent.FutureCallback
 import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
@@ -38,6 +42,14 @@ class FeedMediaPlaybackService : MediaSessionService() {
     private var hasFocus = false
     private var destroyed = false
     private var currentProfileId: String? = null
+    private var canPreviousSentence = false
+    private val previousSentenceButton by lazy {
+        CommandButton.Builder(CommandButton.ICON_PREVIOUS)
+            .setDisplayName(getString(R.string.feeds_speech_previous_sentence))
+            .setSessionCommand(PREVIOUS_SENTENCE)
+            .setSlots(CommandButton.SLOT_BACK)
+            .build()
+    }
 
     internal val speechAudioAttributes: AudioAttributes =
         AudioAttributes.Builder()
@@ -154,6 +166,13 @@ class FeedMediaPlaybackService : MediaSessionService() {
             currentProfileId = snapshot?.profileId
             snapshot?.let { mediaSession.setSessionActivity(openQueuePendingIntent(it.profileId)) }
         }
+        val previousAvailable = snapshot?.canPreviousSentence == true
+        if (previousAvailable != canPreviousSentence) {
+            canPreviousSentence = previousAvailable
+            mediaSession.setMediaButtonPreferences(
+                if (previousAvailable) listOf(previousSentenceButton) else emptyList(),
+            )
+        }
         player.publish(snapshot)
         if (snapshot?.playWhenReady == true) {
             // Renewed on real TTS progress publications; bounded if the engine stalls forever.
@@ -215,15 +234,35 @@ class FeedMediaPlaybackService : MediaSessionService() {
                 return MediaSession.ConnectionResult.reject()
             }
             return MediaSession.ConnectionResult.accept(
-                SessionCommands.EMPTY,
+                SessionCommands.Builder().add(PREVIOUS_SENTENCE).build(),
                 FeedMedia3Player.controllerCommands(),
             )
+        }
+
+        override fun onCustomCommand(
+            session: MediaSession,
+            controller: MediaSession.ControllerInfo,
+            customCommand: SessionCommand,
+            args: Bundle,
+        ): ListenableFuture<SessionResult> {
+            if (customCommand != PREVIOUS_SENTENCE) {
+                return super.onCustomCommand(session, controller, customCommand, args)
+            }
+            val result = if (manager.previousSentence()) {
+                SessionResult.RESULT_SUCCESS
+            } else {
+                SessionResult.RESULT_ERROR_INVALID_STATE
+            }
+            return Futures.immediateFuture(SessionResult(result))
         }
     }
 
     @VisibleForTesting internal fun playerForTesting(): FeedMedia3Player = player
 
     internal companion object {
+        val PREVIOUS_SENTENCE =
+            SessionCommand("dev.sk2andy.materialbrowser.action.FEED_PREVIOUS_SENTENCE", Bundle.EMPTY)
+
         const val SESSION_ID = "CandyFeedSpeech"
         const val NOTIFICATION_ID = 0x43414644
         const val CHANNEL_ID = "feed_speech"

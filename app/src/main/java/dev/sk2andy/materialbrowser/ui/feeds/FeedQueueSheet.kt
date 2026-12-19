@@ -67,9 +67,11 @@ internal fun FeedQueueSheet(repository: FeedRepository, onDismiss: () -> Unit) {
                     loadFailed = ownsPlayback && playback.loadFailed,
                     mutationFailed = ownsPlayback && playback.mutationFailed,
                     busy = !ownsPlayback || playback.busy,
+                    canPreviousSentence = ownsPlayback && playback.canPreviousSentence,
                 ),
             onTogglePlayback = { manager.togglePlayback(repository.profileId) },
             onNext = { if (ownsPlayback) manager.next() },
+            onPreviousSentence = { if (ownsPlayback) manager.previousSentence() },
             onSpeedChange = { if (ownsPlayback) manager.setSpeed(it) },
             onMoveUp = { id ->
                 val ids = state.queue.toMutableList()

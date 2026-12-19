@@ -67,6 +67,7 @@ internal data class FeedQueuePlaybackState(
     val loadFailed: Boolean = false,
     val mutationFailed: Boolean = false,
     val busy: Boolean = false,
+    val canPreviousSentence: Boolean = false,
 )
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -83,6 +84,7 @@ internal fun FeedQueueContent(
     onRetry: () -> Unit,
     favicon: Bitmap? = null,
     onStop: (() -> Unit)? = null,
+    onPreviousSentence: () -> Unit = {},
 ) {
     val queue = state.queue.mapNotNull { id -> state.articles.firstOrNull { it.id == id } }
     val current = queue.firstOrNull()
@@ -100,7 +102,9 @@ internal fun FeedQueueContent(
             )
         }
         item {
-            QueuePlayer(current, state, playback, onTogglePlayback, onNext, onSpeedChange, favicon)
+            QueuePlayer(
+                current, state, playback, onTogglePlayback, onPreviousSentence, onNext, onSpeedChange, favicon,
+            )
         }
         if (onStop != null) {
             item {
@@ -188,6 +192,7 @@ private fun QueuePlayer(
     state: FeedState,
     playback: FeedQueuePlaybackState,
     onTogglePlayback: () -> Unit,
+    onPreviousSentence: () -> Unit,
     onNext: () -> Unit,
     onSpeedChange: (Float) -> Unit,
     favicon: Bitmap?,
@@ -280,6 +285,16 @@ private fun QueuePlayer(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     QueueSpeedButton(playback.speed, onSpeedChange)
+                    IconButton(
+                        onClick = onPreviousSentence,
+                        enabled = playback.canPreviousSentence && !playback.busy,
+                        modifier = Modifier.testTag("feeds_queue_previous_sentence"),
+                    ) {
+                        Icon(
+                            painterResource(R.drawable.ic_feed_previous_sentence),
+                            stringResource(R.string.feeds_speech_previous_sentence),
+                        )
+                    }
                     FilledIconButton(
                         onClick = onTogglePlayback,
                         enabled =

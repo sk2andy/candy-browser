@@ -21,6 +21,7 @@ internal data class FeedMediaPlaybackSnapshot(
     val loading: Boolean,
     val speed: Float,
     val hasNext: Boolean,
+    val canPreviousSentence: Boolean,
 )
 
 /** TTS provides character progress, not a measured audio duration. System seeking stays absent. */

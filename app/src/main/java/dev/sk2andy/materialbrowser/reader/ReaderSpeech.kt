@@ -21,12 +21,14 @@ internal class ReaderSpeechController(
     private val audioAttributes: AudioAttributes? = null,
     private val manageAudioFocus: Boolean = true,
     private val playbackGate: (() -> Unit) -> Unit = { it() },
+    private val trackSentences: Boolean = false,
     private val createAndroidSpeech: ((Boolean) -> Unit) -> ReaderSpeech = { onInitialized ->
         AndroidReaderSpeechController(
             context.applicationContext,
             onInitialized,
             audioAttributes,
             onCompleted,
+            trackSentences = trackSentences,
         )
     },
     private val createOfflineSpeech: () -> ReaderSpeech = {
@@ -144,14 +146,17 @@ internal class ReaderSpeechController(
         continuePlayback()
     }
 
-    override fun playFrom(content: String, progress: Float) {
+    override fun playFrom(content: String, progress: Float) =
+        playFromOffset(content, (content.length * progress.coerceIn(0f, 1f)).toInt())
+
+    override fun playFromOffset(content: String, offset: Int) {
         if (closed || content.isBlank()) return
         if (
             content != playbackText ||
                 state.status in setOf(ReaderSpeechStatus.Ready, ReaderSpeechStatus.Initializing)
         ) {
             // Keep the original offset; Nano may change the length of spoken abbreviations.
-            startOffset = (content.length * progress.coerceIn(0f, 1f)).toInt()
+            startOffset = offset.coerceIn(0, content.length)
             if (content != playbackText) {
                 cancelPreparation()
                 preparedText = null
@@ -236,6 +241,12 @@ internal class ReaderSpeechController(
             delegate?.stop()
         }
         delegate?.pause()
+    }
+
+    /** Cancel playback without discarding the prepared article or its chosen voice. */
+    fun suspendForPositionChange() {
+        pause()
+        delegate?.stop()
     }
 
     override fun stop() {
@@ -368,10 +379,7 @@ internal class ReaderSpeechController(
                 current.play(prepared.text)
             } else {
                 transport.setRate(rate)
-                val progress =
-                    if (prepared.text.isEmpty()) 0f
-                    else prepared.preparedOffset(startOffset).toFloat() / prepared.text.length
-                transport.playFrom(prepared.text, progress)
+                transport.playFromOffset(prepared.text, prepared.preparedOffset(startOffset))
             }
         }
     }

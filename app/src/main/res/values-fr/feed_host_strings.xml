@@ -4,6 +4,7 @@
     <string name="feeds_notifications_denied">Les notifications sont désactivées dans Android. Votre sélection est enregistrée.</string>
     <string name="feeds_notification_channel">Flux Candy</string>
     <string name="feeds_notification_count">%1$d articles non lus vous attendent.</string>
+    <string name="feeds_speech_previous_sentence">Phrase précédente</string>
     <string name="feeds_speech_next">Article suivant</string>
     <string name="feeds_speech_speed">Vitesse de lecture : %1$s×</string>
     <string name="feeds_speech_unavailable">Aucune voix disponible. Vérifiez les paramètres de synthèse vocale Android.</string>

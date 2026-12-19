@@ -117,11 +117,13 @@ internal class OfflineReaderSpeechController(
         }
     }
 
-    override fun playFrom(content: String, progress: Float) {
+    override fun playFrom(content: String, progress: Float) =
+        playFromOffset(content, (content.length * progress.coerceIn(0f, 1f)).toInt())
+
+    override fun playFromOffset(content: String, offset: Int) {
         if (state.status == ReaderSpeechStatus.Ready) {
             text = content
-            state =
-                state.copy(characterOffset = (content.length * progress.coerceIn(0f, 1f)).toInt())
+            state = state.copy(characterOffset = offset.coerceIn(0, content.length))
         }
         play(content)
     }
