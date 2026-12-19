@@ -1,5 +1,6 @@
 package dev.sk2andy.materialbrowser.ui
 
+import android.text.format.Formatter
 import android.view.View
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.Animatable
@@ -14,6 +15,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -59,6 +61,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
@@ -77,6 +80,7 @@ import dev.sk2andy.materialbrowser.R
 import dev.sk2andy.materialbrowser.browser.LinkPeekAction
 import dev.sk2andy.materialbrowser.browser.LinkPeekActionLayout
 import dev.sk2andy.materialbrowser.browser.LinkPeekActionSlot
+import dev.sk2andy.materialbrowser.browser.LinkPeekDownload
 import dev.sk2andy.materialbrowser.browser.LinkPeekSwipeAction
 import dev.sk2andy.materialbrowser.browser.integration.BrowserUriPolicy
 import dev.sk2andy.materialbrowser.shared.ui.BrowserCustomAction
@@ -135,6 +139,7 @@ internal fun <T : View> LinkPeekOverlay(
     canSnooze: Boolean = true,
     canOpenInPrivate: Boolean = true,
     canOpenNewStack: Boolean = true,
+    download: LinkPeekDownload? = null,
     onDownloadLink: (() -> Unit)? = null,
     onDownloadImage: (() -> Unit)? = null,
     onDismiss: () -> Unit,
@@ -455,29 +460,55 @@ internal fun <T : View> LinkPeekOverlay(
                                 fontWeight = FontWeight.Bold,
                             )
                         }
-                        if (previewProgress < 100) {
+                        if (download == null && previewProgress < 100) {
                             LinearProgressIndicator(
                                 progress = { previewProgress / 100f },
                                 modifier = Modifier.fillMaxWidth(),
                             )
                         }
-                        key(url) {
-                            AndroidView(
-                                factory = {
-                                    createPreviewView(
-                                        { loaded -> previewProgress = loaded },
-                                        { committed -> committedUrl = committed },
-                                    ).also { previewView = it }
-                                },
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .weight(1f)
-                                    .testTag(LinkPeekTestTags.Preview),
-                                onRelease = { view ->
-                                    if (previewView === view) previewView = null
-                                    releasePreviewView(view)
-                                },
-                            )
+                        if (download != null) {
+                            Column(
+                                modifier = Modifier.fillMaxWidth().weight(1f).padding(horizontal = 18.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically),
+                            ) {
+                                Icon(
+                                    painterResource(R.drawable.ic_reader_download),
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.primary,
+                                )
+                                Text(
+                                    download.fileName,
+                                    style = MaterialTheme.typography.titleMedium,
+                                    maxLines = 2,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                                download.contentLength?.let { size ->
+                                    Text(
+                                        Formatter.formatFileSize(LocalContext.current, size),
+                                        style = MaterialTheme.typography.bodyMedium,
+                                    )
+                                }
+                            }
+                        } else {
+                            key(url) {
+                                AndroidView(
+                                    factory = {
+                                        createPreviewView(
+                                            { loaded -> previewProgress = loaded },
+                                            { committed -> committedUrl = committed },
+                                        ).also { previewView = it }
+                                    },
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .weight(1f)
+                                        .testTag(LinkPeekTestTags.Preview),
+                                    onRelease = { view ->
+                                        if (previewView === view) previewView = null
+                                        releasePreviewView(view)
+                                    },
+                                )
+                            }
                         }
                         if (onDownloadLink != null) {
                             Text(

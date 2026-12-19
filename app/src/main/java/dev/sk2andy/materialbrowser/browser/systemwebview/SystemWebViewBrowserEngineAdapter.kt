@@ -1230,7 +1230,7 @@ private class SystemWebViewBrowserEngineSession(
         webView.setOnContextClickListener { dispatchContentTargetFromHitTest() }
         webView.webViewClient = browserClient()
         webView.webChromeClient = chromeClient()
-        webView.setDownloadListener { url, _, contentDisposition, mimeType, _ ->
+        webView.setDownloadListener { url, _, contentDisposition, mimeType, contentLength ->
             val prepared = preparedPopup
             if (initialPopupNavigationPending && prepared != null &&
                 SystemWebViewBlobDownloadRules.isPopupBlobDownload(
@@ -1241,11 +1241,11 @@ private class SystemWebViewBrowserEngineSession(
             ) {
                 initialPopupNavigationPending = false
                 if (!contentBlocker.shouldBlockPopup(url, prepared.openerUrl)) {
-                    prepared.opener.dispatchDownloadResponse(url, contentDisposition, mimeType)
+                    prepared.opener.dispatchDownloadResponse(url, contentDisposition, mimeType, contentLength)
                 }
                 closeRequestListener?.onCloseRequest()
             } else {
-                dispatchDownloadResponse(url, contentDisposition, mimeType)
+                dispatchDownloadResponse(url, contentDisposition, mimeType, contentLength)
             }
         }
         installMediaBridge()
@@ -1256,6 +1256,7 @@ private class SystemWebViewBrowserEngineSession(
         url: String,
         contentDisposition: String?,
         mimeType: String?,
+        contentLength: Long? = null,
     ) {
         if (closed) return
         val pageUrl = webView.url
@@ -1263,6 +1264,7 @@ private class SystemWebViewBrowserEngineSession(
             url = url,
             contentDisposition = contentDisposition,
             mimeType = mimeType,
+            contentLength = contentLength,
         )
         downloadResponseListener?.onDownloadResponse(
             GeckoExternalDownloadResponse(
@@ -1667,13 +1669,13 @@ private class SystemWebViewBrowserEngineSession(
                     return true
                 }
             }
-            popup.setDownloadListener { url, _, contentDisposition, mimeType, _ ->
+            popup.setDownloadListener { url, _, contentDisposition, mimeType, contentLength ->
                 if (
                     popupHandled.compareAndSet(false, true) &&
                     isUserGesture &&
                     !contentBlocker.shouldBlockPopup(url, currentPageUrl)
                 ) {
-                    dispatchDownloadResponse(url, contentDisposition, mimeType)
+                    dispatchDownloadResponse(url, contentDisposition, mimeType, contentLength)
                 }
                 popup.removeCallbacks(destroyPopup)
                 destroyPopup.run()

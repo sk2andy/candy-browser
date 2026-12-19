@@ -5,6 +5,7 @@ import android.content.Context
 import android.net.Uri
 import android.os.SystemClock
 import android.view.MotionEvent
+import android.view.View
 import android.webkit.WebResourceRequest
 import android.webkit.WebView
 import android.widget.FrameLayout
@@ -12,16 +13,21 @@ import androidx.activity.ComponentActivity
 import androidx.test.ext.junit.rules.ActivityScenarioRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import dev.sk2andy.materialbrowser.BuildConfig
 import dev.sk2andy.materialbrowser.data.BrowserSessionStore
 import java.io.ByteArrayOutputStream
 import java.io.Closeable
 import java.net.InetAddress
 import java.net.ServerSocket
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicInteger
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import org.junit.Assume.assumeFalse
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -175,6 +181,63 @@ class BrowserControllerApkDownloadInstrumentedTest {
             assertEquals(server.fileName, rows.single().title)
             assertEquals(ANDROID_PACKAGE_MIME_TYPE, rows.single().mimeType)
             awaitPreviewDismissed()
+        }
+    }
+
+    @Test
+    fun systemWebViewLinkPeekShowsDirectAndRedirectedFilesWithoutSaving() {
+        checkFilePreviews(AndroidBrowserEngineKind.SystemWebView)
+    }
+
+    @Test
+    fun geckoLinkPeekShowsDirectAndRedirectedFilesWithoutSaving() {
+        assumeFalse(BuildConfig.SYSTEM_WEBVIEW_ONLY)
+        checkFilePreviews(AndroidBrowserEngineKind.GeckoView)
+    }
+
+    private fun checkFilePreviews(engine: AndroidBrowserEngineKind) {
+        lateinit var container: FrameLayout
+        activityRule.scenario.onActivity { activity ->
+            activity.getSharedPreferences(
+                BrowserSessionStore.PREFERENCES_NAME,
+                Context.MODE_PRIVATE,
+            ).edit().clear().commit()
+            BrowserSessionStore(activity).saveAndroidBrowserEngineKind(engine)
+            container = FrameLayout(activity)
+            activity.setContentView(container)
+            controller = BrowserController(activity).apply {
+                onStart()
+                onResume()
+            }
+        }
+        LocalDownloadServer().use { server ->
+            downloadUrls += server.downloadUrl
+            downloadUrls += server.redirectUrl
+            for (url in listOf(server.downloadUrl, server.redirectUrl)) {
+                val received = CountDownLatch(1)
+                var preview: LinkPeekDownload? = null
+                lateinit var view: View
+                server.artifactRequests.set(0)
+                activityRule.scenario.onActivity {
+                    view = requireNotNull(controller).createLinkPeekPreviewView(
+                        url = url,
+                        onProgressChanged = {},
+                        onCommittedUrlChanged = {},
+                        onDownload = {
+                            preview = it
+                            received.countDown()
+                        },
+                    )
+                    container.addView(view)
+                }
+                assertTrue("No metadata for $url", received.await(30, TimeUnit.SECONDS))
+                assertEquals(LinkPeekDownload(server.fileName, 14), preview)
+                assertEquals(1, server.artifactRequests.get())
+                assertTrue(downloadUrls.all { downloadRows(it).isEmpty() })
+                activityRule.scenario.onActivity {
+                    requireNotNull(controller).releaseLinkPeekPreviewView(view)
+                }
+            }
         }
     }
 
@@ -342,6 +405,8 @@ class BrowserControllerApkDownloadInstrumentedTest {
         private val baseUrl = "http://127.0.0.1:${serverSocket.localPort}"
         val startUrl = "$baseUrl/start.html"
         val downloadUrl = "$baseUrl/artifact"
+        val redirectUrl = "$baseUrl/redirect"
+        val artifactRequests = AtomicInteger()
         val fileName = "Candy-${serverSocket.localPort}.apk"
 
         private fun serve() {
@@ -400,6 +465,7 @@ class BrowserControllerApkDownloadInstrumentedTest {
                                         ).toByteArray(Charsets.US_ASCII),
                                 )
                                 "/artifact" -> {
+                                    artifactRequests.incrementAndGet()
                                     val body = "not-a-real-apk".toByteArray(Charsets.UTF_8)
                                     output.write(
                                         (

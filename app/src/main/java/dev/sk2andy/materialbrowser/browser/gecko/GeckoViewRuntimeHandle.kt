@@ -1190,6 +1190,9 @@ private class GeckoViewBrowserSession(
                 val contentType = response.headers.entries.firstOrNull { (name, _) ->
                     name.equals("content-type", ignoreCase = true)
                 }?.value
+                val contentLength = response.headers.entries.firstOrNull { (name, _) ->
+                    name.equals("content-length", ignoreCase = true)
+                }?.value?.toLongOrNull()
                 val listener = downloadResponseListener
                 if (listener == null) {
                     runCatching { response.body?.close() }
@@ -1201,6 +1204,7 @@ private class GeckoViewBrowserSession(
                             url = response.uri,
                             contentDisposition = contentDisposition,
                             mimeType = contentType,
+                            contentLength = contentLength,
                         ),
                         startTransfer = { transferListener ->
                             // Preview closes on start; its accepted transfer must outlive that session.

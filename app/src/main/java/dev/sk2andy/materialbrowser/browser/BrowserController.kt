@@ -4431,10 +4431,11 @@ class BrowserController(
     }
 
     /** Builds an ephemeral Gecko renderer without registering a tab or writing history. */
-    fun createLinkPeekPreviewView(
+    internal fun createLinkPeekPreviewView(
         url: String,
         onProgressChanged: (Int) -> Unit,
         onCommittedUrlChanged: (String) -> Unit,
+        onDownload: ((LinkPeekDownload) -> Unit)? = null,
     ): View {
         val safeUrl = requireNotNull(BrowserUriPolicy.normalizeHttpUrl(url))
         val sourceTab = tabs.first { it.id == selectedTabId }
@@ -4443,6 +4444,7 @@ class BrowserController(
             url = safeUrl,
             onProgressChanged = onProgressChanged,
             onCommittedUrlChanged = onCommittedUrlChanged,
+            onDownload = onDownload,
         )
     }
 
@@ -4532,6 +4534,7 @@ class BrowserController(
         url: String,
         onProgressChanged: (Int) -> Unit,
         onCommittedUrlChanged: (String) -> Unit,
+        onDownload: ((LinkPeekDownload) -> Unit)? = null,
         offscreen: Boolean = false,
     ): View {
         val previewTabId = "link-peek-${++nextGeckoLinkPeekId}"
@@ -4621,6 +4624,15 @@ class BrowserController(
             offscreenSurface = offscreenSurface,
         )
         geckoLinkPeekBindings[view] = binding
+        if (onDownload != null) {
+            session.setDownloadResponseListener { response ->
+                // A long press only previews metadata. The explicit action owns any later transfer.
+                response.close()
+                if (geckoLinkPeekBindings[view] === binding) {
+                    BrowserEngineDownloadRules.preview(response.metadata)?.let(onDownload)
+                }
+            }
+        }
         dispatchCurrentWindowInsets(view, tabId = null, isInsideSafeDrawingHost = true)
         session.execute(BrowserEngineCommands.load(url))
         return view

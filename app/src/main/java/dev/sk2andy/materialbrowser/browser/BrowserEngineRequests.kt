@@ -8,9 +8,17 @@ internal data class BrowserEngineDownloadResponse(
     val url: String,
     val contentDisposition: String?,
     val mimeType: String?,
+    val contentLength: Long? = null,
 )
 
+internal data class LinkPeekDownload(val fileName: String, val contentLength: Long?)
+
 internal object BrowserEngineDownloadRules {
+    fun preview(response: BrowserEngineDownloadResponse): LinkPeekDownload? {
+        val request = request(response, referrer = null) ?: return null
+        return LinkPeekDownload(request.fileName, response.contentLength?.takeIf { it >= 0 })
+    }
+
     fun request(
         response: BrowserEngineDownloadResponse,
         referrer: String?,

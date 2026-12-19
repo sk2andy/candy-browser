@@ -17,6 +17,8 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.platform.LocalView
@@ -24,6 +26,7 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import dev.sk2andy.materialbrowser.R
 import dev.sk2andy.materialbrowser.browser.BrowserController
+import dev.sk2andy.materialbrowser.browser.LinkPeekDownload
 import dev.sk2andy.materialbrowser.browser.commands.BrowserCommand
 import dev.sk2andy.materialbrowser.browser.commands.CommandConfirmation
 import dev.sk2andy.materialbrowser.browser.commands.CommandCookieScope
@@ -163,18 +166,22 @@ internal fun BrowserTransientOverlays(
     }
 
     if (controller.contentActions.isLinkPeekVisible) {
-        val linkTarget = controller.contentActions.target
+        val linkTarget = requireNotNull(controller.contentActions.target)
+        val linkUrl = requireNotNull(linkTarget.linkUrl)
+        var download by remember(linkUrl) { mutableStateOf<LinkPeekDownload?>(null) }
         LinkPeekOverlay(
-            url = requireNotNull(linkTarget?.linkUrl),
+            download = download,
+            url = linkUrl,
             progress = controller.contentActions.linkPeekProgress,
             armed = controller.contentActions.isLinkPeekArmed,
             committing = controller.contentActions.isLinkPeekCommitting,
             newTabTargetBounds = addressNewTabButtonBounds,
             createPreviewView = { onProgressChanged, onCommittedUrlChanged ->
                 controller.createLinkPeekPreviewView(
-                    url = requireNotNull(linkTarget?.linkUrl),
+                    url = linkUrl,
                     onProgressChanged = onProgressChanged,
                     onCommittedUrlChanged = onCommittedUrlChanged,
+                    onDownload = { download = it },
                 )
             },
             releasePreviewView = controller::releaseLinkPeekPreviewView,
@@ -243,7 +250,7 @@ internal fun BrowserTransientOverlays(
             canSnooze = controller.canSnoozeContextLink,
             canOpenInPrivate = controller.canOpenLinkInPrivate,
             onDownloadLink = controller::downloadContextLink,
-            onDownloadImage = linkTarget.takeIf { it?.canDownloadImage == true }?.let {
+            onDownloadImage = linkTarget.takeIf { it.canDownloadImage }?.let {
                 controller::downloadContextImage
             },
             onDismiss = controller.contentActions::dismiss,

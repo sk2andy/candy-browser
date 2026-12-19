@@ -1,5 +1,6 @@
 package dev.sk2andy.materialbrowser.ui
 
+import android.text.format.Formatter
 import android.webkit.WebView
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.CompositionLocalProvider
@@ -22,6 +23,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import dev.sk2andy.materialbrowser.R
 import dev.sk2andy.materialbrowser.browser.LinkPeekAction
 import dev.sk2andy.materialbrowser.browser.LinkPeekActionLayout
+import dev.sk2andy.materialbrowser.browser.LinkPeekDownload
 import dev.sk2andy.materialbrowser.ui.theme.MaterialBrowserTheme
 import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.AtomicReference
@@ -199,6 +201,40 @@ class LinkPeekOverlayInstrumentedTest {
         assertEquals("https://example.com/preview", copiedUrl.get())
         assertEquals("https://example.com/preview", privateUrl.get())
         assertEquals("https://example.com/preview", sharedUrl.get())
+    }
+
+    @Test
+    fun fileMetadataReplacesThePreviewAndDownloadRequiresATap() {
+        val downloads = AtomicInteger()
+        val released = AtomicInteger()
+        val file = mutableStateOf<LinkPeekDownload?>(null)
+        composeRule.setContent {
+            MaterialBrowserTheme {
+                LinkPeekOverlay(
+                    url = "https://example.com/artifact",
+                    progress = 0f,
+                    armed = false,
+                    createPreviewView = ::previewWebView,
+                    releasePreviewView = {
+                        released.incrementAndGet()
+                        it.destroy()
+                    },
+                    onOpen = {},
+                    download = file.value,
+                    onDownloadLink = downloads::incrementAndGet,
+                    onDismiss = {},
+                )
+            }
+        }
+        composeRule.onNodeWithTag(LinkPeekTestTags.Preview).assertIsDisplayed()
+        composeRule.runOnIdle { file.value = LinkPeekDownload("manual.pdf", 4096) }
+        composeRule.onNodeWithText("manual.pdf").assertIsDisplayed()
+        composeRule.onNodeWithText(Formatter.formatFileSize(composeRule.activity, 4096)).assertIsDisplayed()
+        composeRule.onNodeWithTag(LinkPeekTestTags.Preview).assertDoesNotExist()
+        assertEquals(1, released.get())
+        assertEquals(0, downloads.get())
+        composeRule.onNodeWithTag(LinkPeekTestTags.DownloadLink).performClick()
+        assertEquals(1, downloads.get())
     }
 
     @Test

@@ -34,6 +34,23 @@ class BrowserEngineRequestsTest {
     }
 
     @Test
+    fun `link peek uses the download filename and omits unknown lengths`() {
+        val response = BrowserEngineDownloadResponse(
+            url = "https://downloads.example/artifact",
+            contentDisposition = "attachment; filename=manual.pdf",
+            mimeType = "application/pdf",
+            contentLength = 4096,
+        )
+
+        assertEquals(LinkPeekDownload("manual.pdf", 4096), BrowserEngineDownloadRules.preview(response))
+        assertEquals(
+            LinkPeekDownload("manual.pdf", null),
+            BrowserEngineDownloadRules.preview(response.copy(contentLength = -1)),
+        )
+        assertNull(BrowserEngineDownloadRules.preview(response.copy(url = "file:///private")))
+    }
+
+    @Test
     fun `runtime permissions reject malformed and oversized requests`() {
         assertEquals(
             setOf("android.permission.CAMERA", "android.permission.RECORD_AUDIO"),
