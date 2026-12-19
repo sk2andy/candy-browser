@@ -12,6 +12,7 @@ import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
@@ -28,11 +29,17 @@ import dev.sk2andy.materialbrowser.browser.BrowserController
 import dev.sk2andy.materialbrowser.data.AppearanceSettings
 import dev.sk2andy.materialbrowser.data.BrowserSessionStore
 import dev.sk2andy.materialbrowser.data.BrowserSurfaceStyle
+import dev.sk2andy.materialbrowser.feeds.FeedRepository
+import dev.sk2andy.materialbrowser.feeds.FeedRules
+import dev.sk2andy.materialbrowser.reader.ReaderBlock
+import dev.sk2andy.materialbrowser.reader.ReaderBlockKind
+import dev.sk2andy.materialbrowser.reader.ReaderDocument
 import dev.sk2andy.materialbrowser.shared.ui.TabOverviewChromeTestTags
 import dev.sk2andy.materialbrowser.ui.theme.MaterialBrowserTheme
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.AtomicReference
+import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -168,6 +175,63 @@ class BrowserRootBackInstrumentedTest {
             composeRule.activity.getString(R.string.reader_home_title),
         ).assertDoesNotExist()
         composeRule.onNodeWithTag(TabOverviewChromeTestTags.Root).assertExists()
+    }
+
+    @Test
+    fun readerDiscoveryClosesOverviewAndReturnsToTheSameReaderTab() {
+        val browserController = createController()
+        browserController.createTab()
+        setBrowserContent(browserController)
+        composeRule.runOnIdle { composeRule.activity.onBackPressedDispatcher.onBackPressed() }
+        composeRule.onNodeWithTag(TabOverviewChromeTestTags.ReaderStudio).performClick()
+        composeRule.onNodeWithTag("reader-home-feeds-tab").performClick()
+        val discover = composeRule.activity.getString(R.string.browser_menu_discover_feeds)
+        repeat(2) { attempt ->
+            composeRule.onNodeWithContentDescription(discover).performClick()
+            composeRule.onNodeWithTag(TabOverviewChromeTestTags.Root).assertDoesNotExist()
+            composeRule.onNodeWithTag("feed_catalog_screen").assertIsDisplayed()
+            if (attempt == 0) {
+                composeRule.onNodeWithTag("feed_catalog_back").performClick()
+            } else {
+                composeRule.runOnIdle { composeRule.activity.onBackPressedDispatcher.onBackPressed() }
+            }
+            composeRule.onNodeWithTag("feed_catalog_screen").assertDoesNotExist()
+            composeRule.onNodeWithTag("reader-home-source-button").assertIsDisplayed()
+        }
+    }
+
+    @Test
+    fun readerHomeOpensProfileLibraryAndKeepsEarlierSavesSeparate() {
+        val browserController = createController()
+        val repository = FeedRepository.get(composeRule.activity, browserController.activeProfileId)
+        val document = ReaderDocument(
+            "Kayak routes",
+            "https://example.org/profile-reader",
+            "Travel",
+            listOf(ReaderBlock(ReaderBlockKind.Paragraph, "A day on the water.")),
+        )
+        val id = FeedRules.identity(document.sourceUrl)
+        try {
+            runBlocking {
+                repository.saveWebsiteArticle(document, starred = true).getOrThrow()
+                repository.updateProgress(id, 0.85f).getOrThrow()
+            }
+            browserController.createTab()
+            setBrowserContent(browserController)
+            composeRule.runOnIdle { composeRule.activity.onBackPressedDispatcher.onBackPressed() }
+            composeRule.onNodeWithTag(TabOverviewChromeTestTags.ReaderStudio).performClick()
+            composeRule.onNodeWithText(composeRule.activity.getString(R.string.feeds_legacy))
+                .assertIsDisplayed()
+            composeRule.onNodeWithTag("reader-home-profile-library").performClick()
+            composeRule.onNodeWithText(document.title).assertIsDisplayed()
+            assertEquals(0.85f, repository.state.value.articles.single { it.id == id }.readingProgress, 0f)
+            composeRule.runOnIdle { composeRule.activity.onBackPressedDispatcher.onBackPressed() }
+            composeRule.onNodeWithTag("reader-home-library-tab").assertIsDisplayed()
+            composeRule.onNodeWithTag("reader-home-profile-feeds").performClick()
+            composeRule.onNodeWithTag("feeds_destination_inbox").assertIsDisplayed()
+        } finally {
+            runBlocking { repository.removeWebsiteArticle(id).getOrThrow() }
+        }
     }
 
     @Test

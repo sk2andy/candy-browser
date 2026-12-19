@@ -915,6 +915,11 @@ internal fun BrowserScreen(
         feedsReturnEntry = null
         feedsEntry = entry
     }
+    fun openReaderHomeCollection(entry: FeedsEntry) {
+        closeTabOverview()
+        feedsReturnEntry = null
+        feedsEntry = entry
+    }
     fun openReaderStudio(fromFeed: Boolean = false) {
         if (!fromFeed) {
             pendingFeedReader = null
@@ -1959,8 +1964,8 @@ internal fun BrowserScreen(
                     FeedsHost(
                         repository = feedRepository,
                         entry = entry,
-                        catalogOnly = settingsVisible,
-                        modifier = Modifier.zIndex(if (settingsVisible) 21f else 0f),
+                        catalogOnly = settingsVisible || (readerStudioHomeVisible && entry.openCatalog),
+                        modifier = Modifier.zIndex(if (settingsVisible || readerStudioHomeVisible) 21f else 0f),
                         progressScope = feedsProgressScope,
                         onOpenOriginal = { url ->
                             settingsVisible = false
@@ -2100,11 +2105,11 @@ internal fun BrowserScreen(
             )
         }
 
-        if (readerStudioHomeVisible && feedsEntry == null) {
+        if (readerStudioHomeVisible) {
             key(readerStudioHomeGeneration) {
                 ReaderStudioHomeHost(
                     repository = readerLibraryRepository,
-                    isActive = readerStudioSession == null,
+                    isActive = readerStudioSession == null && feedsEntry == null,
                     onDismiss = { readerStudioHomeVisible = false },
                     onOpenSnapshot = { snapshot ->
                         readerStudioSnapshot = snapshot
@@ -2123,7 +2128,11 @@ internal fun BrowserScreen(
                     },
                     initialTab = readerStudioHomeInitialTab,
                     onManageFeeds = {
-                        openFeedCollection(FeedsEntry(openCatalog = true))
+                        openReaderHomeCollection(FeedsEntry(openCatalog = true))
+                    },
+                    profileEmoji = activeLocalProfile?.emoji,
+                    onOpenProfileCollection = { tab ->
+                        openReaderHomeCollection(FeedsEntry(libraryOnly = tab == ReaderStudioHomeTab.Library))
                     },
                 )
             }

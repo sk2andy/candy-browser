@@ -32,6 +32,7 @@ import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -86,6 +87,41 @@ private val ReadArticleKeysSaver = listSaver<Set<String>, String>(
     restore = { keys -> keys.toSet() },
 )
 
+@Composable
+private fun ProfileCollectionActions(
+    profileEmoji: String,
+    onOpen: (ReaderStudioHomeTab) -> Unit,
+) {
+    Column(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Text(
+            text = stringResource(R.string.command_target_profile, profileEmoji),
+            style = MaterialTheme.typography.titleSmall,
+        )
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FilledTonalButton(
+                onClick = { onOpen(ReaderStudioHomeTab.Library) },
+                modifier = Modifier.weight(1f).testTag("reader-home-profile-library"),
+            ) {
+                Text(stringResource(R.string.feeds_library))
+            }
+            FilledTonalButton(
+                onClick = { onOpen(ReaderStudioHomeTab.Feeds) },
+                modifier = Modifier.weight(1f).testTag("reader-home-profile-feeds"),
+            ) {
+                Text(stringResource(R.string.feeds_title))
+            }
+        }
+        Text(
+            text = stringResource(R.string.feeds_legacy),
+            style = MaterialTheme.typography.titleSmall,
+            modifier = Modifier.padding(top = 8.dp),
+        )
+    }
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun ReaderStudioHomeScreen(
@@ -99,6 +135,8 @@ internal fun ReaderStudioHomeScreen(
     onOpenArticle: (RssFeed, RssArticle) -> Unit,
     onManageFeeds: () -> Unit,
     initialTab: ReaderStudioHomeTab = ReaderStudioHomeTab.Library,
+    profileEmoji: String? = null,
+    onOpenProfileCollection: (ReaderStudioHomeTab) -> Unit = {},
 ) {
     var selectedTab by rememberSaveable { mutableStateOf(initialTab) }
     var selectedSourceId by rememberSaveable { mutableStateOf(ALL_FEEDS_ID) }
@@ -179,6 +217,9 @@ internal fun ReaderStudioHomeScreen(
         },
     ) { contentPadding ->
         Column(Modifier.fillMaxSize().padding(contentPadding)) {
+            if (profileEmoji != null) {
+                ProfileCollectionActions(profileEmoji, onOpenProfileCollection)
+            }
             PrimaryTabRow(selectedTabIndex = selectedTab.ordinal) {
                 Tab(
                     selected = selectedTab == ReaderStudioHomeTab.Library,

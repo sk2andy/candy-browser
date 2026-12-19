@@ -5,7 +5,7 @@
 | User action | Result |
 | --- | --- |
 | Browser menu / RSS settings / Reader home / widget → Discover feeds | Open the shared profile-owned source catalog; private browser tabs do not expose discovery |
-| Regular tab switcher → left Reader Studio button | Open Reader Studio directly to Library, without requiring an article; Settings stays on the right and the pinned-tabs jump stays beside the reader action |
+| Regular tab switcher → left Reader Studio button | Open Reader Studio with links to the current profile Library and Feeds above the earlier saves. Settings stays on the right and the pinned-tabs jump stays beside the reader action |
 | Reader Studio → Feeds tab | Show all cached articles, newest first, in a lazy scrolling list; tabs, source selector and filter chips remain above the list |
 | All feeds selector | Open a searchable source sheet; choosing a source filters the list, choosing All feeds restores the combined inbox |
 | All posts / Unread chips | Select one filter within the current source; the active chip shows a checkmark |

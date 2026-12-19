@@ -37,6 +37,8 @@ internal fun ReaderStudioHomeHost(
     onOpenSnapshot: (ReaderSnapshot) -> Unit,
     onOpenArticle: (RssFeed, RssArticle) -> Unit,
     onManageFeeds: () -> Unit,
+    profileEmoji: String?,
+    onOpenProfileCollection: (ReaderStudioHomeTab) -> Unit,
     initialTab: ReaderStudioHomeTab = ReaderStudioHomeTab.Library,
 ) {
     val context = LocalContext.current
@@ -109,6 +111,8 @@ internal fun ReaderStudioHomeHost(
             },
             onOpenArticle = onOpenArticle,
             onManageFeeds = onManageFeeds,
+            profileEmoji = profileEmoji,
+            onOpenProfileCollection = onOpenProfileCollection,
             initialTab = initialTab,
         )
     }
