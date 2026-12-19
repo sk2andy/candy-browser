@@ -5733,7 +5733,7 @@ class BrowserController(
                 (isFullscreenContent && fullscreenVideoInsideSafeDrawingHost),
             useNativeCssSafeArea = true,
             keyboardBottomInsetPx = if (
-                usesGeckoEngine &&
+                view is GeckoViewInsetHost && !view.resizesViewportForKeyboard &&
                 effectiveInsets.isVisible(WindowInsetsCompat.Type.ime())
             ) {
                 effectiveInsets.getInsets(WindowInsetsCompat.Type.ime()).bottom

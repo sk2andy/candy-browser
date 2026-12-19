@@ -11,6 +11,14 @@ import org.junit.Test
 
 class SystemWebViewSafeAreaRulesTest {
     @Test
+    fun `visual viewport keyboard resize starts with WebView 139 independently of CSS safe area`() {
+        assertFalse(SystemWebViewSafeAreaRules.resizesViewportForKeyboard("124.0.6367.219"))
+        assertFalse(SystemWebViewSafeAreaRules.resizesViewportForKeyboard("138.0.0"))
+        assertTrue(SystemWebViewSafeAreaRules.resizesViewportForKeyboard("139.0.0"))
+        assertTrue(SystemWebViewSafeAreaRules.resizesViewportForKeyboard("145.0.7632.218"))
+    }
+
+    @Test
     fun `full CSS safe area starts with WebView milestone 144`() {
         assertFalse(SystemWebViewSafeAreaRules.supportsCssSafeAreaInsets("143.0.7499.1"))
         assertTrue(SystemWebViewSafeAreaRules.supportsCssSafeAreaInsets("144.0.7559.1"))

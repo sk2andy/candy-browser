@@ -119,6 +119,12 @@ address. It reuses the loaded icon and does not request another one.
   the stale height after dismissal.
   Address editing and Find in page retain chrome-owned
   IME suppression, so their keyboards do not resize the underlying website.
+- System WebView 139 and later resize the visual viewport for the keyboard. Earlier providers
+  use the same native keyboard margin as Gecko. On pause with the keyboard already dismissed,
+  release the focused web editor so resuming the task does not reopen it while reading.
+- In Gecko, after rotation into landscape, keep the focused editor within the visible viewport
+  at normal zoom. When a recentered short document regains its full viewport on dismissal,
+  give the body one full-height layout frame to repaint the previously clipped content.
 - When an address suggestion selects an existing Gecko tab, dismiss the address editor and
   keyboard before binding the destination session. Wait for the observed IME bottom inset to
   reach zero and the next rendering frame; a native surface rebound while the keyboard is

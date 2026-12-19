@@ -101,6 +101,8 @@ internal object GeckoViewInsetRules {
 }
 
 internal interface GeckoViewInsetHost {
+    val resizesViewportForKeyboard: Boolean get() = false
+
     fun updateInsets(
         layout: GeckoViewInsetLayout,
         windowInsets: WindowInsetsCompat,

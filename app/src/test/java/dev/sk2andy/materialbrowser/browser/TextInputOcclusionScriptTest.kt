@@ -19,7 +19,7 @@ class TextInputOcclusionScriptTest {
         assertTrue(script.contains("const controlSelector = 'button,select,a[href],summary,iframe,'"))
         assertTrue(script.contains("hasBottomAnchor"))
         assertTrue(script.contains("atDocumentBottom"))
-        assertTrue(script.contains("textInputTypes"))
+        assertTrue(script.contains("candyTextInputTypes"))
         assertTrue(script.contains("const focusedOnly = false"))
         assertTrue(script.contains("document.activeElement"))
         assertTrue(script.contains("scrollHeight - viewportPageTop - viewportHeight <= 1"))

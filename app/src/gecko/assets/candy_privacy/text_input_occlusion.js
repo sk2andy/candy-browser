@@ -1,5 +1,60 @@
 "use strict";
 
+const candyTextInputTypes = new Set([
+  "", "email", "number", "password", "search", "tel", "text", "url",
+]);
+
+function candyIsTextInput(element) {
+  if (!(element instanceof Element) || element.matches(":disabled") || element.readOnly ||
+      element.getAttribute("aria-disabled") === "true") return false;
+  if (element.tagName === "TEXTAREA") return true;
+  if (element.tagName === "INPUT") {
+    return candyTextInputTypes.has((element.type || "").toLowerCase());
+  }
+  return element.isContentEditable || ["", "true", "plaintext-only"].includes(
+    element.getAttribute("contenteditable"),
+  );
+}
+
+function candyFocusedTextInput() {
+  let activeElement = document.activeElement;
+  for (let depth = 0; activeElement?.shadowRoot && depth < 12; depth += 1) {
+    const nested = activeElement.shadowRoot.activeElement;
+    if (!nested || nested === activeElement) break;
+    activeElement = nested;
+  }
+  return candyIsTextInput(activeElement) ? activeElement : null;
+}
+
+// During rotation Gecko first expands the visual viewport, then reapplies the keyboard
+// without bringing the still-focused editor back into the smaller visible area.
+(() => {
+  const viewport = globalThis.visualViewport;
+  let recentered = false;
+  viewport?.addEventListener?.("resize", () => requestAnimationFrame(() => {
+    if (viewport.scale !== 1) return;
+    if (viewport.height >= innerHeight - 1) {
+      // A short body can retain the old paint clip after its scroll offset resets.
+      // Give it one full-height layout frame without changing the site's inline style.
+      if (recentered && document.body?.scrollHeight < innerHeight) {
+        const layout = document.body.animate({ minHeight: ["100vh", "100vh"] }, { fill: "both" });
+        requestAnimationFrame(() => layout.cancel());
+      }
+      recentered = false;
+      return;
+    }
+    if (innerWidth <= innerHeight) return;
+    const field = candyFocusedTextInput();
+    if (!field) return;
+    const rect = field.getBoundingClientRect();
+    if (rect.height > 0 && rect.height <= viewport.height &&
+        (rect.top < viewport.offsetTop || rect.bottom > viewport.offsetTop + viewport.height)) {
+      field.scrollIntoView({ block: "center", inline: "nearest", behavior: "instant" });
+      recentered = true;
+    }
+  }));
+})();
+
 function candyTextInputOccludes(viewportRect, focusedOnly = false) {
   const values = [viewportRect?.left, viewportRect?.top, viewportRect?.right, viewportRect?.bottom];
   if (!values.every(Number.isFinite) || viewportRect.left < 0 || viewportRect.top < 0 ||
@@ -25,27 +80,7 @@ function candyTextInputOccludes(viewportRect, focusedOnly = false) {
     const overflowY = globalThis.getComputedStyle(element).overflowY;
     return overflowY === "hidden" || overflowY === "clip";
   });
-  const textInputTypes = new Set([
-    "", "email", "number", "password", "search", "tel", "text", "url",
-  ]);
-  const isTextInput = (element) => {
-    if (!(element instanceof Element) || element.matches(":disabled") || element.readOnly ||
-        element.getAttribute("aria-disabled") === "true") return false;
-    if (element.tagName === "TEXTAREA") return true;
-    if (element.tagName === "INPUT") {
-      return textInputTypes.has((element.type || "").toLowerCase());
-    }
-    return element.isContentEditable || ["", "true", "plaintext-only"].includes(
-      element.getAttribute("contenteditable"),
-    );
-  };
-  let activeElement = document.activeElement;
-  for (let depth = 0; activeElement?.shadowRoot && depth < 12; depth += 1) {
-    const nested = activeElement.shadowRoot.activeElement;
-    if (!nested || nested === activeElement) break;
-    activeElement = nested;
-  }
-  const focusedTextInput = isTextInput(activeElement) ? activeElement : null;
+  const focusedTextInput = candyFocusedTextInput();
   const atDocumentBottom = scrollingDisabled ||
     scrollHeight - viewportPageTop - viewportHeight <= 1;
   const blocked = {
@@ -63,7 +98,7 @@ function candyTextInputOccludes(viewportRect, focusedOnly = false) {
   const isInteractive = (element) => {
     if (!(element instanceof Element) || element.matches(":disabled") ||
         element.getAttribute("aria-disabled") === "true" || element.readOnly) return false;
-    if (isTextInput(element)) return true;
+    if (candyIsTextInput(element)) return true;
     if (element.tagName === "INPUT") return element.type !== "hidden" && !element.readOnly;
     if (element.hasAttribute("contenteditable")) return false;
     return element.matches(interactiveSelector) &&
@@ -138,7 +173,7 @@ function candyTextInputOccludes(viewportRect, focusedOnly = false) {
     ) return false;
     if (element.tagName === "IFRAME") {
       if (!hasBottomAnchor(element)) return false;
-    } else if (!isTextInput(element) && !atDocumentBottom && !hasBottomAnchor(element)) return false;
+    } else if (!candyIsTextInput(element) && !atDocumentBottom && !hasBottomAnchor(element)) return false;
     const points = [
       [0.5, 0.5], [0.15, 0.5], [0.85, 0.5], [0.5, 0.2], [0.5, 0.8],
     ];

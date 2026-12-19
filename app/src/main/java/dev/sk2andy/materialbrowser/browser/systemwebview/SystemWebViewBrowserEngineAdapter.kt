@@ -598,7 +598,22 @@ private class SystemWebViewBrowserEngineSession(
     override fun setActive(active: Boolean) {
         if (closed || this.active == active) return
         this.active = active
-        if (active) webView.onResume() else webView.onPause()
+        if (active) {
+            webView.onResume()
+        } else {
+            // A focused editor can reopen a dismissed keyboard when the task regains focus.
+            if (
+                webView.isFocused &&
+                ViewCompat.getRootWindowInsets(webView)?.isVisible(WindowInsetsCompat.Type.ime()) == false
+            ) {
+                webView.evaluateJavascript(
+                    "document.activeElement?.matches('input,textarea,[contenteditable]') && " +
+                        "document.activeElement.blur()",
+                    null,
+                )
+            }
+            webView.onPause()
+        }
     }
 
     override fun setFaviconListener(listener: ((String?, Bitmap) -> Unit)?) {
@@ -2394,9 +2409,9 @@ private class SystemWebViewHost(
     }
 
     val safeAreaInstallScript = SystemWebViewSafeAreaScript.installScript(context)
-    private val supportsNativeCssSafeArea = SystemWebViewSafeAreaRules.supportsCssSafeAreaInsets(
-        WebView.getCurrentWebViewPackage()?.versionName,
-    )
+    private val providerVersion = WebView.getCurrentWebViewPackage()?.versionName
+    private val supportsNativeCssSafeArea = SystemWebViewSafeAreaRules.supportsCssSafeAreaInsets(providerVersion)
+    override val resizesViewportForKeyboard = SystemWebViewSafeAreaRules.resizesViewportForKeyboard(providerVersion)
     private var privacyPolicy = GeckoPrivacyPolicy.Disabled
     private var policyRevision = 0L
     @Volatile

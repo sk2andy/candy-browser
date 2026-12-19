@@ -13,6 +13,31 @@ internal object TextInputOcclusionScript {
             right: ${viewportRect.rightFraction},
             bottom: ${viewportRect.bottomFraction},
           };
+          const candyTextInputTypes = new Set([
+            "", "email", "number", "password", "search", "tel", "text", "url",
+          ]);
+
+          function candyIsTextInput(element) {
+            if (!(element instanceof Element) || element.matches(":disabled") || element.readOnly ||
+                element.getAttribute("aria-disabled") === "true") return false;
+            if (element.tagName === "TEXTAREA") return true;
+            if (element.tagName === "INPUT") {
+              return candyTextInputTypes.has((element.type || "").toLowerCase());
+            }
+            return element.isContentEditable || ["", "true", "plaintext-only"].includes(
+              element.getAttribute("contenteditable"),
+            );
+          }
+
+          function candyFocusedTextInput() {
+            let activeElement = document.activeElement;
+            for (let depth = 0; activeElement?.shadowRoot && depth < 12; depth += 1) {
+              const nested = activeElement.shadowRoot.activeElement;
+              if (!nested || nested === activeElement) break;
+              activeElement = nested;
+            }
+            return candyIsTextInput(activeElement) ? activeElement : null;
+          }
           const root = document.scrollingElement || document.documentElement;
           if (!root) return 0;
           const visualViewport = globalThis.visualViewport;
@@ -33,27 +58,7 @@ internal object TextInputOcclusionScript {
             const overflowY = globalThis.getComputedStyle(element).overflowY;
             return overflowY === "hidden" || overflowY === "clip";
           });
-          const textInputTypes = new Set([
-            "", "email", "number", "password", "search", "tel", "text", "url",
-          ]);
-          const isTextInput = (element) => {
-            if (!(element instanceof Element) || element.matches(":disabled") || element.readOnly ||
-                element.getAttribute("aria-disabled") === "true") return false;
-            if (element.tagName === "TEXTAREA") return true;
-            if (element.tagName === "INPUT") {
-              return textInputTypes.has((element.type || "").toLowerCase());
-            }
-            return element.isContentEditable || ["", "true", "plaintext-only"].includes(
-              element.getAttribute("contenteditable"),
-            );
-          };
-          let activeElement = document.activeElement;
-          for (let depth = 0; activeElement?.shadowRoot && depth < 12; depth += 1) {
-            const nested = activeElement.shadowRoot.activeElement;
-            if (!nested || nested === activeElement) break;
-            activeElement = nested;
-          }
-          const focusedTextInput = isTextInput(activeElement) ? activeElement : null;
+          const focusedTextInput = candyFocusedTextInput();
           const atDocumentBottom = scrollingDisabled ||
             scrollHeight - viewportPageTop - viewportHeight <= 1;
           const blocked = {
@@ -71,7 +76,7 @@ internal object TextInputOcclusionScript {
           const isInteractive = (element) => {
             if (!(element instanceof Element) || element.matches(":disabled") ||
                 element.getAttribute("aria-disabled") === "true" || element.readOnly) return false;
-            if (isTextInput(element)) return true;
+            if (candyIsTextInput(element)) return true;
             if (element.tagName === "INPUT") return element.type !== "hidden" && !element.readOnly;
             if (element.hasAttribute("contenteditable")) return false;
             return element.matches(interactiveSelector) &&
@@ -146,7 +151,7 @@ internal object TextInputOcclusionScript {
             ) return false;
             if (element.tagName === "IFRAME") {
               if (!hasBottomAnchor(element)) return false;
-            } else if (!isTextInput(element) && !atDocumentBottom && !hasBottomAnchor(element)) return false;
+            } else if (!candyIsTextInput(element) && !atDocumentBottom && !hasBottomAnchor(element)) return false;
             const points = [
               [0.5, 0.5], [0.15, 0.5], [0.85, 0.5], [0.5, 0.2], [0.5, 0.8],
             ];

@@ -337,11 +337,14 @@ test("System WebView and Gecko execute identical predicates", () => {
     "../app/src/main/java/dev/sk2andy/materialbrowser/browser/TextInputOcclusionScript.kt",
     import.meta.url,
   ), "utf8");
+  const gecko = asset("text_input_occlusion.js");
+  const editor = kotlin.indexOf("          const candyTextInputTypes");
   const start = kotlin.indexOf("          const root = document.scrollingElement");
+  const helpers = kotlin.slice(editor, start).split("\n").map((line) => line.slice(10)).join("\n");
+  assert.ok(gecko.includes(helpers.trim()));
   const end = kotlin.indexOf("\n        })()", start);
   const body = kotlin.slice(start, end).split("\n").map((line) => line.slice(8)).join("\n")
     .replaceAll("obstruction.", "viewportRect.");
-  const gecko = asset("text_input_occlusion.js");
   const geckoStart = gecko.indexOf("  const root = document.scrollingElement");
   const geckoEnd = gecko.indexOf("\n}\n\nglobalThis.CandyTextInputOcclusion");
   assert.equal(body, gecko.slice(geckoStart, geckoEnd));
@@ -370,4 +373,51 @@ test("negative tabindex on noninteractive role does not become control", () => {
   assert.equal(probeHarness({ element: heading })(), 0);
   heading.attributes.role = "button";
   assert.equal(probeHarness({ element: heading })(), 2);
+});
+
+test("Gecko recenters an obscured field after rotation and repaints a short page on dismissal", () => {
+  const field = new FakeElement({
+    tagName: "INPUT",
+    type: "text",
+    rect: { top: 238, bottom: 275, height: 37, width: 210 },
+  });
+  const calls = [];
+  field.scrollIntoView = ({ block }) => calls.push(block);
+  const body = {
+    scrollHeight: 288,
+    animate: () => {
+      calls.push("repaint");
+      return { cancel: () => calls.push("release") };
+    },
+  };
+  let resize;
+  const viewport = {
+    height: 121, offsetTop: 0, scale: 1,
+    addEventListener: (type, listener) => { if (type === "resize") resize = listener; },
+  };
+  const context = vm.createContext({
+    document: { activeElement: field, body },
+    Element: FakeElement,
+    innerHeight: 336,
+    innerWidth: 720,
+    visualViewport: viewport,
+    requestAnimationFrame: (action) => action(),
+  });
+  vm.runInContext(asset("text_input_occlusion.js"), context);
+
+  viewport.scale = 2;
+  resize();
+  viewport.scale = 1;
+  viewport.offsetTop = 196;
+  resize();
+  assert.deepEqual(calls, []);
+
+  viewport.offsetTop = 0;
+  resize();
+  assert.deepEqual(calls, ["center"]);
+
+  viewport.height = context.innerHeight = 360;
+  resize();
+  resize();
+  assert.deepEqual(calls, ["center", "repaint", "release"]);
 });

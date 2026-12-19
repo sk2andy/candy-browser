@@ -4,14 +4,17 @@ import dev.sk2andy.materialbrowser.browser.gecko.GeckoViewInsetLayout
 import dev.sk2andy.materialbrowser.browser.gecko.GeckoViewInsets
 
 internal object SystemWebViewSafeAreaRules {
+    private const val KEYBOARD_RESIZE_MILESTONE = 139
     private const val FULL_WEBVIEW_SAFE_AREA_MILESTONE = 144
 
     fun supportsCssSafeAreaInsets(versionName: String?): Boolean =
-        versionName
-            ?.substringBefore('.')
-            ?.toIntOrNull()
-            ?.let { milestone -> milestone >= FULL_WEBVIEW_SAFE_AREA_MILESTONE }
-            ?: false
+        milestone(versionName) >= FULL_WEBVIEW_SAFE_AREA_MILESTONE
+
+    fun resizesViewportForKeyboard(versionName: String?): Boolean =
+        milestone(versionName) >= KEYBOARD_RESIZE_MILESTONE
+
+    private fun milestone(versionName: String?): Int =
+        versionName?.substringBefore('.')?.toIntOrNull() ?: 0
 
     fun withNativeCutoutMargins(
         layout: GeckoViewInsetLayout,
