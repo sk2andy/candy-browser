@@ -82,7 +82,7 @@ internal interface AndroidBrowserEngineFactory {
 
     fun setForceDarkWebsites(enabled: Boolean) = Unit
 
-    fun clearPrivateData() = Unit
+    fun clearPrivateData(remainingProfileIds: Set<String> = emptySet()) = Unit
 
     fun shutdown() = Unit
 

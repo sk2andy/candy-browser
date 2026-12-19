@@ -41,6 +41,7 @@ import androidx.webkit.JavaScriptExecutionWorld
 import androidx.webkit.ProfileStore
 import androidx.webkit.ScriptHandler
 import androidx.webkit.WebSettingsCompat
+import androidx.webkit.WebStorageCompat
 import androidx.webkit.WebViewCompat
 import androidx.webkit.WebViewFeature
 import dev.sk2andy.materialbrowser.blocking.ContentBlocker
@@ -182,8 +183,8 @@ internal class SystemWebViewBrowserEngineFactory(
     private var forceDarkWebsites = false
     private val sessions = mutableSetOf<SystemWebViewBrowserEngineSession>()
     private val preparedSessions = mutableMapOf<String, SystemWebViewPreparedSession>()
-    private val knownCookieManagers = mutableListOf<CookieManager>()
-    private val incognitoProfileName = INCOGNITO_PROFILE_NAME
+    private val knownCookieManagers = mutableMapOf<String, CookieManager>()
+    private val privateProfiles = WebViewPrivateProfiles()
     private val toppingRuntime = UserScriptRuntime(
         valueStore = UserScriptValueStore(context.applicationContext),
         onMenuCommandsChanged = { tabId, commands ->
@@ -269,14 +270,27 @@ internal class SystemWebViewBrowserEngineFactory(
         sessions.forEach { it.setForceDarkWebsites(enabled) }
     }
 
-    override fun clearPrivateData() {
+    override fun clearPrivateData(remainingProfileIds: Set<String>) {
         if (!supportsMultiProfile()) return
-        deleteProfileIfPresent(incognitoProfileName)
+        // WebKit can reject deletion of a loaded profile until process exit. Retire its
+        // name before starting asynchronous cleanup so a new tab cannot reuse its data.
+        privateProfiles.releaseExcept(remainingProfileIds).forEach { name ->
+            knownCookieManagers.remove(name)
+            if (deleteProfileIfPresent(name)) return@forEach
+            val profile = ProfileStore.getInstance().getProfile(name) ?: return@forEach
+            if (WebViewFeature.isFeatureSupported(WebViewFeature.DELETE_BROWSING_DATA)) {
+                WebStorageCompat.deleteBrowsingData(profile.webStorage) {}
+            } else {
+                val cookies = profile.cookieManager
+                cookies.removeAllCookies { cookies.flush() }
+                profile.webStorage.deleteAllData()
+            }
+        }
     }
 
     override fun shutdown() {
         preparedSessions.clear()
-        if (supportsMultiProfile()) deleteProfileIfPresent(incognitoProfileName)
+        clearPrivateData()
         knownCookieManagers.clear()
     }
 
@@ -307,6 +321,13 @@ internal class SystemWebViewBrowserEngineFactory(
             isolationEnabled = isolationEnabled,
             isPrivate = isPrivate,
         )) { "Prepared System WebView popup does not match Candy tab context" }
+        val assignment = WebViewProfileRules.assignment(
+            profileId = profileId,
+            isolationEnabled = isolationEnabled,
+            isPrivate = isPrivate,
+            multiProfileSupported = supportsMultiProfile(),
+            privateProfiles = privateProfiles,
+        )
         return SystemWebViewBrowserEngineSession(
             context = context,
             tabId = tabId,
@@ -315,8 +336,7 @@ internal class SystemWebViewBrowserEngineFactory(
             isPrivate = isPrivate,
             contentKind = contentKind,
             allowsToppings = contentKind != BrowserEngineContentKind.LinkPeek,
-            incognitoProfileName = incognitoProfileName,
-            multiProfileSupported = supportsMultiProfile(),
+            profileAssignment = assignment,
             contentBlocker = contentBlocker,
             toppingRuntime = toppingRuntime,
             initialScripts = scripts,
@@ -333,12 +353,12 @@ internal class SystemWebViewBrowserEngineFactory(
         ).also { session ->
             prepared?.adoptedSession = session
             sessions += session
-            session.cookieManager()?.let(::rememberCookieManager)
+            session.cookieManager()?.let { knownCookieManagers[assignment.storageKey] = it }
         }
     }
 
     private fun clearCookies(onComplete: (Boolean) -> Unit) {
-        val managers = (knownCookieManagers +
+        val managers = (knownCookieManagers.values +
             sessions.mapNotNull(SystemWebViewBrowserEngineSession::cookieManager))
             .distinctBy { manager -> System.identityHashCode(manager) }
             .ifEmpty { listOf(CookieManager.getInstance()) }
@@ -353,8 +373,6 @@ internal class SystemWebViewBrowserEngineFactory(
 
     companion object {
         private const val LEGACY_INCOGNITO_PROFILE_PREFIX = "candy_incognito_v1_"
-        private const val INCOGNITO_PROFILE_PREFIX = "candy_incognito_v2_"
-        private const val INCOGNITO_PROFILE_NAME = "${INCOGNITO_PROFILE_PREFIX}runtime"
 
         fun supportsMultiProfile(): Boolean =
             WebViewFeature.isFeatureSupported(WebViewFeature.MULTI_PROFILE)
@@ -364,25 +382,15 @@ internal class SystemWebViewBrowserEngineFactory(
             runCatching {
                 ProfileStore.getInstance().allProfileNames
                     .filter { profileName ->
-                        profileName.startsWith(INCOGNITO_PROFILE_PREFIX) ||
+                        profileName.startsWith(INCOGNITO_WEBVIEW_PROFILE_PREFIX) ||
                             profileName.startsWith(LEGACY_INCOGNITO_PROFILE_PREFIX)
                     }
                     .forEach(::deleteProfileIfPresent)
             }
         }
 
-        private fun deleteProfileIfPresent(profileName: String) {
-            runCatching {
-                val profileStore = ProfileStore.getInstance()
-                if (profileName in profileStore.allProfileNames) {
-                    profileStore.deleteProfile(profileName)
-                }
-            }
-        }
-    }
-
-    private fun rememberCookieManager(manager: CookieManager) {
-        if (knownCookieManagers.none { it === manager }) knownCookieManagers += manager
+        private fun deleteProfileIfPresent(profileName: String): Boolean =
+            runCatching { ProfileStore.getInstance().deleteProfile(profileName) }.getOrDefault(false)
     }
 }
 
@@ -395,8 +403,7 @@ private class SystemWebViewBrowserEngineSession(
     private val isPrivate: Boolean,
     private var contentKind: BrowserEngineContentKind,
     private val allowsToppings: Boolean,
-    incognitoProfileName: String,
-    multiProfileSupported: Boolean,
+    profileAssignment: WebViewProfileAssignment,
     private val contentBlocker: ContentBlocker,
     private val toppingRuntime: UserScriptRuntime,
     initialScripts: List<UserScript>,
@@ -491,7 +498,7 @@ private class SystemWebViewBrowserEngineSession(
     private val paymentRequestSupported =
         WebViewFeature.isFeatureSupported(WebViewFeature.PAYMENT_REQUEST)
     private val defaultUserAgent: String
-    private val assignedProfileName: String?
+    private val assignedProfileName = profileAssignment.storageKey.takeUnless { it == DEFAULT_STORAGE_KEY }
     private val trailHistoryTracker = GeckoCandyTrailHistoryTracker(tabId) { event ->
         trailHistoryEventSink.onHistoryEvent(this, event)
     }
@@ -503,16 +510,7 @@ private class SystemWebViewBrowserEngineSession(
 
     init {
         require(tabId.isNotBlank()) { "A System WebView engine session needs a tab ID" }
-        if (multiProfileSupported) {
-            assignedProfileName = when {
-                isPrivate -> incognitoProfileName
-                isolationEnabled -> WebViewProfileRules.isolatedProfileName(profileId)
-                else -> null
-            }
-            if (assignedProfileName != null) WebViewCompat.setProfile(webView, assignedProfileName)
-        } else {
-            assignedProfileName = null
-        }
+        if (assignedProfileName != null) WebViewCompat.setProfile(webView, assignedProfileName)
         defaultUserAgent = AntiFingerprintingRules.reduceUserAgent(webView.settings.userAgentString)
             .let { userAgent ->
                 if (paymentRequestSupported) "$userAgent GOOGLE_PAY_SUPPORTED" else userAgent

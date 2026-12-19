@@ -2,6 +2,7 @@ package dev.sk2andy.materialbrowser.browser.systemwebview
 
 import dev.sk2andy.materialbrowser.browser.BrowserProfile
 import dev.sk2andy.materialbrowser.browser.BrowserTab
+import java.util.UUID
 
 sealed interface WebViewProfileAssignment {
     val storageKey: String
@@ -19,24 +20,46 @@ sealed interface WebViewProfileAssignment {
     }
 }
 
+/** Keep the same native profile across renderer recreation, never across private sessions. */
+internal class WebViewPrivateProfiles {
+    private val names = mutableMapOf<String, String>()
+
+    fun nameFor(profileId: String): String = names.getOrPut(profileId) {
+        INCOGNITO_WEBVIEW_PROFILE_PREFIX + UUID.randomUUID()
+    }
+
+    fun releaseExcept(activeProfileIds: Set<String>): List<String> =
+        (names.keys - activeProfileIds).mapNotNull(names::remove)
+}
+
 object WebViewProfileRules {
     fun effectiveIsolationEnabled(requested: Boolean, multiProfileSupported: Boolean): Boolean =
         requested && multiProfileSupported
 
-    fun assignment(
+    internal fun assignment(
         tab: BrowserTab,
         profiles: List<BrowserProfile>,
         multiProfileSupported: Boolean,
-        incognitoProfileName: String = "${INCOGNITO_WEBVIEW_PROFILE_PREFIX}test",
-    ): WebViewProfileAssignment {
-        if (!multiProfileSupported) return WebViewProfileAssignment.Default
-        if (tab.isIncognito) return WebViewProfileAssignment.Incognito(incognitoProfileName)
-        val profile = profiles.firstOrNull { it.id == tab.profileId }
-        return if (profile?.isolationEnabled == true) {
-            WebViewProfileAssignment.Isolated(isolatedProfileName(profile.id))
-        } else {
-            WebViewProfileAssignment.Default
-        }
+        privateProfiles: WebViewPrivateProfiles,
+    ): WebViewProfileAssignment = assignment(
+        profileId = tab.profileId,
+        isolationEnabled = profiles.firstOrNull { it.id == tab.profileId }?.isolationEnabled == true,
+        isPrivate = tab.isIncognito,
+        multiProfileSupported = multiProfileSupported,
+        privateProfiles = privateProfiles,
+    )
+
+    internal fun assignment(
+        profileId: String,
+        isolationEnabled: Boolean,
+        isPrivate: Boolean,
+        multiProfileSupported: Boolean,
+        privateProfiles: WebViewPrivateProfiles,
+    ): WebViewProfileAssignment = when {
+        !multiProfileSupported -> WebViewProfileAssignment.Default
+        isPrivate -> WebViewProfileAssignment.Incognito(privateProfiles.nameFor(profileId))
+        isolationEnabled -> WebViewProfileAssignment.Isolated(isolatedProfileName(profileId))
+        else -> WebViewProfileAssignment.Default
     }
 
     fun isolatedProfileName(profileId: String): String {
@@ -72,12 +95,12 @@ object WebViewProfileRules {
         if (tab.profileId == sourceProfileId) tab.copy(profileId = targetProfileId) else tab
     }
 
-    fun tabIdsRequiringWebViewRecreation(
+    internal fun tabIdsRequiringWebViewRecreation(
         before: List<BrowserTab>,
         after: List<BrowserTab>,
         profiles: List<BrowserProfile>,
         multiProfileSupported: Boolean,
-        incognitoProfileName: String,
+        privateProfiles: WebViewPrivateProfiles,
     ): Set<String> {
         val afterById = after.associateBy(BrowserTab::id)
         return before.asSequence()
@@ -87,12 +110,12 @@ object WebViewProfileRules {
                     beforeTab,
                     profiles,
                     multiProfileSupported,
-                    incognitoProfileName,
+                    privateProfiles,
                 ) != assignment(
                     afterTab,
                     profiles,
                     multiProfileSupported,
-                    incognitoProfileName,
+                    privateProfiles,
                 )
             }
             .mapTo(linkedSetOf(), BrowserTab::id)
@@ -121,5 +144,5 @@ object WebViewProfileRules {
 }
 
 internal const val DEFAULT_STORAGE_KEY = "Default"
-internal const val INCOGNITO_WEBVIEW_PROFILE_PREFIX = "candy_incognito_v1_"
+internal const val INCOGNITO_WEBVIEW_PROFILE_PREFIX = "candy_incognito_v2_"
 internal const val ISOLATED_PROFILE_PREFIX = "candy_profile_v1_"

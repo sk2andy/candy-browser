@@ -96,8 +96,11 @@ and engine actions. The exact acceptance surface and evidence are defined in
   removes only the currently adopted native session. Google SDK detection offers the existing
   site-scoped login compatibility consent for cookies and the embedded-browser user-agent markers.
 - System WebView uses profile-scoped cookie managers for page loads, downloads and data deletion.
-  Private profiles disable credential/autofill integration, use one process-local AndroidX WebKit
-  profile and are removed on clean shutdown or before the next System-WebView process starts.
+  Private tabs disable credential/autofill integration. Each Candy profile receives a fresh
+  AndroidX WebKit profile for each private session. Closing the last private tab of that Candy
+  profile retires the native profile immediately, even when another profile remains private.
+  If WebKit retains a loaded profile, Candy requests scoped browsing-data deletion (or cookie
+  and WebStorage removal on older providers) and retries profile deletion at startup.
 - Both Android engines prevent video autoplay by default. Turning that policy off is an explicit
   user choice because autoplay can increase page CPU/GPU work and battery use.
 - System WebView's autoplay observer acts only while a video actually has `autoplay` enabled.

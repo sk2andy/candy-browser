@@ -7703,6 +7703,7 @@ class BrowserController(
         if (previewToRecreate != null) {
             releaseExternalLinkPreviewRuntime(resumeSelectedTab = false)
         }
+        val movedPrivateTabs = tabs.any { it.profileId == profileId && it.isIncognito }
         val movedTabIds = GeckoProfileStorageRules.affectedTabIds(tabs, profileId)
         // Native context deletion requires every session in that context to be closed first.
         dismissFirefoxExtensionPopup()
@@ -7773,6 +7774,7 @@ class BrowserController(
         )
         tabs.clear()
         tabs += movedTabs
+        if (movedPrivateTabs) clearUnusedIncognitoProfiles()
         val reassignedSnoozed = snoozedTabs.map { snoozed ->
             if (snoozed.tab.profileId == profileId) {
                 snoozed.copy(tab = snoozed.tab.copy(profileId = fallbackProfile.id))
@@ -7866,6 +7868,7 @@ class BrowserController(
             webViewStateRepository.delete(tabId)
         }
         updateTab(tabId) { movedTab }
+        if (sourceTab.isIncognito) clearUnusedIncognitoProfiles()
         updateProtectionRequestContext(tabId, pageUrls[tabId])
 
         replaceProfileTabs(
@@ -9764,7 +9767,7 @@ class BrowserController(
                 },
             )
         }
-        if (wasLastIncognitoTab) clearIncognitoProfile()
+        if (tab.isIncognito) clearUnusedIncognitoProfiles()
         reconcileCandyTrailForks(System.currentTimeMillis())
         engineViewRevision++
         persist()
@@ -9800,6 +9803,7 @@ class BrowserController(
         val openerTabId = closingTab.openerTabId
         removeTabResources(tabId, preserveRestorableState = canUndo)
         tabs.removeAt(index)
+        if (closingTab.isIncognito) clearUnusedIncognitoProfiles()
         if (selectedTabId == tabId) {
             updateSelectedTabId(
                 openerTabId?.takeIf { openerId -> activeTabs.any { it.id == openerId } }
@@ -9812,9 +9816,6 @@ class BrowserController(
             touchTab(selectedTabId, nowMillis)
             rememberSelectedTab(activeProfileId, selectedTabId)
             markSyncedTabPending(selectedTab)
-        }
-        if (closingTab.isIncognito && tabs.none(BrowserTab::isIncognito)) {
-            clearIncognitoProfile()
         }
         reconcileCandyTrailForks(nowMillis)
         persist()
@@ -10849,7 +10850,7 @@ class BrowserController(
         val removedIncognitoTab = tabs.any { it.id in closeIds && it.isIncognito }
         closeIds.forEach(::removeTabResources)
         tabs.removeAll { it.id in closeIds }
-        if (removedIncognitoTab && tabs.none(BrowserTab::isIncognito)) clearIncognitoProfile()
+        if (removedIncognitoTab) clearUnusedIncognitoProfiles()
         reconcileCandyTrailForks(System.currentTimeMillis())
         persist()
         return closeIds.size
@@ -18969,9 +18970,7 @@ class BrowserController(
         tabIds.forEach(::removeTabResources)
         tabs.removeAll { it.id in tabIds }
         reconcileCandyTrailForks(nowMillis)
-        if (removedIncognitoTab && tabs.none(BrowserTab::isIncognito)) {
-            clearIncognitoProfile()
-        }
+        if (removedIncognitoTab) clearUnusedIncognitoProfiles()
         if (activeTabs.isEmpty()) {
             val replacement = newTabState(nowMillis = nowMillis)
             tabs += replacement
@@ -19556,6 +19555,14 @@ class BrowserController(
 
     private fun prepareIncognitoProfileForRemoval() {
         if (geckoLinkPeekBindings.isNotEmpty()) contentActions.dismiss()
+    }
+
+    private fun clearUnusedIncognitoProfiles() {
+        val remaining = tabs.asSequence()
+            .filter(BrowserTab::isIncognito)
+            .mapTo(mutableSetOf(), BrowserTab::profileId)
+        if (remaining.isEmpty()) clearIncognitoProfile()
+        else browserEngineSessionFactory.clearPrivateData(remaining)
     }
 
     private fun clearIncognitoProfile() {

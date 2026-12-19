@@ -2,8 +2,6 @@ package dev.sk2andy.materialbrowser.browser.systemwebview
 
 import dev.sk2andy.materialbrowser.browser.BrowserProfile
 import dev.sk2andy.materialbrowser.browser.BrowserTab
-import dev.sk2andy.materialbrowser.browser.DEFAULT_PROFILE_ID
-
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
@@ -11,6 +9,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class WebViewProfileRulesTest {
+    private val privateProfiles = WebViewPrivateProfiles()
     private val shared = BrowserProfile(id = "shared", emoji = "🍬")
     private val isolated = BrowserProfile(
         id = "arbeit/é",
@@ -48,11 +47,11 @@ class WebViewProfileRulesTest {
             WebViewProfileAssignment.Isolated(
                 WebViewProfileRules.isolatedProfileName(isolated.id),
             ),
-            WebViewProfileRules.assignment(tab, listOf(shared, isolated), true),
+            WebViewProfileRules.assignment(tab, listOf(shared, isolated), true, privateProfiles),
         )
         assertEquals(
             WebViewProfileAssignment.Default,
-            WebViewProfileRules.assignment(tab, listOf(shared, isolated), false),
+            WebViewProfileRules.assignment(tab, listOf(shared, isolated), false, privateProfiles),
         )
         assertEquals(
             WebViewProfileAssignment.Default,
@@ -60,6 +59,7 @@ class WebViewProfileRulesTest {
                 tab.copy(profileId = shared.id),
                 listOf(shared, isolated),
                 true,
+                privateProfiles,
             ),
         )
     }
@@ -74,14 +74,38 @@ class WebViewProfileRulesTest {
         )
 
         assertEquals(
-            WebViewProfileAssignment.Incognito("private-session"),
+            WebViewProfileAssignment.Incognito(privateProfiles.nameFor(isolated.id)),
             WebViewProfileRules.assignment(
                 tab = incognito,
                 profiles = listOf(isolated),
                 multiProfileSupported = true,
-                incognitoProfileName = "private-session",
+                privateProfiles = privateProfiles,
             ),
         )
+    }
+
+    @Test
+    fun `closing the final private tab only retires the matching profile`() {
+        val first = privateProfiles.nameFor(shared.id)
+        val second = privateProfiles.nameFor(isolated.id)
+        assertNotEquals(first, second)
+        assertEquals(first, privateProfiles.nameFor(shared.id))
+        assertEquals(listOf(first), privateProfiles.releaseExcept(setOf(isolated.id)))
+        assertEquals(second, privateProfiles.nameFor(isolated.id))
+        val next = privateProfiles.nameFor(shared.id)
+        assertNotEquals(first, next)
+        assertEquals(setOf(second, next), privateProfiles.releaseExcept(emptySet()).toSet())
+        assertTrue(privateProfiles.releaseExcept(emptySet()).isEmpty())
+    }
+
+    @Test
+    fun `unsupported providers never register the default profile for private cleanup`() {
+        val tab = BrowserTab(id = "private", lastAccessedAt = 1L, profileId = shared.id, isIncognito = true)
+        assertEquals(
+            WebViewProfileAssignment.Default,
+            WebViewProfileRules.assignment(tab, listOf(shared), false, privateProfiles),
+        )
+        assertTrue(privateProfiles.releaseExcept(emptySet()).isEmpty())
     }
 
     @Test
@@ -156,13 +180,13 @@ class WebViewProfileRulesTest {
         )
 
         assertEquals(
-            setOf("regular"),
+            setOf("regular", "private"),
             WebViewProfileRules.tabIdsRequiringWebViewRecreation(
                 before = isolatedTabs,
                 after = movedFromIsolation,
                 profiles = listOf(shared, sharedTarget, isolated),
                 multiProfileSupported = true,
-                incognitoProfileName = "private-session",
+                privateProfiles = privateProfiles,
             ),
         )
         assertEquals(
@@ -172,7 +196,7 @@ class WebViewProfileRulesTest {
                 after = movedBetweenSharedProfiles,
                 profiles = listOf(shared, sharedTarget),
                 multiProfileSupported = true,
-                incognitoProfileName = "private-session",
+                privateProfiles = privateProfiles,
             ),
         )
     }

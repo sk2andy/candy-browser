@@ -71,6 +71,18 @@ notification closes every private tab across profiles without opening the activi
 title or URL enters notification state. `PrivateTabsNotifier` owns the Android notification edge,
 while `BrowserController.closeAllPrivateTabs` owns tab cleanup and regular-tab replacement.
 
+## System WebView private sessions
+
+| Event | Native profile |
+| --- | --- |
+| First private tab in a Candy profile | Allocate a fresh random profile name independently of regular isolation settings. |
+| Another private tab or renderer recreation | Reuse that Candy profile’s active private session. |
+| Last private tab closed or moved out | Retire the name before asynchronous storage cleanup. Keep regular data and other active private sessions intact. |
+| Shutdown and next startup | Retire remaining private sessions and remove stale native profiles that WebKit kept loaded. |
+
+`SystemWebViewPrivateSessionInstrumentedTest` verifies these boundaries with real cookies and
+localStorage through the controller’s tab actions.
+
 ## Profiles and Gecko storage
 
 | Case | Gecko context |
