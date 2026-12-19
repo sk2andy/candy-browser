@@ -38,6 +38,7 @@ import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationRail
 import androidx.compose.material3.NavigationRailItem
 import androidx.compose.material3.PrimaryTabRow
+import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
@@ -49,6 +50,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -56,6 +58,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -87,6 +90,18 @@ internal enum class FeedDestination(val label: Int) {
     Tools(R.string.feeds_tools),
 }
 
+private data class MarkedReadBatch(val ids: Set<String>, val filter: String)
+
+private val FeedInboxFilter.label: Int
+    get() =
+        when (this) {
+            FeedInboxFilter.Unread -> R.string.feeds_unread
+            FeedInboxFilter.Today -> R.string.feeds_today
+            FeedInboxFilter.Starred -> R.string.feeds_starred
+            FeedInboxFilter.All -> R.string.feeds_all
+            FeedInboxFilter.Hidden -> R.string.feeds_hidden
+        }
+
 internal typealias FeedMutation = (suspend () -> Result<Unit>) -> Unit
 
 @Composable
@@ -113,6 +128,15 @@ internal fun FeedsScreen(
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val focusManager = LocalFocusManager.current
+    fun openArticle(article: FeedArticle) {
+        focusManager.clearFocus()
+        onOpenArticle(article)
+    }
+    fun openSnapshot(snapshot: ReaderSnapshot) {
+        focusManager.clearFocus()
+        onOpenSnapshot(snapshot)
+    }
     val state by repository.state.collectAsState()
     var destination by
         rememberSaveable(repository, libraryOnly) {
@@ -157,11 +181,19 @@ internal fun FeedsScreen(
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     val failure = stringResource(R.string.feeds_error)
-    val markedRead = stringResource(R.string.feeds_marked_read)
-    val undo = stringResource(R.string.feeds_undo)
     val mutate: FeedMutation = { operation ->
         scope.launch { if (operation().isFailure) snackbar.showSnackbar(failure) }
     }
+    val filterLabel =
+        listOfNotNull(
+                stringResource(filter.label),
+                state.sources.firstOrNull { it.id == sourceId }?.title,
+                state.folders.firstOrNull { it.id == folderId }?.name,
+                tag,
+                query.takeIf { it.isNotBlank() },
+            )
+            .joinToString(" · ")
+    val markRead = rememberMarkRead(repository, snackbar, mutate)
     val back = rememberNativeScreenBackState()
     NativeScreenBackHandler(back, enabled = !catalogVisible, onBack = onDismiss)
     val articles =
@@ -305,32 +337,7 @@ internal fun FeedsScreen(
                                             ) {
                                                 TextButton(
                                                     onClick = {
-                                                        val ids =
-                                                            articles
-                                                                .filterNot(FeedArticle::isRead)
-                                                                .map(FeedArticle::id)
-                                                                .toSet()
-                                                        scope.launch {
-                                                            if (
-                                                                repository
-                                                                    .setRead(ids, true)
-                                                                    .isFailure
-                                                            )
-                                                                snackbar.showSnackbar(failure)
-                                                            else if (
-                                                                snackbar.showSnackbar(
-                                                                    markedRead,
-                                                                    undo,
-                                                                ) == SnackbarResult.ActionPerformed
-                                                            ) {
-                                                                if (
-                                                                    repository
-                                                                        .setRead(ids, false)
-                                                                        .isFailure
-                                                                )
-                                                                    snackbar.showSnackbar(failure)
-                                                            }
-                                                        }
+                                                        markRead(articles, filterLabel)
                                                     },
                                                     enabled = articles.any { !it.isRead },
                                                 ) {
@@ -417,7 +424,7 @@ internal fun FeedsScreen(
                                                     FeedArticleRow(
                                                         first,
                                                         state,
-                                                        { onOpenArticle(first) },
+                                                        { openArticle(first) },
                                                         { articleActions = first },
                                                         onToggleSaved = {
                                                             mutate {
@@ -453,7 +460,7 @@ internal fun FeedsScreen(
                                                                 FeedArticleRow(
                                                                     related,
                                                                     state,
-                                                                    { onOpenArticle(related) },
+                                                                    { openArticle(related) },
                                                                     { articleActions = related },
                                                                     onToggleSaved = {
                                                                         mutate {
@@ -563,7 +570,7 @@ internal fun FeedsScreen(
                                                     snapshot ->
                                                     FeedSnapshotRow(
                                                         snapshot,
-                                                        { onOpenSnapshot(snapshot) },
+                                                        { openSnapshot(snapshot) },
                                                         { onRemoveSnapshot(snapshot) },
                                                     )
                                                 }
@@ -571,7 +578,7 @@ internal fun FeedsScreen(
                                                     FeedArticleRow(
                                                         article,
                                                         state,
-                                                        { onOpenArticle(article) },
+                                                        { openArticle(article) },
                                                         { articleActions = article },
                                                         onToggleSaved = {
                                                             mutate {
@@ -650,7 +657,7 @@ internal fun FeedsScreen(
                                                         ) { snapshot ->
                                                             FeedSnapshotRow(
                                                                 snapshot,
-                                                                { onOpenSnapshot(snapshot) },
+                                                                { openSnapshot(snapshot) },
                                                                 { onRemoveSnapshot(snapshot) },
                                                             )
                                                         }
@@ -785,6 +792,39 @@ private fun DestinationIcon(destination: FeedDestination, unread: Int) {
 }
 
 @Composable
+private fun rememberMarkRead(
+    repository: FeedRepository,
+    snackbar: SnackbarHostState,
+    mutate: FeedMutation,
+): (List<FeedArticle>, String) -> Unit {
+    val batches = remember(repository) { mutableStateListOf<MarkedReadBatch>() }
+    val latest = batches.lastOrNull()
+    val markedRead = stringResource(R.string.feeds_marked_read)
+    val undo = stringResource(R.string.feeds_undo)
+    LaunchedEffect(latest) {
+        if (latest == null) return@LaunchedEffect
+        val result =
+            snackbar.showSnackbar(
+                message = "$markedRead (${latest.ids.size}) · ${latest.filter}",
+                actionLabel = undo,
+                duration = SnackbarDuration.Long,
+            )
+        if (result == SnackbarResult.ActionPerformed) {
+            batches.removeAt(batches.lastIndex)
+            mutate { repository.setRead(latest.ids, false) }
+        } else {
+            batches.clear()
+        }
+    }
+    return { articles, filter ->
+        val ids = articles.filterNot(FeedArticle::isRead).map(FeedArticle::id).toSet()
+        mutate {
+            repository.setRead(ids, true).onSuccess { batches.add(MarkedReadBatch(ids, filter)) }
+        }
+    }
+}
+
+@Composable
 internal fun FeedSearchField(query: String, onQuery: (String) -> Unit) {
     LibrarySearchBar(
         query = query,
@@ -817,19 +857,7 @@ internal fun FeedFilterRow(
                     item == filter &&
                         (item != FeedInboxFilter.All || (!hasScopeFilter && selectedTag == null)),
                 onClick = { onFilter(item) },
-                label = {
-                    Text(
-                        stringResource(
-                            when (item) {
-                                FeedInboxFilter.Unread -> R.string.feeds_unread
-                                FeedInboxFilter.Today -> R.string.feeds_today
-                                FeedInboxFilter.Starred -> R.string.feeds_starred
-                                FeedInboxFilter.All -> R.string.feeds_all
-                                FeedInboxFilter.Hidden -> R.string.feeds_hidden
-                            }
-                        )
-                    )
-                },
+                label = { Text(stringResource(item.label)) },
             )
         }
         tags.forEach { value ->

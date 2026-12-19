@@ -2,6 +2,7 @@ package dev.sk2andy.materialbrowser.ui.feeds
 
 import android.content.Context
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertIsNotFocused
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasAnyAncestor
@@ -71,7 +72,10 @@ class FeedsScreenInstrumentedTest {
                 )
             }
         }
+        val search = composeRule.onNodeWithTag("feeds_search")
+        search.performTextInput("saved")
         composeRule.onNodeWithTag("feed_snapshot_website").performClick()
+        search.assertIsNotFocused()
         composeRule.onNodeWithText(context.getString(R.string.feeds_inbox)).assertDoesNotExist()
         composeRule.onNodeWithText(context.getString(R.string.feeds_sources)).assertDoesNotExist()
         assertEquals(snapshot, opened)
@@ -138,7 +142,64 @@ class FeedsScreenInstrumentedTest {
     }
 
     @Test
-    fun inboxTagsShareScrollableRowWithStatusChips() {
+    fun inboxTagsShareScrollableRowWithStatusChips() = withTaggedInbox {
+        val unread = context.getString(R.string.feeds_unread)
+        val rowY = composeRule.onNodeWithText(unread).fetchSemanticsNode().boundsInRoot.center.y
+        composeRule
+            .onNodeWithText("Technology")
+            .performScrollTo()
+            .performClick()
+            .assertIsSelected()
+        assertEquals(
+            rowY,
+            composeRule.onNodeWithText("Technology").fetchSemanticsNode().boundsInRoot.center.y,
+            0.5f,
+        )
+        composeRule.onNodeWithText("Other article").assertDoesNotExist()
+        composeRule.onNodeWithText("Tagged article").assertExists()
+        val all = context.getString(R.string.feeds_all)
+        composeRule.onAllNodesWithText(all).assertCountEquals(1)
+        composeRule.onNodeWithText(all).performScrollTo().performClick().assertIsSelected()
+        composeRule.onNodeWithText("Other article").assertExists()
+    }
+
+    @Test
+    fun undoRestoresLatestBatchBeforeTheEarlierFilteredBatch() = withTaggedInbox(109) { repository ->
+        val mark = composeRule.onNodeWithText(context.getString(R.string.feeds_mark_all))
+        val undo = composeRule.onNodeWithText(context.getString(R.string.feeds_undo))
+        fun awaitUnread(count: Int) {
+            composeRule.waitUntil(timeoutMillis = 5_000) {
+                repository.state.value.unreadCount == count
+            }
+        }
+
+        composeRule.onNodeWithText("Technology").performScrollTo().performClick()
+        mark.performClick()
+        awaitUnread(109)
+        composeRule.onNodeWithText(context.getString(R.string.feeds_all))
+            .performScrollTo().performClick()
+        mark.performClick()
+        awaitUnread(0)
+        val all = context.getString(R.string.feeds_all)
+        composeRule.onNodeWithText("(109) · $all", substring = true).assertExists()
+        undo.performClick()
+        awaitUnread(109)
+        assertEquals("Tagged article", repository.state.value.articles.single { it.isRead }.title)
+        composeRule.onNodeWithText("· Technology", substring = true).assertExists()
+        undo.performClick()
+        awaitUnread(110)
+    }
+
+    @Test
+    fun openingArticleClearsSearchFocusAndKeepsTheQuery() = withTaggedInbox {
+        val search = composeRule.onNodeWithTag("feeds_search")
+        search.performClick().performTextInput("Tagged")
+        composeRule.onNodeWithText("Tagged article").performClick()
+        search.assertIsNotFocused()
+        composeRule.onNodeWithText("Other article").assertDoesNotExist()
+    }
+
+    private fun withTaggedInbox(otherCount: Int = 1, check: (FeedRepository) -> Unit) {
         val profileId = "ui-test-${UUID.randomUUID()}"
         val profiles = BrowserSessionStore(context)
         val savedProfiles = profiles.loadProfiles()
@@ -159,13 +220,15 @@ class FeedsScreenInstrumentedTest {
                                     "Tagged article",
                                     tags = setOf("Architecture", "Design", "Technology"),
                                 ),
-                                FeedArticle(
-                                    "other",
-                                    emptySet(),
-                                    "https://example.org/other",
-                                    "Other article",
-                                ),
-                            )
+                            ) +
+                                List(otherCount) { index ->
+                                    FeedArticle(
+                                        "other-$index",
+                                        emptySet(),
+                                        "https://example.org/other/$index",
+                                        if (index == 0) "Other article" else "Story $index",
+                                    )
+                                }
                     )
                 )
             val repository = FeedRepository.get(context, profileId)
@@ -187,24 +250,7 @@ class FeedsScreenInstrumentedTest {
                     )
                 }
             }
-            val unread = context.getString(R.string.feeds_unread)
-            val rowY = composeRule.onNodeWithText(unread).fetchSemanticsNode().boundsInRoot.center.y
-            composeRule
-                .onNodeWithText("Technology")
-                .performScrollTo()
-                .performClick()
-                .assertIsSelected()
-            assertEquals(
-                rowY,
-                composeRule.onNodeWithText("Technology").fetchSemanticsNode().boundsInRoot.center.y,
-                0.5f,
-            )
-            composeRule.onNodeWithText("Other article").assertDoesNotExist()
-            composeRule.onNodeWithText("Tagged article").assertExists()
-            val all = context.getString(R.string.feeds_all)
-            composeRule.onAllNodesWithText(all).assertCountEquals(1)
-            composeRule.onNodeWithText(all).performScrollTo().performClick().assertIsSelected()
-            composeRule.onNodeWithText("Other article").assertExists()
+            check(repository)
         } finally {
             runBlocking { FeedRepository.deleteProfile(context, profileId).getOrThrow() }
             profiles.saveProfiles(savedProfiles.first, savedProfiles.second)
