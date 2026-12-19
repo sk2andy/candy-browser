@@ -26,6 +26,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.testTag
 import androidx.compose.ui.unit.dp
+import dev.sk2andy.materialbrowser.browser.BrowserTab
 import dev.sk2andy.materialbrowser.data.AddressBarDockEdge
 import dev.sk2andy.materialbrowser.browser.AndroidBrowserEngineKind
 import dev.sk2andy.materialbrowser.browser.BrowserBackdropBlurMode
@@ -87,6 +88,7 @@ internal fun AppearanceAddressBarPreview(browserEngineKind: AndroidBrowserEngine
                 .width(176.dp).height(48.dp),
         ) {
             AddressBarCompactContent(
+                tab = BrowserTab(id = "preview", lastAccessedAt = 0L, url = "https://example.com"),
                 domain = "example.com",
                 showCastButton = false,
                 dockingEnabled = false,

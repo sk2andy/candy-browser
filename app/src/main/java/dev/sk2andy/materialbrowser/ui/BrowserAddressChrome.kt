@@ -403,6 +403,7 @@ internal fun BoxScope.BrowserAddressChrome(
         onOpenMenuSettings = onOpenMenuSettings,
         menuDismissRequestId = menuDismissRequestId,
         tab = selectedTab,
+        favicon = controller.favicons[selectedTab.id],
         pageTranslationProvider = controller.pageTranslationProvider,
         compact = controller.isBottomBarCompact &&
             !linkPeekAddressBarExpanded &&

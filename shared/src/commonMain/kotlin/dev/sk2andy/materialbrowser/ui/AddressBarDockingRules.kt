@@ -52,7 +52,7 @@ object AddressBarDockingRules {
     }
 
     fun compactAddressSlackDp(dockingEnabled: Boolean): Float =
-        if (dockingEnabled) 16f else 36f
+        if (dockingEnabled) 12f else 24f
 
     fun offsetForPosition(
         position: Offset,

@@ -1,6 +1,7 @@
 package dev.sk2andy.materialbrowser.ui
 
 import android.content.Context
+import android.graphics.Bitmap
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -9,12 +10,15 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertHeightIsEqualTo
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertWidthIsEqualTo
+import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.longClick
@@ -733,8 +737,9 @@ class AddressBarDockInstrumentedTest {
     fun centeredPillPlacesParkActionOnRememberedLeftSide() {
         composeRule.setContent {
             MaterialBrowserTheme {
-                Box(Modifier.size(width = 128.dp, height = 48.dp)) {
+                Box(Modifier.size(width = 150.dp, height = 48.dp)) {
                     AddressBarCompactContent(
+                        tab = BrowserTab(id = "compact", lastAccessedAt = 0L, url = "https://google.com"),
                         domain = "google.com",
                         showCastButton = false,
                         dockingEnabled = true,
@@ -752,6 +757,8 @@ class AddressBarDockInstrumentedTest {
             useUnmergedTree = true,
         )
             .fetchSemanticsNode().boundsInRoot
+        val faviconBounds = composeRule.onNodeWithTag(AddressBarDockTestTags.CompactFavicon)
+            .fetchSemanticsNode().boundsInRoot
         val addressBounds = composeRule.onNodeWithTag(AddressBarDockTestTags.CompactAddress)
             .fetchSemanticsNode().boundsInRoot
         val contentBounds = composeRule.onNodeWithTag(AddressBarDockTestTags.CompactContent)
@@ -762,11 +769,11 @@ class AddressBarDockInstrumentedTest {
 
         assertTrue(
             "Park action must precede address: $parkActionBounds vs $addressBounds",
-            parkActionBounds.center.x < addressBounds.center.x,
+            parkActionBounds.center.x < faviconBounds.center.x,
         )
         assertTrue(
-            "Park icon too far from address: ${addressBounds.left - parkIconBounds.right}px",
-            addressBounds.left - parkIconBounds.right <= maximumVisualGapPx,
+            "Park icon too far from favicon: ${faviconBounds.left - parkIconBounds.right}px",
+            faviconBounds.left - parkIconBounds.right in 0f..(maximumVisualGapPx + 1f),
         )
         assertTrue(
             "Too much space left of chevron: ${parkIconBounds.left - contentBounds.left}px",
@@ -779,12 +786,17 @@ class AddressBarDockInstrumentedTest {
     }
 
     @Test
-    fun centeredPillWithoutParkActionCentersAddressVertically() {
+    fun centeredPillPlacesCachedFaviconJustBeforeAddress() {
+        val favicon = Bitmap.createBitmap(18, 18, Bitmap.Config.ARGB_8888).apply {
+            eraseColor(android.graphics.Color.MAGENTA)
+        }
         composeRule.setContent {
             MaterialBrowserTheme {
                 Box(Modifier.size(width = 128.dp, height = 48.dp)) {
                     AddressBarCompactContent(
+                        tab = BrowserTab(id = "compact", lastAccessedAt = 0L, url = "https://google.com"),
                         domain = "google.com",
+                        favicon = favicon,
                         showCastButton = false,
                         dockingEnabled = false,
                         dockTargetEdge = AddressBarDockEdge.Left,
@@ -798,9 +810,17 @@ class AddressBarDockInstrumentedTest {
             .assertHeightIsEqualTo(48.dp)
         val contentBounds = composeRule.onNodeWithTag(AddressBarDockTestTags.CompactContent)
             .fetchSemanticsNode().boundsInRoot
+        val faviconNode = composeRule.onNodeWithTag(AddressBarDockTestTags.CompactFavicon)
+        val faviconBounds = faviconNode.fetchSemanticsNode().boundsInRoot
+        val faviconPixels = faviconNode.captureToImage().toPixelMap()
+        assertEquals(Color.Magenta, faviconPixels[faviconPixels.width / 2, faviconPixels.height / 2])
         val addressBounds = composeRule.onNodeWithTag(AddressBarDockTestTags.CompactAddress)
             .fetchSemanticsNode().boundsInRoot
 
+        val faviconGapPx = with(composeRule.density) { 4.dp.roundToPx() }
+        assertEquals(faviconGapPx.toFloat(), addressBounds.left - faviconBounds.right, 1f)
+        assertEquals(contentBounds.center.x, (faviconBounds.left + addressBounds.right) / 2f, 1f)
+        assertEquals(contentBounds.center.y, faviconBounds.center.y, 1f)
         assertEquals(contentBounds.center.y, addressBounds.center.y, 1f)
     }
 

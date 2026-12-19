@@ -52,8 +52,8 @@ class AddressBarDockingRulesTest {
             4f,
             AddressBarDockingRules.compactAddressContentOffsetDp(AddressBarDockEdge.Right),
         )
-        assertEquals(16f, AddressBarDockingRules.compactAddressSlackDp(dockingEnabled = true))
-        assertEquals(36f, AddressBarDockingRules.compactAddressSlackDp(dockingEnabled = false))
+        assertEquals(12f, AddressBarDockingRules.compactAddressSlackDp(dockingEnabled = true))
+        assertEquals(24f, AddressBarDockingRules.compactAddressSlackDp(dockingEnabled = false))
     }
 
     @Test

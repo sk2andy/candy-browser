@@ -6,6 +6,7 @@
 
 package dev.sk2andy.materialbrowser.ui
 
+import android.graphics.Bitmap
 import android.view.HapticFeedbackConstants
 import android.view.WindowManager
 import androidx.compose.animation.animateColorAsState
@@ -92,7 +93,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import dev.sk2andy.materialbrowser.data.BrowserAddressLoadStyle
 import dev.sk2andy.materialbrowser.R
@@ -118,9 +118,13 @@ import dev.sk2andy.materialbrowser.ui.theme.browserChromeSurfaceTokens
 import kotlin.math.absoluteValue
 import kotlin.math.roundToInt
 
+private val compactFaviconSize = 18.dp
+private val compactFaviconGap = 4.dp
+
 @Composable
 internal fun BrowserBottomBar(
     tab: BrowserTab,
+    favicon: Bitmap?,
     pageTranslationProvider: PageTranslationProvider,
     compact: Boolean,
     dockState: AddressBarDockState,
@@ -346,6 +350,7 @@ internal fun BrowserBottomBar(
             style = MaterialTheme.typography.labelMedium,
             maxLines = 1,
         ).size.width.toDp() +
+            compactFaviconSize + compactFaviconGap +
             AddressBarDockingRules.compactAddressSlackDp(dockingEnabled).dp +
             (if (dockingEnabled) 48.dp else 0.dp) +
             (if (showCastButton) 48.dp else 0.dp)
@@ -593,6 +598,8 @@ internal fun BrowserBottomBar(
                                     color = Color.Transparent,
                                 ) {
                                     AddressBarCompactContent(
+                                        tab = tab,
+                                        favicon = favicon,
                                         domain = domain,
                                         showCastButton = showCastButton,
                                         dockingEnabled = dockingEnabled,
@@ -797,18 +804,21 @@ internal object AddressBarDockTestTags {
     const val EdgeTab = "address_bar_edge_tab"
     const val ParkAction = "address_bar_park_action"
     const val ParkIcon = "address_bar_park_icon"
+    const val CompactFavicon = "address_bar_compact_favicon"
     const val CompactAddress = "address_bar_compact_address"
     const val CompactContent = "address_bar_compact_content"
 }
 
 @Composable
 internal fun AddressBarCompactContent(
+    tab: BrowserTab,
     domain: String,
     showCastButton: Boolean,
     dockingEnabled: Boolean,
     dockTargetEdge: AddressBarDockEdge,
     onDock: () -> Unit,
     modifier: Modifier = Modifier,
+    favicon: Bitmap? = null,
 ) {
     Row(
         modifier = modifier
@@ -830,20 +840,30 @@ internal fun AddressBarCompactContent(
                 onDock = onDock,
             )
         }
-        Text(
-            text = domain,
+        Row(
             modifier = Modifier
                 .weight(weight = 1f, fill = false)
                 .offset(
-                    x = AddressBarDockingRules
-                        .compactAddressContentOffsetDp(dockTargetEdge).dp,
-                )
-                .testTag(AddressBarDockTestTags.CompactAddress),
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            textAlign = TextAlign.Center,
-            style = MaterialTheme.typography.labelMedium,
-        )
+                    x = if (dockingEnabled) {
+                        AddressBarDockingRules.compactAddressContentOffsetDp(dockTargetEdge).dp
+                    } else {
+                        0.dp
+                    },
+                ),
+            horizontalArrangement = Arrangement.spacedBy(compactFaviconGap),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Box(Modifier.testTag(AddressBarDockTestTags.CompactFavicon)) {
+                TabFavicon(tab = tab, favicon = favicon, size = compactFaviconSize)
+            }
+            Text(
+                text = domain,
+                modifier = Modifier.testTag(AddressBarDockTestTags.CompactAddress),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                style = MaterialTheme.typography.labelMedium,
+            )
+        }
         if (showCastButton) {
             CastRouteButton()
         }

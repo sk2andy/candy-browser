@@ -1,5 +1,8 @@
 # Runtime and navigation
 
+The compact Android address pill shows the selected tab’s favicon or its usual fallback beside the
+address. It reuses the loaded icon and does not request another one.
+
 ## Ownership
 
 | Layer | Responsibility | Entry points |
