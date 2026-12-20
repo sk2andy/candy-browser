@@ -337,7 +337,9 @@ Omit `--settle` for a five-second smoke check.
   compositor host and are not a document-height API. The same overlay writes absolute offsets through
   the selected engine-session port on Gecko and System WebView. Gecko converts the device-pixel
   target to CSS pixels using the same top-frame document metrics, so higher device density does
-  not multiply the requested scroll. It never replaces Gecko's existing pill-collapse
+  not multiply the requested scroll. A touch on the visible grip keeps it active before drag slop;
+  the fully faded grip does not intercept gestures on the page. Progress remains accessible.
+  The scrollbar never replaces Gecko's existing pill-collapse
   `ScrollDelegate` ownership.
 - The status-bar treatment is a small static native sibling above the Gecko content container. It is
   limited to the status-bar height plus an 8dp fade tail and never uses a live blur. Clear chrome does

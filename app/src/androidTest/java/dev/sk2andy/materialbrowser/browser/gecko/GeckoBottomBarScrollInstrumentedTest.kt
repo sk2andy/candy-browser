@@ -596,6 +596,87 @@ class GeckoBottomBarScrollInstrumentedTest {
         }
     }
 
+    @Test
+    fun physicalScrollbarDragKeepsHeldGripAndDoesNotBlockPageAfterFading() {
+        val page = """
+            <!doctype html>
+            <meta name="viewport" content="width=device-width,initial-scale=1">
+            <title>$READY_TITLE</title>
+            <style>html,body{margin:0;background:#211911;color:white}main{height:9000px}</style>
+            <main>Long scrollbar fixture</main>
+            <script>
+                addEventListener("pointerdown", () => fetch("/pointer-sample"), { passive: true });
+            </script>
+        """.trimIndent()
+        val documentTouches = AtomicInteger()
+        LongPageFixtureServer(page, onFixtureRequest = { request ->
+            if (request.startsWith("GET /pointer-sample ")) documentTouches.incrementAndGet()
+        }).use { server ->
+            prepareVisibleLongPage(server.url)
+            ActivityScenario.launch<MainActivity>(mainActivityIntent()).use { scenario ->
+                awaitController(scenario) {
+                    it.selectedTab.title == READY_TITLE && !it.selectedTab.isLoading &&
+                        (it.selectedBrowserEngineScrollMetrics()?.scrollRangePx ?: 0) > 16000
+                }
+                val scrollBar = composeRule.onNodeWithContentDescription(
+                    context.getString(R.string.scroll_bar_content_description),
+                )
+                val startOffset = 4_300
+                fun revealGrip(): Offset {
+                    scenario.onActivity { activity ->
+                        assertTrue(activity.browserControllerForTesting()
+                            .scrollSelectedBrowserEngineToVerticalOffset(startOffset))
+                    }
+                    awaitController(scenario) {
+                        val offset = it.selectedBrowserEngineScrollMetrics()?.offsetPx
+                        offset != null && kotlin.math.abs(offset - startOffset) <= 8
+                    }
+                    return scrollBar.fetchSemanticsNode().let { node ->
+                        node.positionOnScreen + Offset(node.size.width * 0.5f, node.size.height * 0.5f)
+                    }
+                }
+                fun screenColor(x: Int, y: Int): Int =
+                    requireNotNull(instrumentation.uiAutomation.takeScreenshot()).run {
+                        try { getPixel(x, y) } finally { recycle() }
+                    }
+
+                val grip = revealGrip()
+                val x = grip.x.toInt()
+                val y = grip.y.toInt()
+                val paintedColor = screenColor(x, y)
+                assertTrue("The grip must be painted before touch-down", paintedColor != screenColor(x - 29, y))
+
+                val longerThanFadeMillis = 1_600L
+                var heldColor = 0
+                injectAuditSwipe(x, y, y - 120, settle = true, initialHoldMillis = longerThanFadeMillis) {
+                    heldColor = screenColor(x, y)
+                }
+                assertEquals("The grip faded under a held finger", paintedColor, heldColor)
+                awaitValue("Dragging the held grip did not move the document up") {
+                    scenario.selectedScrollOffsetPx() < startOffset - 450
+                }
+                assertEquals("The held grip dispatched to the website", 0, documentTouches.get())
+
+                val fadedGrip = revealGrip()
+                SystemClock.sleep(longerThanFadeMillis)
+                val fadedX = fadedGrip.x.toInt()
+                val fadedY = fadedGrip.y.toInt()
+                injectAuditSwipe(fadedX, fadedY, fadedY - 120, settle = true)
+                awaitValue("An unpainted grip swallowed the webpage gesture") {
+                    scenario.selectedScrollOffsetPx() > startOffset + 55 && documentTouches.get() == 1
+                }
+
+                SystemClock.sleep(longerThanFadeMillis)
+                scrollBar.performSemanticsAction(SemanticsActions.SetProgress) { setProgress ->
+                    assertTrue(setProgress(0f))
+                }
+                awaitValue("The faded scrollbar lost its accessibility action") {
+                    scenario.selectedScrollOffsetPx() <= TOP_OFFSET_TOLERANCE_PX
+                }
+            }
+        }
+    }
+
     private fun checkThumbAfterPhysicalPageSwipe(
         scenario: ActivityScenario<MainActivity>,
         width: Int,
@@ -624,7 +705,14 @@ class GeckoBottomBarScrollInstrumentedTest {
         }
     }
 
-    private fun injectAuditSwipe(x: Int, y0: Int, y1: Int, settle: Boolean) {
+    private fun injectAuditSwipe(
+        x: Int,
+        y0: Int,
+        y1: Int,
+        settle: Boolean,
+        initialHoldMillis: Long = 0,
+        afterInitialHold: () -> Unit = {},
+    ) {
         val down = SystemClock.uptimeMillis()
         fun inject(action: Int, y: Float) {
             val event = MotionEvent.obtain(
@@ -637,6 +725,8 @@ class GeckoBottomBarScrollInstrumentedTest {
             }
         }
         inject(MotionEvent.ACTION_DOWN, y0.toFloat())
+        if (initialHoldMillis > 0) SystemClock.sleep(initialHoldMillis)
+        afterInitialHold()
         for (frame in 1..16) {
             val p = frame / 16f
             val progress = if (settle) 1f - (1f - p) * (1f - p) else p
@@ -930,7 +1020,10 @@ class GeckoBottomBarScrollInstrumentedTest {
         ) = onReady()
     }
 
-    private class LongPageFixtureServer(private val html: String = HTML) : Closeable {
+    private class LongPageFixtureServer(
+        private val html: String = HTML,
+        private val onFixtureRequest: (String) -> Unit = {},
+    ) : Closeable {
         private val server = ServerSocket(0, 4, InetAddress.getByName("127.0.0.1"))
         private val thread = Thread(::serve, "gecko-bottom-bar-scroll-fixture").apply {
             isDaemon = true
@@ -944,7 +1037,7 @@ class GeckoBottomBarScrollInstrumentedTest {
                 socket.use { connection ->
                     runCatching {
                         connection.getInputStream().bufferedReader().apply {
-                            readLine()
+                            onFixtureRequest(readLine().orEmpty())
                             while (!readLine().isNullOrEmpty()) {
                                 // Drain headers before serving the deterministic local page.
                             }

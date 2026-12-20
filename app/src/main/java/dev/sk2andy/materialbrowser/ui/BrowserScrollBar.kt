@@ -4,6 +4,8 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.draggable
 import androidx.compose.foundation.gestures.rememberDraggableState
 import androidx.compose.foundation.layout.Box
@@ -17,15 +19,19 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.structuralEqualityPolicy
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
@@ -51,7 +57,12 @@ internal fun BrowserScrollBar(
     val density = LocalDensity.current
     var draggedThumbOffsetPx by remember { mutableStateOf<Float?>(null) }
     val isDragging = draggedThumbOffsetPx != null
+    var isThumbPressed by remember { mutableStateOf(false) }
+    val keepVisible = isDragging || isThumbPressed
     val alpha = remember { Animatable(0f) }
+    val thumbVisible by remember {
+        derivedStateOf(structuralEqualityPolicy()) { alpha.value > 0f }
+    }
 
     BoxWithConstraints(
         modifier = modifier
@@ -71,13 +82,13 @@ internal fun BrowserScrollBar(
         val currentGeometry by rememberUpdatedState(geometry)
         val currentOnScrollToVerticalOffset by rememberUpdatedState(onScrollToVerticalOffset)
 
-        LaunchedEffect(revealNonce, isDragging, geometry != null) {
-            if (geometry == null || revealNonce == 0 && !isDragging) {
+        LaunchedEffect(revealNonce, keepVisible, geometry != null) {
+            if (geometry == null || revealNonce == 0 && !keepVisible) {
                 alpha.snapTo(0f)
                 return@LaunchedEffect
             }
             alpha.snapTo(1f)
-            if (!isDragging) {
+            if (!keepVisible) {
                 delay(HIDE_DELAY_MILLIS)
                 alpha.animateTo(0f, tween(FADE_DURATION_MILLIS))
             }
@@ -93,6 +104,44 @@ internal fun BrowserScrollBar(
             }
             val scrollFraction = (scrollOffsetPx.toFloat() / geometry.scrollRangePx).coerceIn(0f, 1f)
             val description = stringResource(R.string.scroll_bar_content_description)
+            val dragState = rememberDraggableState { delta ->
+                val activeGeometry = currentGeometry ?: return@rememberDraggableState
+                val offset = draggedThumbOffsetPx ?: return@rememberDraggableState
+                val next = (offset + delta).coerceIn(0f, activeGeometry.thumbTravelPx)
+                draggedThumbOffsetPx = next
+                currentOnScrollToVerticalOffset(
+                    BrowserScrollBarRules.scrollOffsetForThumb(next, activeGeometry),
+                )
+            }
+            // Even a disabled draggable can claim this slot's hit test. A faded thumb must
+            // not intercept the page underneath, but a visible grip stays alive from down.
+            val touchModifier = if (thumbVisible || keepVisible) {
+                Modifier
+                    .pointerInput(Unit) {
+                        awaitEachGesture {
+                            val down = awaitFirstDown(
+                                requireUnconsumed = false,
+                                pass = PointerEventPass.Initial,
+                            )
+                            isThumbPressed = true
+                            try {
+                                do {
+                                    val next = awaitPointerEvent(pass = PointerEventPass.Final)
+                                } while (next.changes.any { it.id == down.id && it.pressed })
+                            } finally {
+                                isThumbPressed = false
+                            }
+                        }
+                    }
+                    .draggable(
+                        state = dragState,
+                        orientation = Orientation.Vertical,
+                        onDragStarted = { draggedThumbOffsetPx = currentGeometry?.thumbOffsetPx },
+                        onDragStopped = { draggedThumbOffsetPx = null },
+                    )
+            } else {
+                Modifier
+            }
             Box(
                 modifier = Modifier
                     .offset { IntOffset(x = 0, y = thumbOffsetPx.roundToInt()) }
@@ -109,22 +158,7 @@ internal fun BrowserScrollBar(
                             true
                         }
                     }
-                    .draggable(
-                        state = rememberDraggableState { delta ->
-                            val activeGeometry = currentGeometry
-                                ?: return@rememberDraggableState
-                            val offset = draggedThumbOffsetPx ?: return@rememberDraggableState
-                            val next = (offset + delta).coerceIn(0f, activeGeometry.thumbTravelPx)
-                            draggedThumbOffsetPx = next
-                            currentOnScrollToVerticalOffset(
-                                BrowserScrollBarRules.scrollOffsetForThumb(next, activeGeometry),
-                            )
-                        },
-                        orientation = Orientation.Vertical,
-                        enabled = alpha.value > 0f || isDragging,
-                        onDragStarted = { draggedThumbOffsetPx = currentGeometry?.thumbOffsetPx },
-                        onDragStopped = { draggedThumbOffsetPx = null },
-                    )
+                    .then(touchModifier)
                     .graphicsLayer { this.alpha = alpha.value },
                 contentAlignment = Alignment.Center,
             ) {
