@@ -8654,6 +8654,11 @@ class BrowserController(
                     } else if (safeHttpUrl != null) {
                         openExternalAppFallback(source, safeHttpUrl, grant)
                     } else {
+                        if (isRedirect && externalApps.browserOnlyIntentTarget(Uri.parse(requestUrl)) == null) {
+                            closeEmptySystemAppRedirectPopup(
+                                source, isRedirect, expectedMode = ExternalAppLinkHandling.Automatic,
+                            )
+                        }
                         Toast.makeText(
                             activity,
                             activity.getString(R.string.toast_no_matching_app),
@@ -14042,7 +14047,9 @@ class BrowserController(
             }
             if (safeHttpUrl == null) {
                 if (scheme == "intent" || BrowserUriPolicy.canOpenExternally(scheme)) {
-                    closeEmptySystemAppRedirectPopup(source, request.isRedirect)
+                    closeEmptySystemAppRedirectPopup(
+                        source, request.isRedirect, expectedMode = ExternalAppLinkHandling.Never,
+                    )
                 }
                 return GeckoNavigationRequestDecision.Deny
             }
@@ -14074,9 +14081,10 @@ class BrowserController(
     private fun closeEmptySystemAppRedirectPopup(
         source: ExternalAppHandoffSource?,
         isRedirect: Boolean,
+        expectedMode: ExternalAppLinkHandling,
     ) {
         val popup = source as? ExternalAppHandoffSource.Tab ?: return
-        if (usesGeckoEngine || !isRedirect || externalAppLinkHandling != ExternalAppLinkHandling.Never ||
+        if (usesGeckoEngine || !isRedirect || externalAppLinkHandling != expectedMode ||
             nativePopupSessions[popup.tabId] !== popup.session
         ) return
         val openerId = tabs.firstOrNull { it.id == popup.tabId }?.openerTabId ?: return
@@ -14087,7 +14095,7 @@ class BrowserController(
 
         fun stillEmptyAndOwned(): Boolean {
             if (
-                destroyed || externalAppLinkHandling != ExternalAppLinkHandling.Never ||
+                destroyed || externalAppLinkHandling != expectedMode ||
                 activeProfileId != popup.profileId ||
                 (selectedTabId != popup.tabId && selectedTabId != openerId) ||
                 (selectedTabId == popup.tabId && browserChromeOwnsIme) ||

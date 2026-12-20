@@ -151,6 +151,35 @@ class SystemWebViewPopupNavigationInstrumentedTest {
     }
 
     @Test
+    fun automaticUnavailableAppRedirectClosesTheSelectedEmptyPopup() {
+        composeRule.runOnIdle { controller.updateExternalAppLinkHandling(ExternalAppLinkHandling.Automatic) }
+        PopupFixtureServer(holdAppRedirect = true).use { server ->
+            val url = server.url("/app-redirect-opener")
+            openPage(url, "App link opener")
+            val (opener, tabIds) = composeRule.runOnIdle {
+                controller.selectedTabId to controller.tabs.map { it.id }
+            }
+            tapPage()
+            assertTrue("Popup redirect was not requested", server.appRedirectRequested.await(10, TimeUnit.SECONDS))
+            composeRule.waitUntil(10_000) {
+                composeRule.runOnIdle { controller.selectedTab.openerTabId == opener }
+            }
+            server.releaseAppRedirect.countDown()
+            assertTrue(server.appRedirectSent.await(10, TimeUnit.SECONDS))
+            composeRule.waitUntil(5_000) {
+                composeRule.runOnIdle { controller.selectedTabId == opener }
+            }
+            composeRule.runOnIdle {
+                assertEquals(tabIds, controller.tabs.map { it.id })
+                assertEquals(url, controller.selectedTab.url)
+                assertEquals("App link opener", controller.selectedTab.title)
+                assertFalse(controller.selectedTab.isLoading)
+                assertNull(controller.selectedTab.error)
+            }
+        }
+    }
+
+    @Test
     fun appOnlyRedirectDoesNotCloseAPopupWhileItsAddressIsBeingEdited() {
         composeRule.runOnIdle { controller.updateExternalAppLinkHandling(ExternalAppLinkHandling.Never) }
         PopupFixtureServer(holdAppRedirect = true).use { server ->
@@ -196,8 +225,15 @@ class SystemWebViewPopupNavigationInstrumentedTest {
     }
 
     @Test
-    fun browserOnlyIntentWithWebFallbackKeepsThePopup() {
-        composeRule.runOnIdle { controller.updateExternalAppLinkHandling(ExternalAppLinkHandling.Never) }
+    fun browserOnlyIntentWithWebFallbackKeepsThePopup() =
+        verifyIntentWithWebFallback(ExternalAppLinkHandling.Never)
+
+    @Test
+    fun automaticIntentWithWebFallbackKeepsThePopup() =
+        verifyIntentWithWebFallback(ExternalAppLinkHandling.Automatic)
+
+    private fun verifyIntentWithWebFallback(mode: ExternalAppLinkHandling) {
+        composeRule.runOnIdle { controller.updateExternalAppLinkHandling(mode) }
         PopupFixtureServer(holdAppRedirect = true).use { server ->
             openPage(server.url("/browser-fallback-opener"), "App link opener")
             val opener = composeRule.runOnIdle { controller.selectedTabId }
