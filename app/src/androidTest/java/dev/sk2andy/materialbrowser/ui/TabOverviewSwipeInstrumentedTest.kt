@@ -19,8 +19,10 @@ import androidx.test.platform.app.InstrumentationRegistry
 import dev.sk2andy.materialbrowser.BuildConfig
 import dev.sk2andy.materialbrowser.MainActivity
 import dev.sk2andy.materialbrowser.browser.AndroidBrowserEngineKind
+import dev.sk2andy.materialbrowser.browser.BLANK_URL
 import dev.sk2andy.materialbrowser.browser.BrowserTab
 import dev.sk2andy.materialbrowser.browser.EdgeToEdgeSiteFixtureServer
+import dev.sk2andy.materialbrowser.browser.HomePageSettings
 import dev.sk2andy.materialbrowser.data.BrowserSessionStore
 import dev.sk2andy.materialbrowser.data.GestureOnboardingStore
 import dev.sk2andy.materialbrowser.data.ReleaseNotesStore
@@ -90,6 +92,26 @@ class TabOverviewSwipeInstrumentedTest {
                     kotlin.math.abs(heldBounds.top - releasedBounds.top) <= 12,
             )
             scenario.onActivity { assertEquals("00000000-0000-4000-8000-000000000002", it.browserControllerForTesting().selectedTabId) }
+        }
+    }
+
+    @Test
+    fun swipeFromHomeInCurrentTabShowsNeighborsWithoutWaitingForPageCapture() {
+        withThreeTabs { scenario ->
+            scenario.onActivity { activity ->
+                val controller = activity.browserControllerForTesting()
+                controller.updateHomePageSettings(HomePageSettings(openHomeInCurrentTab = true))
+                assertTrue(controller.openHomePage())
+                assertEquals(BLANK_URL, controller.selectedTab.url)
+            }
+            val density = context.resources.displayMetrics.density
+            composeRule.onNodeWithTag(AddressBarTestTags.PrimaryField, useUnmergedTree = true)
+                .performTouchInput {
+                    down(center)
+                    moveBy(Offset(0f, -128f * density))
+                }
+            composeRule.waitUntil(timeoutMillis = 8_000L) { drawerPixels().neighborsVisible }
+            composeRule.onRoot().performTouchInput { up() }
         }
     }
 
@@ -392,6 +414,11 @@ class TabOverviewSwipeInstrumentedTest {
                 val overview = composeRule.onNodeWithTag(TabOverviewChromeTestTags.Root)
                 composeRule.waitUntil(timeoutMillis = 10_000L) { visibleFixtureWidth() > 0 }
                 val initialPixels = visibleFixtureWidth()
+                scenario.onActivity { activity ->
+                    val cached = Bitmap.createBitmap(320, 620, Bitmap.Config.ARGB_8888)
+                    cached.eraseColor(Color.RED)
+                    activity.browserControllerForTesting().previews[tab.id] = cached
+                }
                 val distanceDp = if (parked) 12f else 20f
                 val density = context.resources.displayMetrics.density
                 val delta = Offset(0f, -distanceDp * density)
@@ -401,6 +428,15 @@ class TabOverviewSwipeInstrumentedTest {
                     moveBy(delta)
                 }
                 val shortPixels = awaitFixtureWidth(1 until (initialPixels - 4))
+                composeRule.waitUntil(timeoutMillis = 3_000L) {
+                    var refreshed = false
+                    scenario.onActivity { activity ->
+                        val preview = activity.browserControllerForTesting().previews[tab.id]
+                        refreshed = preview != null &&
+                            isFixtureGreen(preview.getPixel(preview.width / 2, preview.height / 2))
+                    }
+                    refreshed
+                }
                 overview.assertDoesNotExist()
                 root.performTouchInput { up() }
                 awaitFixtureWidth((initialPixels - 3)..(initialPixels + 3))

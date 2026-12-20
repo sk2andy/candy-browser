@@ -69,17 +69,6 @@ internal object TabPreviewCaptureRules {
         return sample
     }
 
-    fun sourceBottomPx(
-        viewTopPx: Int,
-        viewHeightPx: Int,
-        decorHeightPx: Int,
-        contentBottomPx: Int?,
-    ): Int = minOf(
-        viewTopPx + viewHeightPx,
-        decorHeightPx,
-        contentBottomPx?.takeIf { it > 0 } ?: decorHeightPx,
-    )
-
     fun isLikelyFailedCapture(quality: TabPreviewQuality): Boolean =
         quality.visualRange < MINIMUM_VISUAL_RANGE &&
             quality.nearBlackFraction >= FAILED_CAPTURE_BLACK_FRACTION

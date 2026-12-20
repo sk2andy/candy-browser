@@ -853,6 +853,57 @@ class BrowserControllerBackgroundMemoryInstrumentedTest {
     }
 
     @Test
+    fun overviewSwipeRefreshesCachedPreviewWhileRendererMoves() {
+        lateinit var session: MemorySession
+        lateinit var renderer: View
+        composeRule.runOnIdle {
+            session = installSelectedSession()
+            renderer = attachPreviewRenderer()
+        }
+        composeRule.waitUntil(5_000L) { renderer.isAttachedToWindow && renderer.width > 0 }
+
+        val repository = TabPreviewRepository.get(composeRule.activity)
+        try {
+            composeRule.runOnIdle {
+                val browserController = requireNotNull(controller)
+                val cached = colorfulBitmap().apply { eraseColor(Color.RED) }
+                browserController.previews[session.tabId] = cached
+                session.previewBitmap = {
+                    // The drag moves the renderer between request and completion.
+                    renderer.translationY = -100f
+                    renderer.scaleX = 0.8f
+                    renderer.scaleY = 0.8f
+                    colorfulBitmap()
+                }
+
+                browserController.refreshSelectedTabPreview()
+
+                val refreshed = requireNotNull(browserController.previews[session.tabId])
+                assertEquals(Color.BLUE, refreshed.getPixel(0, 0))
+                assertEquals(Color.YELLOW, refreshed.getPixel(7, 7))
+            }
+        } finally {
+            repository.delete(session.tabId)
+            assertTrue(repository.flush())
+        }
+    }
+
+    private fun attachPreviewRenderer(): View {
+        val browserController = requireNotNull(controller)
+        val host = FrameLayout(composeRule.activity)
+        composeRule.activity.addContentView(
+            host,
+            FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT,
+                FrameLayout.LayoutParams.MATCH_PARENT,
+            ),
+        )
+        browserController.onStart()
+        browserController.onResume()
+        return requireNotNull(browserController.attachSelectedBrowserEngineView(host))
+    }
+
+    @Test
     fun openingNewTabPersistsTheRegularPageBeforeRendererDeactivates() {
         verifyDepartingPreview(isIncognito = false)
     }
@@ -874,24 +925,13 @@ class BrowserControllerBackgroundMemoryInstrumentedTest {
         val store = TabPreviewStore(composeRule.activity)
 
         composeRule.runOnIdle {
-            val browserController = requireNotNull(controller)
             departure = if (isIncognito) {
                 createSelectedSession(isIncognito = true)
             } else {
                 installSelectedSession()
             }
             departure.previewBitmap = ::colorfulBitmap
-            val host = FrameLayout(composeRule.activity)
-            composeRule.activity.addContentView(
-                host,
-                FrameLayout.LayoutParams(
-                    FrameLayout.LayoutParams.MATCH_PARENT,
-                    FrameLayout.LayoutParams.MATCH_PARENT,
-                ),
-            )
-            browserController.onStart()
-            browserController.onResume()
-            renderedView = requireNotNull(browserController.attachSelectedBrowserEngineView(host))
+            renderedView = attachPreviewRenderer()
         }
         composeRule.waitUntil(5_000L) { renderedView.isAttachedToWindow && renderedView.width > 0 }
 

@@ -25,9 +25,13 @@ During vertical tab gestures, Android uses each display corner's radius as the m
 radius for the live page, the animated preview and the Coverflow card. The clip compensates
 for scaling in both directions. Corners without a reported radius keep the usual animation.
 
-Android captures the selected tab again before opening the overview, so existing lower-resolution
-stored previews are replaced when that tab becomes active. An unloaded tab initially falls back to
-its compact cached image while its larger stored snapshot loads. The larger capture keeps the existing
+Android requests a fresh preview when an upward address-bar swipe starts. During the drag,
+the live page stays visible until the new capture replaces the cached preview. Both engines
+capture the renderer at its layout size. Moving or scaling the page within the window preserves
+the capture. Resizing the renderer invalidates a pending overview capture.
+
+An unloaded tab initially falls back to its compact cached image while its larger stored snapshot
+loads. The larger capture keeps the existing
 selected-renderer and navigation-generation checks and still skips private and ephemeral tabs;
 regular-tab previews alone enter the bounded repository. After a foreground local regular tab's
 first presented document, Android requests a preview only if the tab has none. A tab switch also

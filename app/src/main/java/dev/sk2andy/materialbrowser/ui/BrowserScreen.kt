@@ -8,6 +8,7 @@ package dev.sk2andy.materialbrowser.ui
 
 import dev.sk2andy.materialbrowser.shared.ui.TabOverviewHeroRules
 
+import android.graphics.Bitmap
 import android.view.HapticFeedbackConstants
 import android.view.accessibility.AccessibilityManager
 import android.widget.Toast
@@ -166,6 +167,11 @@ private enum class BrowserBackTarget {
     RootTab,
     System,
 }
+
+private data class OverviewGesture(
+    val tabId: String,
+    val previewAtStart: Bitmap?,
+)
 
 private data class PendingLinkSnooze(
     val url: String,
@@ -358,7 +364,7 @@ internal fun BrowserScreen(
     val overviewGestureProgress = remember { mutableFloatStateOf(0f) }
     val overviewPageLift = remember { mutableFloatStateOf(0f) }
     val overviewSwipeDismiss = remember { TabOverviewSwipeDismissState() }
-    var overviewGestureTabId by remember { mutableStateOf<String?>(null) }
+    var overviewGesture by remember { mutableStateOf<OverviewGesture?>(null) }
     var overviewSwipeDismissTabId by remember { mutableStateOf<String?>(null) }
     var overviewEntryHeroStarted by remember { mutableStateOf(false) }
     val overviewMorphProgress = remember { mutableFloatStateOf(0f) }
@@ -754,14 +760,14 @@ internal fun BrowserScreen(
                 overviewGestureProgress.floatValue = initialChrome * value
                 overviewPageLift.floatValue = initialPage * value
             }
-            overviewGestureTabId = null
+            overviewGesture = null
         }
     }
     val openTabOverview = {
         if (!tabOverviewVisible && !tabOverviewOpening) {
             overviewGestureSettleJob?.cancel()
             overviewSwipeDismiss.stop(rootView)
-            overviewSwipeDismissTabId = overviewGestureTabId?.takeIf {
+            overviewSwipeDismissTabId = overviewGesture?.tabId?.takeIf {
                 it == controller.selectedTabId &&
                     overviewSwipeDismiss.shouldDismiss(controller.dismissResistancePercent)
             }
@@ -782,7 +788,7 @@ internal fun BrowserScreen(
                         overviewGestureProgress.floatValue = 0f
                         overviewPageLift.floatValue = 0f
                         overviewSwipeDismiss.reset(rootView)
-                        overviewGestureTabId = null
+                        overviewGesture = null
                         overviewSwipeDismissTabId = null
                         controller.releaseActiveProfileTabSwitcherWallpaper()
                     }
@@ -792,7 +798,7 @@ internal fun BrowserScreen(
     }
     val closeTabOverview = {
         overviewSwipeDismiss.reset(rootView)
-        overviewGestureTabId = null
+        overviewGesture = null
         overviewSwipeDismissTabId = null
         overviewGestureSettleJob?.cancel()
         overviewMorphJob?.cancel()
@@ -1869,7 +1875,7 @@ internal fun BrowserScreen(
                 )
             },
             addressBarMorphInFront = addressBarMorphInFront,
-            overviewGestureActive = overviewGestureTabId != null,
+            overviewGestureActive = overviewGesture != null,
             browserRootBottomInWindowPx = browserRootBottomInWindowPx,
             visibleSnoozedTabCount = visibleSnoozedTabs.size,
             onToggleCastPlayback = onToggleCastPlayback,
@@ -1903,7 +1909,8 @@ internal fun BrowserScreen(
             onOverviewGestureStarted = {
                 overviewGestureSettleJob?.cancel()
                 overviewSwipeDismiss.reset(rootView)
-                overviewGestureTabId = controller.selectedTabId
+                val tabId = controller.selectedTabId
+                overviewGesture = OverviewGesture(tabId, controller.previews[tabId])
                 controller.refreshSelectedTabPreview()
             },
             onOverviewGestureCancelled = settleOverviewGesture,
@@ -2051,6 +2058,7 @@ internal fun BrowserScreen(
                 },
                 destinationChromeVisible = overviewDestinationChromeVisible,
                 entrySwipeLift = overviewPageLift,
+                previewBeforeSwipe = overviewGesture?.previewAtStart,
                 entrySwipeDismiss = overviewSwipeDismiss,
                 entrySwipeDismissTabId = overviewSwipeDismissTabId,
                 onEntryHeroStarted = { animated ->
@@ -2076,7 +2084,7 @@ internal fun BrowserScreen(
                 onEntryHeroCompleted = {
                     overviewPageLift.floatValue = 0f
                     overviewSwipeDismiss.reset(rootView)
-                    overviewGestureTabId = null
+                    overviewGesture = null
                     overviewSwipeDismissTabId = null
                     overviewEntryHeroCompleted = true
                 },

@@ -377,10 +377,12 @@ private class PendingGeckoPreviewCapture(
     val pageUrl: String,
     val navigationGeneration: Int,
     val previewEpoch: Int,
-    val sourceRect: Rect,
     onComplete: () -> Unit,
     var acceptAfterDeparture: Boolean,
 ) {
+    // Both engines capture the renderer itself. Swiping moves it within the window.
+    val viewWidthPx = view.width
+    val viewHeightPx = view.height
     val completionCallbacks = mutableListOf(onComplete)
     var capture: BrowserEnginePreviewCapture? = null
     var timeout: Runnable? = null
@@ -1755,7 +1757,6 @@ class BrowserController(
     private var browsingDataClearPending = false
     @Volatile
     private var destroyed = false
-    private var previewContentBottomInWindowPx: Int? = null
     private var addressBarViewportRect: BrowserViewportRect? = null
     private var autoParkedAddressBar: Pair<String, BrowserViewportRect>? by mutableStateOf(null)
     val isAddressBarAutomaticallyParked: Boolean
@@ -11793,10 +11794,6 @@ class BrowserController(
         captureVisiblePreview(selectedTabId, acceptAfterDeparture = true)
     }
 
-    fun setPreviewContentBottomInWindowPx(bottomPx: Int) {
-        previewContentBottomInWindowPx = bottomPx.takeIf { it > 0 }
-    }
-
     internal fun setSelectedBrowserBackdropBlurRegion(region: BrowserBackdropBlurRegion?) {
         if (selectedBrowserBackdropBlurRegion == region) return
         selectedBrowserBackdropBlurRegion = region
@@ -17772,13 +17769,9 @@ class BrowserController(
             onComplete()
             return
         }
-        val sourceRect = previewSourceRect(view) ?: run {
-            onComplete()
-            return
-        }
         val decorView = activity.window.decorView
         val targetWidthPx = TabPreviewCaptureRules.targetWidthPx(
-            sourceWidthPx = sourceRect.width(),
+            sourceWidthPx = view.width,
             viewportWidthPx = decorView.width,
             viewportHeightPx = decorView.height,
             density = activity.resources.displayMetrics.density,
@@ -17794,7 +17787,6 @@ class BrowserController(
             pageUrl = tab.url,
             navigationGeneration = navigationGenerations.getOrDefault(tabId, 0),
             previewEpoch = previewEpoch,
-            sourceRect = sourceRect,
             onComplete = onComplete,
             acceptAfterDeparture = acceptAfterDeparture,
         )
@@ -17811,7 +17803,7 @@ class BrowserController(
         }
         request.capture = binding.session.capturePreview(
             targetWidthPx = targetWidthPx,
-            visibleViewHeightPx = sourceRect.height(),
+            visibleViewHeightPx = request.viewHeightPx,
             maximumTargetHeightPx = TabPreviewCaptureRules.maximumTargetHeightPx(targetWidthPx),
             onComplete = captureComplete@{ bitmap ->
                 if (pendingGeckoPreviewCaptures[tabId] !== request) {
@@ -17899,27 +17891,10 @@ class BrowserController(
                         isActivityResumed &&
                             selectedTabId == request.tabId &&
                             request.view.isAttachedToWindow &&
-                            request.sourceRect == previewSourceRect(request.view)
+                            request.view.width == request.viewWidthPx &&
+                            request.view.height == request.viewHeightPx
                         )
                 )
-
-    private fun previewSourceRect(view: View): Rect? {
-        val location = IntArray(2)
-        view.getLocationInWindow(location)
-        val decorView = activity.window.decorView
-        val sourceBottomPx = TabPreviewCaptureRules.sourceBottomPx(
-            viewTopPx = location[1],
-            viewHeightPx = view.height,
-            decorHeightPx = decorView.height,
-            contentBottomPx = previewContentBottomInWindowPx ?: decorView.height,
-        )
-        return Rect(
-            location[0].coerceIn(0, decorView.width),
-            location[1].coerceIn(0, decorView.height),
-            (location[0] + view.width).coerceIn(0, decorView.width),
-            sourceBottomPx.coerceIn(0, decorView.height),
-        ).takeIf { rect -> rect.width() > 0 && rect.height() > 0 }
-    }
 
     private fun View.hasTransparentViewInHierarchy(): Boolean {
         var current: View? = this

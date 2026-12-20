@@ -6,6 +6,7 @@ import dev.sk2andy.materialbrowser.shared.ui.TabDismissPhysics
 import android.content.Context
 import android.graphics.Bitmap
 import androidx.activity.ComponentActivity
+import androidx.compose.runtime.FloatState
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -107,6 +108,46 @@ class TabOverviewReorderInstrumentedTest {
             assertEquals(2, browserController.activeTabs.size)
         }
         composeRule.onNodeWithTag(SnoozeTestTags.overviewTab(newTabId)).assertExists()
+    }
+
+    @Test
+    fun upwardSwipeHidesCachedPreviewUntilReplacementArrives() {
+        lateinit var browserController: BrowserController
+        val lift = mutableFloatStateOf(0f)
+        val cached = solidPreview(android.graphics.Color.RED)
+        composeRule.runOnIdle {
+            clearSession()
+            browserController = BrowserController(composeRule.activity)
+            controller = browserController
+            browserController.updateTabOverviewMode(TabOverviewMode.Hero)
+            val tabId = requireNotNull(browserController.createBackgroundTab("https://swipe.example"))
+            browserController.selectTab(tabId)
+            browserController.previews[tabId] = cached
+        }
+        setOverviewContent(
+            browserController = browserController,
+            visible = { false },
+            entrySwipeLift = lift,
+            previewBeforeSwipe = cached,
+        )
+        fun centerPixel(): Color {
+            val pixels = composeRule.onRoot().captureToImage().toPixelMap()
+            return pixels[pixels.width / 2, pixels.height / 2]
+        }
+
+        val beforeSwipe = centerPixel()
+        composeRule.runOnIdle { lift.floatValue = 0.5f }
+        assertEquals("Cached preview covered the page during the swipe", beforeSwipe, centerPixel())
+
+        composeRule.runOnIdle {
+            browserController.previews[browserController.selectedTabId] =
+                solidPreview(android.graphics.Color.GREEN)
+        }
+        val refreshed = centerPixel()
+        assertTrue(
+            "Fresh preview missing during the swipe: $refreshed",
+            refreshed.green > 0.7f && refreshed.red < 0.3f && refreshed.blue < 0.3f,
+        )
     }
 
     @Test
@@ -1380,6 +1421,8 @@ class TabOverviewReorderInstrumentedTest {
     private fun setOverviewContent(
         browserController: BrowserController,
         visible: () -> Boolean = { true },
+        entrySwipeLift: FloatState? = null,
+        previewBeforeSwipe: Bitmap? = null,
         onEntryHeroStarted: (Boolean) -> Unit = {},
         onEntryHeroCompleted: () -> Unit = {},
         onOpenSettings: () -> Unit = {},
@@ -1394,6 +1437,8 @@ class TabOverviewReorderInstrumentedTest {
                 TabOverview(
                     controller = browserController,
                     visible = visible(),
+                    entrySwipeLift = entrySwipeLift,
+                    previewBeforeSwipe = previewBeforeSwipe,
                     bottomBarTopPx = bottomBarTop,
                     onClose = {},
                     onSelect = onSelect,

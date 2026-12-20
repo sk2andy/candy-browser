@@ -28,6 +28,7 @@ import dev.sk2andy.materialbrowser.ui.ProfileSwitcher
 import dev.sk2andy.materialbrowser.ui.allowTopOverflow
 
 import android.app.Activity
+import android.graphics.Bitmap
 import android.view.HapticFeedbackConstants
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.semantics.invisibleToUser
@@ -192,6 +193,7 @@ internal fun TabOverview(
     onConfigureCreatedProfile: (String, ProfileCreationOptions) -> Unit = { _, _ -> },
     destinationChromeVisible: Boolean,
     entrySwipeLift: FloatState? = null,
+    previewBeforeSwipe: Bitmap? = null,
     entrySwipeDismiss: TabOverviewSwipeDismissState? = null,
     entrySwipeDismissTabId: String? = null,
     onEntryHeroStarted: (Boolean) -> Unit,
@@ -269,8 +271,9 @@ internal fun TabOverview(
     val initialTab = remember(initialTabId, overviewTabs) {
         overviewTabs.firstOrNull { it.id == initialTabId } ?: controller.selectedTab
     }
+    val usesPagePreview = !initialTab.isIncognito && initialTab.url != BLANK_URL
     val heroPreview = initialTabId
-        .takeUnless { initialTab.isIncognito }
+        .takeIf { usesPagePreview }
         ?.let(controller.previews::get)
         ?.takeIf { !it.isRecycled }
     val heroFavicon = initialTabId
@@ -285,6 +288,8 @@ internal fun TabOverview(
         derivedStateOf { !visible && (entrySwipeLift?.floatValue ?: 0f) > 0f }
     }
     val layoutVisible = visible || draggingEntry
+    // Measure the cards during capture without covering the live page with its old preview.
+    val waitingForPreview = previewBeforeSwipe != null && heroPreview === previewBeforeSwipe
     val overviewScope = rememberCoroutineScope()
     var heroTargetBounds by remember { mutableStateOf<Rect?>(null) }
     var heroTargetMode by remember { mutableStateOf<TabOverviewMode?>(null) }
@@ -664,7 +669,7 @@ internal fun TabOverview(
             .fillMaxSize()
             .zIndex(if (layoutVisible || layerVisible) 10f else -1f)
             .graphicsLayer {
-                alpha = if (layerVisible || draggingEntry) 1f else 0f
+                alpha = if (layerVisible || (draggingEntry && !waitingForPreview)) 1f else 0f
             },
         contentModifier = Modifier
             .fillMaxSize()
@@ -677,8 +682,7 @@ internal fun TabOverview(
             heroTargetMode == controller.tabOverviewMode && heroTargetTabId == (if (controller.tabOverviewMode == TabOverviewMode.List) initialTabId else initialStackAwareTabId)
         }
         // Use the bounds reported by the real destination card, including drawer insets.
-        val swipeTargetReady = heroTarget != null &&
-            (heroPreview != null || initialTab.url == BLANK_URL || initialTab.isIncognito)
+        val swipeTargetReady = heroTarget != null && (!usesPagePreview || heroPreview != null)
         val showSwipeEntry = draggingEntry && swipeTargetReady
         val entryHeroVisible = heroTarget != null && heroVisible
         val heroFraction: () -> Float = {

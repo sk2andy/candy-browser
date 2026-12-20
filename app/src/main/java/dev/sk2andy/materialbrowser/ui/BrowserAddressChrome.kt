@@ -753,8 +753,6 @@ internal fun BoxScope.BrowserAddressChrome(
             } else {
                 bottomBarTopPx.floatValue = boundsInRoot.top
             }
-            // Chrome floats above the page; its top is not the renderer's capture boundary.
-            controller.setPreviewContentBottomInWindowPx(0)
         },
         backdropBlurRegionEnabled = browserDragOffset.floatValue == 0f && !settingsVisible,
         onBackdropBlurRegionChanged = controller::setSelectedBrowserBackdropBlurRegion,
