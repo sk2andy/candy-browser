@@ -14,6 +14,8 @@ import androidx.compose.ui.test.down
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.moveBy
 import androidx.compose.ui.test.onAllNodesWithContentDescription
+import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
@@ -21,6 +23,7 @@ import androidx.compose.ui.test.up
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import androidx.test.uiautomator.UiDevice
 import dev.sk2andy.materialbrowser.BuildConfig
 import dev.sk2andy.materialbrowser.MainActivity
 import dev.sk2andy.materialbrowser.R
@@ -31,6 +34,7 @@ import dev.sk2andy.materialbrowser.browser.BrowserController
 import dev.sk2andy.materialbrowser.browser.BrowserEngineScrollEvent
 import dev.sk2andy.materialbrowser.browser.BrowserEngineScrollListener
 import dev.sk2andy.materialbrowser.browser.BrowserTab
+import dev.sk2andy.materialbrowser.browser.StartupAddressFocusMode
 import dev.sk2andy.materialbrowser.browser.actions.BrowserContentTargetListener
 import dev.sk2andy.materialbrowser.data.BrowserSessionStore
 import dev.sk2andy.materialbrowser.data.GestureOnboardingStore
@@ -39,8 +43,11 @@ import dev.sk2andy.materialbrowser.data.sync.AndroidSyncCacheStore
 import dev.sk2andy.materialbrowser.data.sync.AndroidSyncVaultStore
 import dev.sk2andy.materialbrowser.shared.browser.BrowserEngineCommand
 import dev.sk2andy.materialbrowser.shared.browser.BrowserEngineCommandType
+import dev.sk2andy.materialbrowser.ui.AddressBarDockTestTags
+import dev.sk2andy.materialbrowser.ui.AddressBarTestTags
 import dev.sk2andy.materialbrowser.ui.StatusBarStaticOverlayHost
 import java.io.Closeable
+import java.io.File
 import java.net.InetAddress
 import java.net.ServerSocket
 import java.util.concurrent.CountDownLatch
@@ -49,6 +56,7 @@ import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.AtomicReference
 import org.junit.After
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -93,6 +101,113 @@ class GeckoBottomBarScrollInstrumentedTest {
             assertRealGeckoScrollDelegate(server)
         }
         assertControllerTabIsolation()
+    }
+
+    @Test
+    fun fullHideSettingKeepsGeckoPageSizeAndRevealsPillOnReverseScroll() {
+        assertFullHideOnScroll(AndroidBrowserEngineKind.GeckoView)
+    }
+
+    @Test
+    fun fullHideSettingKeepsWebViewPageSizeAndRevealsPillOnReverseScroll() {
+        assertFullHideOnScroll(AndroidBrowserEngineKind.SystemWebView)
+    }
+
+    private fun assertFullHideOnScroll(engine: AndroidBrowserEngineKind) {
+        assertTrue(store.saveAndroidBrowserEngineKind(engine))
+        assertFalse(store.loadHideAddressBarOnScrollEnabled())
+        store.saveStartupAddressFocusMode(StartupAddressFocusMode.Never)
+        LongPageFixtureServer().use { server ->
+            prepareVisibleLongPage(server.url)
+            ActivityScenario.launch<MainActivity>(mainActivityIntent()).use { scenario ->
+                awaitController(scenario) {
+                    it.selectedTab.title == READY_TITLE && !it.selectedTab.isLoading &&
+                        it.selectedBrowserEngineViewForTesting()?.isAttachedToWindow == true
+                }
+                val device = UiDevice.getInstance(instrumentation)
+                val width = device.displayWidth
+                val height = device.displayHeight
+                val field = composeRule.onNodeWithTag(
+                    AddressBarTestTags.PrimaryField,
+                    useUnmergedTree = true,
+                )
+                val compact = composeRule.onNodeWithTag(
+                    AddressBarDockTestTags.CompactContent,
+                    useUnmergedTree = true,
+                )
+                fun swipe(up: Boolean) {
+                    val upper = height / 3
+                    val lower = height * 2 / 3
+                    assertTrue(device.swipe(width / 2, if (up) lower else upper,
+                        width / 2, if (up) upper else lower, 40))
+                }
+                fun viewHeight(): Int {
+                    var value = 0
+                    scenario.onActivity { activity ->
+                        value = requireNotNull(
+                            activity.browserControllerForTesting().selectedBrowserEngineViewForTesting(),
+                        ).height
+                    }
+                    assertTrue(value > 0)
+                    return value
+                }
+                fun awaitChrome() {
+                    composeRule.waitUntil(TIMEOUT_MILLIS) {
+                        composeRule.onAllNodesWithTag(
+                            AddressBarTestTags.PrimaryField,
+                            useUnmergedTree = true,
+                        ).fetchSemanticsNodes().isNotEmpty()
+                    }
+                    field.assertIsDisplayed()
+                }
+                fun capture(name: String) {
+                    if (engine != AndroidBrowserEngineKind.GeckoView ||
+                        InstrumentationRegistry.getArguments().getString("capture_full_hide_evidence") != "true"
+                    ) return
+                    val directory = File(requireNotNull(context.getExternalFilesDir(null)), "full-hide-evidence")
+                    directory.mkdirs()
+                    SystemClock.sleep(400)
+                    assertTrue(device.takeScreenshot(File(directory, name)))
+                }
+
+                awaitChrome()
+                val originalHeight = viewHeight()
+                swipe(up = true)
+                awaitController(scenario) { it.isBottomBarCompact }
+                compact.assertIsDisplayed()
+                capture("01-default-compact.png")
+
+                // Use a fresh tab for the second gesture so the first renderer's fling
+                // cannot compact the address bar while changing the setting.
+                val secondUrl = "${server.url}?second"
+                scenario.onActivity {
+                    assertTrue(it.browserControllerForTesting().openUrl(secondUrl, inNewTab = true))
+                }
+                awaitController(scenario) {
+                    it.selectedTab.url == secondUrl && it.selectedTab.title == READY_TITLE &&
+                        !it.selectedTab.isLoading && !it.isBottomBarCompact &&
+                        it.selectedBrowserEngineViewForTesting()?.isAttachedToWindow == true
+                }
+                scenario.onActivity {
+                    it.browserControllerForTesting().updateHideAddressBarOnScrollEnabled(true)
+                }
+                assertTrue(store.loadHideAddressBarOnScrollEnabled())
+                awaitChrome()
+                swipe(up = true)
+                awaitController(scenario) { it.isBottomBarCompact }
+                composeRule.waitForIdle()
+                compact.assertDoesNotExist()
+                field.assertDoesNotExist()
+                assertEquals(originalHeight, viewHeight())
+                capture("02-option-on-hidden.png")
+
+                swipe(up = false)
+                awaitController(scenario) { !it.isBottomBarCompact }
+                awaitChrome()
+                assertEquals(originalHeight, viewHeight())
+                capture("03-reverse-scroll-revealed.png")
+            }
+        }
     }
 
     @Test

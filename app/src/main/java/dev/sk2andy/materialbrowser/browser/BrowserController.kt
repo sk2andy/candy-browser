@@ -926,6 +926,8 @@ class BrowserController(
         private set
     var isAddressBarSwipeModeEnabled by mutableStateOf(false)
         private set
+    var isHideAddressBarOnScrollEnabled by mutableStateOf(false)
+        private set
     var isStartupAnimationEnabled by mutableStateOf(true)
         private set
     var startupAddressFocusMode by mutableStateOf(StartupAddressFocusMode.Default)
@@ -3003,6 +3005,7 @@ class BrowserController(
         addressBarActionLayout = store.loadAddressBarActionLayout()
         isFullImmersiveModeEnabled = store.loadFullImmersiveModeEnabled()
         isAddressBarSwipeModeEnabled = store.loadAddressBarSwipeModeEnabled()
+        isHideAddressBarOnScrollEnabled = store.loadHideAddressBarOnScrollEnabled()
         isStartupAnimationEnabled = store.loadStartupAnimationEnabled()
         startupAddressFocusMode = store.loadStartupAddressFocusMode()
         isHttpPasswordAutofillEnabled = store.loadHttpPasswordAutofillEnabled()
@@ -11217,6 +11220,13 @@ class BrowserController(
         onFullImmersiveModeChanged(enabled)
         refreshGeckoContentTopInsetPolicies()
         lastWindowInsets?.let(::dispatchWindowInsetsToAttachedEngineViews)
+    }
+
+    fun updateHideAddressBarOnScrollEnabled(enabled: Boolean) {
+        if (isHideAddressBarOnScrollEnabled == enabled) return
+        isHideAddressBarOnScrollEnabled = enabled
+        expandBottomBar()
+        store.saveHideAddressBarOnScrollEnabled(enabled)
     }
 
     fun updateAddressBarSwipeModeEnabled(enabled: Boolean) {

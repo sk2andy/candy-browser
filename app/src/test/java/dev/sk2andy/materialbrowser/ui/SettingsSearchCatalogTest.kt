@@ -131,6 +131,19 @@ class SettingsSearchCatalogTest {
     }
 
     @Test
+    fun `full address pill hiding is independently searchable in both engines`() {
+        listOf(false, true).forEach { isGeckoEngine ->
+            val definition = settingsSearchDefinitions(
+                SettingsSearchAvailability(isGeckoEngine = isGeckoEngine),
+            ).single { it.id == "settings_hide_address_bar_on_scroll_title" }
+
+            assertEquals(SettingsDestination.GestureControls, definition.destination)
+            assertEquals(R.string.settings_home_gestures_title, definition.contextRes)
+            assertEquals(R.string.settings_hide_address_bar_on_scroll_summary, definition.descriptionRes)
+        }
+    }
+
+    @Test
     fun `supported capabilities expose their settings and Firefox external action`() {
         val entries = settingsSearchDefinitions(
             SettingsSearchAvailability(

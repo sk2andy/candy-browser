@@ -9,6 +9,7 @@ package dev.sk2andy.materialbrowser.ui
 
 import android.view.HapticFeedbackConstants
 import android.view.WindowManager
+import android.view.accessibility.AccessibilityManager
 import android.widget.Toast
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.EnterTransition
@@ -337,7 +338,15 @@ internal fun BoxScope.BrowserAddressChrome(
         ),
     )
     var addressBarBoundsInRoot by remember { mutableStateOf<Rect?>(null) }
+    val scrollHideEnabled = controller.isHideAddressBarOnScrollEnabled &&
+        hasHttpPage && !wideWindow && effectiveAddressBarDockPlacement == null &&
+        !rememberAddressBarTouchExploration()
+    val scrollHidden = scrollHideEnabled && controller.isBottomBarCompact &&
+        !addressEditorVisible && !settingsVisible && !linkPeekAddressBarExpanded &&
+        !tabOverviewOpening && !tabOverviewVisible && !overviewGestureActive &&
+        commandFeedback == null && controller.findInPageState == null
     val autoDockGeometryAvailable = addressBarDockingAvailable &&
+        !scrollHidden &&
         effectiveAddressBarDockPlacement == null &&
         !addressEditorVisible &&
         !settingsVisible &&
@@ -407,7 +416,8 @@ internal fun BoxScope.BrowserAddressChrome(
         pageTranslationProvider = controller.pageTranslationProvider,
         compact = controller.isBottomBarCompact &&
             !linkPeekAddressBarExpanded &&
-            !wideWindow,
+            !wideWindow && !scrollHideEnabled,
+        scrollHidden = scrollHidden,
         dockState = AddressBarDockState(
             enabled = addressBarDockingAvailable,
             placement = effectiveAddressBarDockPlacement,
@@ -743,8 +753,9 @@ internal fun BoxScope.BrowserAddressChrome(
         canCreateSiteWidget = canCreateSiteWidget,
         onCreateSiteWidget = onCreateSiteWidget,
         onBarPositioned = { boundsInRoot, _ ->
-            addressBarBoundsInRoot = boundsInRoot
+            addressBarBoundsInRoot = boundsInRoot.takeUnless { it.isEmpty }
             if (
+                boundsInRoot.isEmpty ||
                 effectiveAddressBarDockPlacement != null &&
                 !addressEditorVisible &&
                 commandFeedback == null
@@ -789,4 +800,17 @@ internal fun BoxScope.BrowserAddressChrome(
         )
     }
 
+}
+
+@Composable
+private fun rememberAddressBarTouchExploration(): Boolean {
+    val context = LocalContext.current
+    val manager = remember(context) { context.getSystemService(AccessibilityManager::class.java) }
+    var enabled by remember(manager) { mutableStateOf(manager?.isTouchExplorationEnabled == true) }
+    DisposableEffect(manager) {
+        val listener = AccessibilityManager.TouchExplorationStateChangeListener { enabled = it }
+        manager?.addTouchExplorationStateChangeListener(listener)
+        onDispose { manager?.removeTouchExplorationStateChangeListener(listener) }
+    }
+    return enabled
 }

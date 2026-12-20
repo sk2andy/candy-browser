@@ -286,3 +286,13 @@ controlled by its existing separate options.
 Ownership: `HomePageSettings`/`HomePageRules`, `BrowserSessionStore`, controller `openHomePage`
 and `createUserTab`, and `HomePageSettingsSection`. Coverage: `HomePageRulesTest`, browser
 `HomePageSettingsInstrumentedTest`, and UI `HomePageSettingsInstrumentedTest`.
+
+
+### Optional full hide of the address pill (Android)
+
+In Settings → Gesture controls, **Hide address pill when scrolling** is off by default.
+On a normal webpage in the narrow layout, it uses the existing direction thresholds to
+fade and slide an undocked pill entirely out instead of compacting it. Reversing the scroll
+toward the top reveals it, and the optional vertical swipe mode keeps its current gesture
+rules. The viewport and web insets are not changed. Blank tabs, wide layouts, docked pills,
+active editing, the tab overview and touch exploration keep their existing controls.

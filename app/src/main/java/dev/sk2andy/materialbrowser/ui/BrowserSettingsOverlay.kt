@@ -253,6 +253,7 @@ internal fun BrowserSettingsOverlay(
             },
             isAddressBarDockingEnabled = controller.isAddressBarDockingEnabled,
             isAddressBarSwipeModeEnabled = controller.isAddressBarSwipeModeEnabled,
+            isHideAddressBarOnScrollEnabled = controller.isHideAddressBarOnScrollEnabled,
             isExternalLinkPreviewEnabled = controller.isExternalLinkPreviewEnabled,
             externalLinkPreviewProfileId = controller.externalLinkPreviewProfileId,
             externalLinkPreviewProfiles = controller.externalLinkPreviewProfiles,
@@ -367,6 +368,7 @@ internal fun BrowserSettingsOverlay(
                 controller::updateAddressBarDockingEnabled,
             onAddressBarSwipeModeEnabledChanged =
                 controller::updateAddressBarSwipeModeEnabled,
+            onHideAddressBarOnScrollEnabledChanged = controller::updateHideAddressBarOnScrollEnabled,
             onExternalLinkPreviewEnabledChanged =
                 controller::updateExternalLinkPreviewEnabled,
             onExternalLinkPreviewProfileChanged = controller::updateExternalLinkPreviewProfile,

@@ -9,7 +9,12 @@ package dev.sk2andy.materialbrowser.ui
 import android.graphics.Bitmap
 import android.view.HapticFeedbackConstants
 import android.view.WindowManager
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateFloatAsState
@@ -127,6 +132,7 @@ internal fun BrowserBottomBar(
     favicon: Bitmap?,
     pageTranslationProvider: PageTranslationProvider,
     compact: Boolean,
+    scrollHidden: Boolean,
     dockState: AddressBarDockState,
     dockTargetEdge: AddressBarDockEdge,
     editing: Boolean,
@@ -307,6 +313,8 @@ internal fun BrowserBottomBar(
     }
     val motionScheme = LocalCandyMotionScheme.current
     val currentOnBackdropBlurRegionChanged by rememberUpdatedState(onBackdropBlurRegionChanged)
+    val currentOnBarPositioned by rememberUpdatedState(onBarPositioned)
+    val hidePill = scrollHidden && !menuExpanded && !menuSheetVisible
     var barBoundsInWindow by remember { mutableStateOf<Rect?>(null) }
     LaunchedEffect(addressBarPulseNonce, motionScheme) {
         if (addressBarPulseNonce == 0) return@LaunchedEffect
@@ -438,7 +446,7 @@ internal fun BrowserBottomBar(
         val backdropBlurRegion = barBoundsInWindow
             ?.takeIf {
                 tab.url != BLANK_URL &&
-                    backdropBlurRegionEnabled &&
+                    backdropBlurRegionEnabled && !hidePill &&
                     !showingTabOverview &&
                     !menuSheetVisible &&
                     !visualOnly &&
@@ -482,10 +490,18 @@ internal fun BrowserBottomBar(
         val animatedBarWidth = motion.width
         val animatedBarHeight = motion.height
         val dockOffset = motion.dockOffset
-        Box(
-            modifier = Modifier.fillMaxSize(),
-            contentAlignment = Alignment.BottomCenter,
+        AnimatedVisibility(
+            visible = !hidePill,
+            modifier = Modifier.align(Alignment.BottomCenter),
+            enter = fadeIn(tween(160)) + slideInVertically(tween(160)) { it },
+            exit = fadeOut(tween(140)) + slideOutVertically(tween(140)) { it },
         ) {
+            DisposableEffect(Unit) {
+                onDispose {
+                    barBoundsInWindow = null
+                    currentOnBarPositioned(Rect.Zero, 0)
+                }
+            }
             CandyChromeSurface(
                 backdropSource = backdropSource,
                 tokens = chromeTokens,
@@ -495,6 +511,7 @@ internal fun BrowserBottomBar(
                     .offset(x = dockOffset.x, y = dockOffset.y)
                     .width(animatedBarWidth)
                     .height(animatedBarHeight)
+                    .then(if (hidePill) Modifier.clearAndSetSemantics { } else Modifier)
                     .then(
                         if (visualOnly) {
                             Modifier.pointerInput(Unit) {
