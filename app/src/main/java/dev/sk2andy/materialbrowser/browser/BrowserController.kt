@@ -335,6 +335,7 @@ import dev.sk2andy.materialbrowser.shared.browser.BrowserEngineCommands
 import dev.sk2andy.materialbrowser.shared.browser.BrowserEngineEvent
 import dev.sk2andy.materialbrowser.shared.browser.AddressBarLongPressAction
 import dev.sk2andy.materialbrowser.shared.browser.BrowserEngineEventType
+import dev.sk2andy.materialbrowser.shared.browser.BrowserEngineFailureKind
 import dev.sk2andy.materialbrowser.shared.browser.BrowserMenuEntry
 import dev.sk2andy.materialbrowser.shared.browser.BrowserMenuLayout
 import dev.sk2andy.materialbrowser.shared.browser.BrowserMenuBottomSheetContentLayout
@@ -4810,6 +4811,11 @@ class BrowserController(
         val state = externalLinkPreviewState?.takeIf { it.sessionId == sessionId && it.error != null }
             ?: return false
         val runtime = externalLinkPreviewRuntime?.takeIf { it.sessionId == sessionId } ?: return false
+        if (state.targetProfileId in lockedProfileIds) return false
+        if (runtime.wasInterrupted) {
+            recreateExternalLinkPreviewRuntime(state)
+            return true
+        }
         runtime.pendingInternalNavigationUrl = state.currentUrl
         runtime.geckoBinding.session.execute(BrowserEngineCommands.retryFailedPage(state.currentUrl))
         return true
@@ -4865,12 +4871,7 @@ class BrowserController(
         if (!prepareExternalLinkPreview(sessionId)) {
             return ExternalLinkPreviewCommitResult.MissingPreview
         }
-        when (externalLinkPreviewRuntime?.lastEngineEvent?.type) {
-            BrowserEngineEventType.Crashed,
-            BrowserEngineEventType.Closed,
-            -> recreateExternalLinkPreviewRuntime(state)
-            else -> Unit
-        }
+        if (externalLinkPreviewRuntime?.wasInterrupted == true) recreateExternalLinkPreviewRuntime(state)
         val runtime = externalLinkPreviewRuntime?.takeIf {
             it.sessionId == sessionId && it.policyTab.profileId == targetProfileId
         } ?: return ExternalLinkPreviewCommitResult.MissingPreview
@@ -5366,6 +5367,8 @@ class BrowserController(
                 isContentReady = false,
                 isFullscreen = false,
                 canGoBack = false,
+                error = activity.getString(R.string.error_renderer_crashed),
+                failureKind = BrowserEngineFailureKind.Other,
             )
         }
         if (
@@ -20002,6 +20005,10 @@ class BrowserController(
     ) {
         val geckoBinding: ExternalLinkPreviewEngineBinding.Gecko
             get() = binding as ExternalLinkPreviewEngineBinding.Gecko
+
+        val wasInterrupted: Boolean
+            get() = lastEngineEvent?.type == BrowserEngineEventType.Crashed ||
+                lastEngineEvent?.type == BrowserEngineEventType.Closed
     }
 }
 

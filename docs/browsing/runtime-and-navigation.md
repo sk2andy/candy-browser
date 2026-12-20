@@ -212,9 +212,10 @@ address. It reuses the loaded icon and does not request another one.
   bootstrap cannot complete a pending web preview. Link Peek's completion callback waits for
   loading to end even if progress reaches 100 first,
   because custom workflows use that callback to begin Reader extraction.
-- External-link previews show the existing page-error feedback and Retry action for reported navigation
-  failures. Gecko's HTTPS-only warning remains in the engine view. Changing profile or recreating the
-  preview clears its previous error.
+- External-link previews show the existing page-error feedback and Retry action for navigation
+  failures. If the renderer has terminated, retry opens the same validated page in the same unlocked
+  profile with a fresh preview session and without reusing app-handoff grants. Gecko's HTTPS-only
+  warning remains in the engine view. Changing profile or recreating the preview clears its old error.
 - On every cold accepted `ACTION_VIEW` or `ACTION_SEND` launch, keep native chrome interactive while
   Gecko and registrable-domain initialization complete, whether external preview is enabled or not.
   Defer unrelated Cast, media-session, and release-note work from this launch path. If Gecko preparation

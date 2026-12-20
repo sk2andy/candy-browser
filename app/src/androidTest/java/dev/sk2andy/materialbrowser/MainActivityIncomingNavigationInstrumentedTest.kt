@@ -8,11 +8,16 @@ import android.graphics.Color
 import android.net.Uri
 import android.os.SystemClock
 import android.view.View
+import android.view.ViewGroup
 import androidx.lifecycle.Lifecycle
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SdkSuppress
 import androidx.test.platform.app.InstrumentationRegistry
+import androidx.test.uiautomator.By
+import androidx.test.uiautomator.UiDevice
+import androidx.test.uiautomator.Until
+import dev.sk2andy.materialbrowser.browser.AndroidBrowserEngineKind
 import dev.sk2andy.materialbrowser.browser.gecko.GeckoMainFrameNavigationRequest
 import dev.sk2andy.materialbrowser.browser.gecko.GeckoNavigationRequestDecision
 import dev.sk2andy.materialbrowser.browser.integration.LauncherShortcutRules
@@ -26,12 +31,16 @@ import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.atomic.AtomicInteger
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotSame
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.mozilla.geckoview.GeckoSession
+import org.mozilla.geckoview.GeckoView
 
 @RunWith(AndroidJUnit4::class)
 @SdkSuppress(minSdkVersion = 34)
@@ -77,6 +86,51 @@ class MainActivityIncomingNavigationInstrumentedTest {
             }
             assertEquals(0, handoffs.size)
         }
+    }
+
+    @Test
+    fun incomingPreviewCanRetryAfterActualSessionIsClosedByRendererTerminationCallback() {
+        BrowserSessionStore(context).apply {
+            assertTrue(saveAndroidBrowserEngineKind(AndroidBrowserEngineKind.GeckoView))
+            saveExternalLinkPreviewEnabled(true)
+        }
+        IncomingPageServer().use { server ->
+            ActivityScenario.launch<MainActivity>(incomingIntent(server.url)).use { scenario ->
+                lateinit var activity: MainActivity
+                scenario.onActivity { activity = it }
+                awaitIncomingPreviewPage(activity, server)
+                val before = server.requests.get()
+                lateinit var oldSession: GeckoSession
+                scenario.onActivity {
+                    val controller = it.browserControllerForTesting()
+                    val preview = requireNotNull(controller.externalLinkPreviewEngineViewForTesting())
+                    oldSession = requireNotNull(findGeckoView(preview)?.session)
+                    // Use the real native delegate and adapter teardown without killing another process.
+                    requireNotNull(oldSession.contentDelegate).onKill(oldSession)
+                    assertFalse(oldSession.isOpen)
+                }
+                val device = UiDevice.getInstance(instrumentation)
+                val retry = device.wait(
+                    Until.findObject(By.text(context.getString(R.string.page_error_reload))),
+                    7_000L,
+                )
+                assertTrue("An interrupted preview must offer Load again", retry != null)
+                requireNotNull(retry).click()
+                awaitIncomingPreviewPage(activity, server)
+                scenario.onActivity {
+                    val preview = requireNotNull(it.browserControllerForTesting().externalLinkPreviewEngineViewForTesting())
+                    assertNotSame(oldSession, findGeckoView(preview)?.session)
+                }
+                assertEquals(before + 1, server.requests.get())
+                assertEquals(0, handoffs.size)
+            }
+        }
+    }
+
+    private fun findGeckoView(view: View): GeckoView? = when (view) {
+        is GeckoView -> view
+        is ViewGroup -> (0 until view.childCount).firstNotNullOfOrNull { findGeckoView(view.getChildAt(it)) }
+        else -> null
     }
 
     @Test
