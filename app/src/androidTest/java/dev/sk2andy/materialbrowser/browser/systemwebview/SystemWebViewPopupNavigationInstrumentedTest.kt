@@ -32,6 +32,7 @@ import java.net.ServerSocket
 import java.net.SocketException
 import java.nio.charset.StandardCharsets
 import java.util.concurrent.CountDownLatch
+import java.util.concurrent.ExecutorService
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicReference
 import java.util.concurrent.atomic.AtomicInteger
@@ -248,6 +249,92 @@ class SystemWebViewPopupNavigationInstrumentedTest {
             }
             server.releaseAppRedirect.countDown()
             awaitPage(server.url("/browser-fallback-result"), "Browser fallback")
+            composeRule.runOnIdle {
+                assertEquals(popup, controller.selectedTabId)
+                assertEquals(opener, controller.selectedTab.openerTabId)
+                assertNull(controller.selectedTab.error)
+            }
+        }
+    }
+
+    @Test
+    fun ordinaryFastCrossOriginHttpRedirectPopup() =
+        verifyPlainCrossOriginHttpRedirect(holdUntilSelected = false)
+
+    @Test
+    fun ordinaryHeldCrossOriginHttpRedirectPopup() =
+        verifyPlainCrossOriginHttpRedirect(holdUntilSelected = true)
+
+    @Test
+    fun ordinaryPendingHttpRedirectDoesNotReplaceNewerPopupAddress() {
+        composeRule.runOnIdle { controller.updateExternalAppLinkHandling(ExternalAppLinkHandling.Automatic) }
+        PopupFixtureServer().use { server ->
+            openPage(server.url("/ordinary-redirect-anchor"), "Ordinary redirect anchor")
+            val (opener, lookup, pending) = composeRule.runOnIdle {
+                val lookup = BrowserController::class.java.getDeclaredField("externalAppLookupExecutor").apply {
+                    isAccessible = true
+                }.get(controller) as ExecutorService
+                val pending = BrowserController::class.java
+                    .getDeclaredField("pendingAutomaticExternalAppRequests").apply {
+                        isAccessible = true
+                    }.get(controller) as Map<*, *>
+                Triple(controller.selectedTabId, lookup, pending)
+            }
+            val releaseLookup = CountDownLatch(1)
+            lookup.execute { releaseLookup.await(30, TimeUnit.SECONDS) }
+            try {
+                tapPage()
+                assertTrue(server.appRedirectRequested.await(10, TimeUnit.SECONDS))
+                assertTrue(server.appRedirectSent.await(10, TimeUnit.SECONDS))
+                composeRule.waitUntil(10_000) {
+                    composeRule.runOnIdle {
+                        controller.selectedTab.openerTabId == opener && pending.containsKey(controller.selectedTabId)
+                    }
+                }
+                val manualUrl = server.url("/ordinary-result")
+                val popup = composeRule.runOnIdle {
+                    controller.attachSelectedWebView(host)
+                    controller.submitAddress(manualUrl)
+                    controller.selectedTabId
+                }
+                awaitPage(manualUrl, "Ordinary destination")
+                val lookupQueueDrained = CountDownLatch(1)
+                lookup.execute { lookupQueueDrained.countDown() }
+                releaseLookup.countDown()
+                assertTrue(lookupQueueDrained.await(10, TimeUnit.SECONDS))
+                composeRule.runOnIdle {
+                    assertEquals(popup, controller.selectedTabId)
+                    assertEquals(manualUrl, controller.selectedTab.url)
+                    assertEquals(0, server.plainRedirectResultRequests.get())
+                }
+            } finally {
+                releaseLookup.countDown()
+            }
+        }
+    }
+
+    private fun verifyPlainCrossOriginHttpRedirect(holdUntilSelected: Boolean) {
+        composeRule.runOnIdle { controller.updateExternalAppLinkHandling(ExternalAppLinkHandling.Automatic) }
+        PopupFixtureServer(holdAppRedirect = holdUntilSelected).use { server ->
+            openPage(server.url("/ordinary-redirect-anchor"), "Ordinary redirect anchor")
+            val opener = composeRule.runOnIdle { controller.selectedTabId }
+            tapPage()
+            assertTrue("Server did not get clicked web redirect", server.appRedirectRequested.await(10, TimeUnit.SECONDS))
+            if (holdUntilSelected) {
+                composeRule.waitUntil(10_000) {
+                    composeRule.runOnIdle { controller.selectedTab.openerTabId == opener }
+                }
+                server.releaseAppRedirect.countDown()
+            }
+            assertTrue(server.appRedirectSent.await(10, TimeUnit.SECONDS))
+            composeRule.waitUntil(10_000) {
+                composeRule.runOnIdle { controller.selectedTab.openerTabId == opener }
+            }
+            val popup = composeRule.runOnIdle {
+                controller.attachSelectedWebView(host)
+                controller.selectedTabId
+            }
+            awaitPage(server.url("/plain-redirect-result").replace("127.0.0.1", "localhost"), "Ordinary redirected destination")
             composeRule.runOnIdle {
                 assertEquals(popup, controller.selectedTabId)
                 assertEquals(opener, controller.selectedTab.openerTabId)
@@ -706,6 +793,7 @@ class SystemWebViewPopupNavigationInstrumentedTest {
         val postRequest = AtomicReference<PostRequest>()
         val consentRequests = AtomicInteger()
         val postPopupRequests = AtomicInteger()
+        val plainRedirectResultRequests = AtomicInteger()
         val appRedirectRequested = CountDownLatch(1)
         val releaseAppRedirect = CountDownLatch(if (holdAppRedirect) 1 else 0)
         val appRedirectSent = CountDownLatch(1)
@@ -733,6 +821,7 @@ class SystemWebViewPopupNavigationInstrumentedTest {
                         val requestLine = reader.readLine().orEmpty().split(' ')
                         val target = requestLine.getOrNull(1).orEmpty().substringBefore('?')
                         if (target == "/oauth-consent") consentRequests.incrementAndGet()
+                        if (target == "/plain-redirect-result") plainRedirectResultRequests.incrementAndGet()
                         val headers = mutableMapOf<String, String>()
                         while (true) {
                             val header = reader.readLine() ?: break
@@ -750,6 +839,7 @@ class SystemWebViewPopupNavigationInstrumentedTest {
                             postRequest.set(PostRequest(requestLine.first(), body, headers["referer"]))
                         }
                         val appRedirect = when (target) {
+                            "/plain-redirect-source" -> url("/plain-redirect-result").replace("127.0.0.1", "localhost")
                             "/app-only-redirect" -> "candy-fixture-app-only://item/123"
                             "/browser-fallback-redirect" -> "intent://item/123#Intent;" +
                                 "scheme=candy-fixture-app-only;" +
@@ -785,6 +875,11 @@ class SystemWebViewPopupNavigationInstrumentedTest {
         }
 
         private fun response(path: String): String = when (path) {
+            "/ordinary-redirect-anchor" -> page(
+                "Ordinary redirect anchor",
+                "<a style='position:fixed;inset:0' href='/plain-redirect-source' target='_blank'>Open link</a>",
+            )
+            "/plain-redirect-result" -> page("Ordinary redirected destination", "Destination")
             "/ordinary-anchor" -> page(
                 "Ordinary anchor",
                 "<a style='position:fixed;inset:0' href='/ordinary-result' target='_blank'>Open link</a>",

@@ -8578,6 +8578,16 @@ class BrowserController(
                 browserEngineNavigationRequestGenerations.getOrPut(source.tabId) { 0L }
             is ExternalAppHandoffSource.Preview -> 0L
         }
+        val pendingWebPopup = (source as? ExternalAppHandoffSource.Tab)?.takeIf { popup ->
+            !usesGeckoEngine && isRedirect && safeHttpUrl != null &&
+                BrowserUriPolicy.normalizeHttpUrl(requestUrl) == safeHttpUrl &&
+                popup.target == BrowserEngineNavigationTarget.Current &&
+                nativePopupSessions[popup.tabId] === popup.session &&
+                popup.session.historyUrlAtOffset(0) == null
+        }
+        val pendingWebPopupOpener = pendingWebPopup?.let { popup ->
+            tabs.firstOrNull { it.id == popup.tabId }?.openerTabId
+        }
         externalNavigationGrants.remove(source.policyTabId())
         scheduleExternalNavigationRollback(
             source = source,
@@ -8606,6 +8616,28 @@ class BrowserController(
                 clearExternalNavigationRollback(source)
                 clearExternalAppNavigationRecovery(source)
                 completeNativePopup(false)
+                // Reject stale app launches as before. An empty native WebView popup can
+                // still emit its initial about:blank after its first HTTP redirect was denied
+                // for app lookup. With no handler, resume only the ordinary web navigation.
+                if (
+                    !destroyed && externalAppLinkHandling == ExternalAppLinkHandling.Automatic &&
+                    safeHttpUrl != null && prepared?.hasDefaultHandler == false &&
+                    prepared.matchingPackages.isEmpty() && pendingWebPopup != null &&
+                    pendingWebPopupOpener != null && isExternalAppSourceCurrent(pendingWebPopup) &&
+                    !browserChromeOwnsIme && nativePopupSessions[policyTabId] === pendingWebPopup.session &&
+                    browserEngineNavigationRequestGenerations[policyTabId] == sourceRequestGeneration &&
+                    browserEngineDocumentGenerations[policyTabId] == sourceDocumentGeneration + 1 &&
+                    navigationGenerations[policyTabId] == sourceNavigationGeneration + 1 &&
+                    pageUrls[policyTabId] == BLANK_URL &&
+                    pendingWebPopup.session.historyUrlAtOffset(0) == null &&
+                    tabs.firstOrNull { it.id == policyTabId }?.openerTabId == pendingWebPopupOpener &&
+                    tabs.any { tab ->
+                        tab.id == pendingWebPopupOpener && tab.profileId == pendingWebPopup.profileId &&
+                            tab.isIncognito == pendingWebPopup.isPrivate
+                    }
+                ) {
+                    openExternalAppFallback(pendingWebPopup, safeHttpUrl, grant = null)
+                }
                 return
             }
             val result = if (safeHttpUrl != null) {
