@@ -94,7 +94,7 @@ internal interface BrowserEngineViewPort {
     /** Opaque Gecko state for same-device resume; never a cross-engine archive payload. */
     fun sessionStateSnapshot(): String? = null
 
-    fun restoreSessionState(encodedState: String): Boolean = false
+    fun restoreSessionState(encodedState: String, expectedUrl: String? = null): Boolean = false
 
     fun platformViewStateSnapshot(): Bundle? = null
 
@@ -951,8 +951,8 @@ internal class GeckoBrowserEngineSessionAdapter(
 
     override fun sessionStateSnapshot(): String? = if (closed) null else session.sessionStateSnapshot()
 
-    override fun restoreSessionState(encodedState: String): Boolean =
-        !closed && session.restoreSessionState(encodedState)
+    override fun restoreSessionState(encodedState: String, expectedUrl: String?): Boolean =
+        !closed && session.restoreSessionState(encodedState, expectedUrl)
 
     override fun loadExtensionUrl(url: String): Boolean =
         !closed && session.loadExtensionUrl(url)

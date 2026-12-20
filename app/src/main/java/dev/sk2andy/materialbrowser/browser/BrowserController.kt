@@ -13515,7 +13515,7 @@ class BrowserController(
                     )
                     (restoreDecision as? GeckoSessionStateRestoreDecision.Restore)
                         ?.snapshot
-                        ?.let { snapshot -> session.restoreSessionState(snapshot.encodedState) }
+                        ?.let { snapshot -> session.restoreSessionState(snapshot.encodedState, expectedUrl = tab.url) }
                         ?: false
                 } else {
                     transientPlatformViewStates.remove(tab.id)?.let { state ->

@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.Intent
 import android.graphics.Color
 import android.os.SystemClock
+import android.view.View
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.lifecycle.Lifecycle
@@ -16,10 +17,17 @@ import dev.sk2andy.materialbrowser.browser.BrowserTab
 import dev.sk2andy.materialbrowser.browser.EdgeToEdgeSiteFixtureServer
 import dev.sk2andy.materialbrowser.browser.StartupAddressFocusMode
 import dev.sk2andy.materialbrowser.browser.isFreshBlankTab
+import dev.sk2andy.materialbrowser.browser.engine.BrowserEngineContentKind
+import dev.sk2andy.materialbrowser.browser.gecko.AndroidBrowserEngineSessionPort
+import dev.sk2andy.materialbrowser.browser.gecko.GeckoBrowserEngineSessionFactory
+import dev.sk2andy.materialbrowser.browser.gecko.GeckoSessionStateSnapshot
 import dev.sk2andy.materialbrowser.data.BrowserSessionStore
+import dev.sk2andy.materialbrowser.data.GeckoSessionStateStore
 import dev.sk2andy.materialbrowser.data.GestureOnboardingStore
 import dev.sk2andy.materialbrowser.data.ReleaseNotesStore
+import dev.sk2andy.materialbrowser.shared.browser.BrowserEngineCommands
 import java.util.UUID
+import java.util.concurrent.atomic.AtomicInteger
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -53,6 +61,93 @@ class MainActivityRestoredTabInstrumentedTest {
     @Test
     fun launcherShowsLastTabWithoutKeyboardInputAndKeepsItAfterBackgrounding() {
         verifyRestoredLauncherTab()
+    }
+
+    @Test
+    fun launcherLoadsSelectedUrlInsteadOfAnOlderNativeSessionSnapshot() {
+        val currentRequests = AtomicInteger()
+        EdgeToEdgeSiteFixtureServer { path ->
+            when (path) {
+                "/warm", "/old" -> FIXTURE_HTML
+                "/current" -> {
+                    currentRequests.incrementAndGet()
+                    FIXTURE_HTML
+                }
+                else -> ""
+            }
+        }.use { server ->
+            val tab = BrowserTab(
+                id = UUID.randomUUID().toString(),
+                url = server.fixtureUrl("/old"),
+                lastAccessedAt = System.currentTimeMillis(),
+            )
+            val store = BrowserSessionStore(context)
+            val nativeStore = GeckoSessionStateStore(context)
+            val intent = Intent(context, MainActivity::class.java)
+                .setAction(Intent.ACTION_MAIN)
+                .addCategory(Intent.CATEGORY_LAUNCHER)
+            try {
+                val oldSnapshot = captureNativeHistory(tab, server.fixtureUrl("/warm"))
+                assertTrue(nativeStore.save(oldSnapshot))
+                // The selected address was persisted ahead of Gecko's batched history.
+                val selected = tab.copy(url = server.fixtureUrl("/current"), title = "")
+                assertTrue(store.saveTabsImmediately(listOf(selected), selected.id))
+                assertEquals(oldSnapshot, nativeStore.load(tab.id))
+                ActivityScenario.launch<MainActivity>(intent).use { scenario ->
+                    awaitPage(scenario, selected)
+                    assertEquals(1, currentRequests.get())
+                }
+            } finally {
+                nativeStore.delete(tab.id)
+            }
+        }
+    }
+
+    private fun captureNativeHistory(tab: BrowserTab, previousUrl: String): GeckoSessionStateSnapshot {
+        lateinit var engineSession: AndroidBrowserEngineSessionPort
+        lateinit var view: View
+        instrumentation.runOnMainSync {
+            engineSession = GeckoBrowserEngineSessionFactory(context).create(
+                tabId = tab.id,
+                profileId = tab.profileId,
+                isPrivate = false,
+                contentKind = BrowserEngineContentKind.RegularTab,
+                eventSink = {},
+            )
+            view = engineSession.createView(context)
+            engineSession.execute(BrowserEngineCommands.load(previousUrl))
+        }
+        try {
+            assertTrue("Initial native history did not settle", awaitNativeHistory {
+                engineSession.historyUrlAtOffset(0) == previousUrl
+            })
+            instrumentation.runOnMainSync { engineSession.execute(BrowserEngineCommands.load(tab.url)) }
+            var encoded: String? = null
+            assertTrue("Native history did not capture the older tab address", awaitNativeHistory {
+                if (engineSession.historyUrlAtOffset(0) == tab.url &&
+                    engineSession.historyUrlAtOffset(-1) == previousUrl
+                ) {
+                    encoded = engineSession.sessionStateSnapshot()
+                }
+                encoded != null
+            })
+            return GeckoSessionStateSnapshot(tab.id, tab.profileId, requireNotNull(encoded))
+        } finally {
+            instrumentation.runOnMainSync {
+                engineSession.releaseView(view)
+                engineSession.execute(BrowserEngineCommands.close())
+            }
+        }
+    }
+
+    private fun awaitNativeHistory(predicate: () -> Boolean): Boolean {
+        val deadline = SystemClock.uptimeMillis() + 30_000L
+        var complete = false
+        while (!complete && SystemClock.uptimeMillis() < deadline) {
+            instrumentation.runOnMainSync { complete = predicate() }
+            if (!complete) SystemClock.sleep(50L)
+        }
+        return complete
     }
 
     @Test
@@ -130,11 +225,13 @@ class MainActivityRestoredTabInstrumentedTest {
     private fun awaitPage(scenario: ActivityScenario<MainActivity>, expectedTab: BrowserTab) {
         val deadline = SystemClock.uptimeMillis() + 30_000L
         var loaded = false
+        var observedUrl = ""
         while (!loaded && SystemClock.uptimeMillis() < deadline) {
             scenario.onActivity { activity ->
                 val controller = activity.browserControllerForTesting()
                 assertEquals(expectedTab.id, controller.selectedTabId)
-                loaded = controller.selectedTab.url == expectedTab.url &&
+                observedUrl = controller.selectedTab.url
+                loaded = observedUrl == expectedTab.url &&
                     controller.selectedTab.title == FIXTURE_TITLE &&
                     controller.selectedBrowserEngineViewForTesting()?.isShown == true
                 assertFalse(
@@ -144,7 +241,7 @@ class MainActivityRestoredTabInstrumentedTest {
             }
             if (!loaded) SystemClock.sleep(50)
         }
-        assertTrue("Last tab must load without typing or a keyboard resize", loaded)
+        assertTrue("Expected ${expectedTab.url} without typing or resizing, saw $observedUrl", loaded)
         var painted = false
         while (!painted && SystemClock.uptimeMillis() < deadline) {
             val screenshot = instrumentation.uiAutomation.takeScreenshot()

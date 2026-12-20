@@ -3299,7 +3299,7 @@ private class GeckoViewBrowserSession(
         return JSONObject(encoded).put(HTTPS_ONLY_RESTORE_URL_KEY, retryUrl).toString()
     }
 
-    override fun restoreSessionState(encodedState: String): Boolean {
+    override fun restoreSessionState(encodedState: String, expectedUrl: String?): Boolean {
         if (closed || isPrivate || encodedState.length !in 1..GeckoSessionStateSnapshotRules.MAX_ENCODED_STATE_CHARS) {
             return false
         }
@@ -3314,6 +3314,9 @@ private class GeckoViewBrowserSession(
         if (!GeckoBootstrapHistoryRules.canRestoreHistory(restoredHistory.urls)) {
             return false
         }
+        // Tab metadata can be newer than Gecko's asynchronous history snapshot.
+        val snapshotUrl = httpsOnlyUrl ?: restoredHistory.currentUrl()
+        if (expectedUrl != null && !sameNavigationUrl(snapshotUrl, expectedUrl)) return false
         latestSessionState = GeckoSession.SessionState(restored)
         pendingRestoredSessionState = restored
         pendingRestoredHttpsOnlyUrl = httpsOnlyUrl

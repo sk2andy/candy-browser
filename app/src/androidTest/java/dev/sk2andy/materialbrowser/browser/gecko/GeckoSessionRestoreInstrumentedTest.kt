@@ -72,7 +72,8 @@ class GeckoSessionRestoreInstrumentedTest {
                     isPrivate = false,
                 )
                 restoredView = restored.createView(context)
-                assertTrue(restored.restoreSessionState(snapshot))
+                assertFalse(restored.restoreSessionState(snapshot, expectedUrl = server.url("elsewhere")))
+                assertTrue(restored.restoreSessionState(snapshot, expectedUrl = server.url("second")))
             }
             try {
                 assertTrue(await { restored.historyUrlAtOffset(-1) == server.url("root") })

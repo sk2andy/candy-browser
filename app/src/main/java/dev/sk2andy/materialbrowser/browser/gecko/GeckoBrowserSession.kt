@@ -455,8 +455,8 @@ internal interface GeckoBrowserSession {
     /** Returns Gecko's own opaque session payload for a regular tab, if Gecko has produced one. */
     fun sessionStateSnapshot(): String? = null
 
-    /** Restores an opaque payload only after the owning regular profile/session has been validated. */
-    fun restoreSessionState(encodedState: String): Boolean = false
+    /** Restores the validated regular profile's opaque state at the expected tab address. */
+    fun restoreSessionState(encodedState: String, expectedUrl: String? = null): Boolean = false
 
     /** Loads a validated HTTP(S) URL. Returns false when validation rejects the input. */
     fun loadUrl(url: String): Boolean

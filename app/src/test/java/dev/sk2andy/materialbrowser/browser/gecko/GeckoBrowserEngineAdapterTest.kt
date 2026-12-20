@@ -409,8 +409,9 @@ class GeckoBrowserEngineAdapterTest {
         )
 
         assertEquals("{native-state}", adapter.sessionStateSnapshot())
-        assertTrue(adapter.restoreSessionState("{restore}"))
+        assertTrue(adapter.restoreSessionState("{restore}", expectedUrl = "https://example.com/current"))
         assertEquals("{restore}", session.restoredState)
+        assertEquals("https://example.com/current", session.restoredExpectedUrl)
         adapter.execute(BrowserEngineCommands.close())
         assertNull(adapter.sessionStateSnapshot())
         assertFalse(adapter.restoreSessionState("{stale}"))
@@ -1028,6 +1029,7 @@ private open class FakeGeckoBrowserSession(
     var desktopMode: Boolean? = null
     var serializedState: String? = null
     var restoredState: String? = null
+    var restoredExpectedUrl: String? = null
     var autoplayBlocked: Boolean? = null
     val audioMutedStates = mutableListOf<Boolean>()
     var mediaCommand: GeckoMediaCommand? = null
@@ -1192,8 +1194,9 @@ private open class FakeGeckoBrowserSession(
 
     override fun sessionStateSnapshot(): String? = serializedState
 
-    override fun restoreSessionState(encodedState: String): Boolean {
+    override fun restoreSessionState(encodedState: String, expectedUrl: String?): Boolean {
         restoredState = encodedState
+        restoredExpectedUrl = expectedUrl
         return true
     }
 
