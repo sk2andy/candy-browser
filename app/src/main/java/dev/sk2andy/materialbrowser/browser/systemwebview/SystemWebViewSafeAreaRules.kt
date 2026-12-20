@@ -1,5 +1,6 @@
 package dev.sk2andy.materialbrowser.browser.systemwebview
 
+import dev.sk2andy.materialbrowser.browser.WebContentTopInsetTransitionState
 import dev.sk2andy.materialbrowser.browser.gecko.GeckoViewInsetLayout
 import dev.sk2andy.materialbrowser.browser.gecko.GeckoViewInsets
 
@@ -12,6 +13,20 @@ internal object SystemWebViewSafeAreaRules {
 
     fun resizesViewportForKeyboard(versionName: String?): Boolean =
         milestone(versionName) >= KEYBOARD_RESIZE_MILESTONE
+
+    fun withDocumentKeyboardMargin(
+        layout: GeckoViewInsetLayout,
+        keyboardBottom: Int,
+    ): GeckoViewInsetLayout? {
+        val renderer = layout.rendererSafeAreaOverride ?: return null
+        if (keyboardBottom <= 0 ||
+            layout.topInsetTransitionState == WebContentTopInsetTransitionState.Other
+        ) return null
+        return layout.copy(
+            margins = layout.margins.copy(bottom = maxOf(layout.margins.bottom, keyboardBottom)),
+            rendererSafeAreaOverride = renderer.copy(bottom = 0),
+        )
+    }
 
     private fun milestone(versionName: String?): Int =
         versionName?.substringBefore('.')?.toIntOrNull() ?: 0

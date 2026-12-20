@@ -5,6 +5,7 @@ import dev.sk2andy.materialbrowser.browser.gecko.GeckoViewInsetLayout
 import dev.sk2andy.materialbrowser.browser.gecko.GeckoViewInsets
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -30,6 +31,31 @@ class SystemWebViewSafeAreaRulesTest {
         assertFalse(SystemWebViewSafeAreaRules.supportsCssSafeAreaInsets(null))
         assertFalse(SystemWebViewSafeAreaRules.supportsCssSafeAreaInsets("dev"))
         assertFalse(SystemWebViewSafeAreaRules.supportsCssSafeAreaInsets(""))
+    }
+
+    @Test
+    fun `document keyboard margin does not add a second bottom inset`() {
+        val layout = GeckoViewInsetLayout(
+            margins = GeckoViewInsets(left = 4, top = 8, right = 0, bottom = 24),
+            rendererSafeAreaOverride = GeckoViewInsets(left = 0, top = 72, right = 0, bottom = 24),
+            scrollableTopInsetPx = 0,
+            topInsetTransitionState = WebContentTopInsetTransitionState.Document,
+        )
+
+        val resized = requireNotNull(SystemWebViewSafeAreaRules.withDocumentKeyboardMargin(layout, 160))
+        assertEquals(layout.margins.copy(bottom = 160), resized.margins)
+        assertEquals(layout.rendererSafeAreaOverride?.copy(bottom = 0), resized.rendererSafeAreaOverride)
+
+        val alreadyReserved = requireNotNull(SystemWebViewSafeAreaRules.withDocumentKeyboardMargin(resized, 160))
+        assertEquals(resized, alreadyReserved)
+        assertNull(SystemWebViewSafeAreaRules.withDocumentKeyboardMargin(layout, 0))
+        assertNull(SystemWebViewSafeAreaRules.withDocumentKeyboardMargin(
+            layout.copy(topInsetTransitionState = WebContentTopInsetTransitionState.Other),
+            160,
+        ))
+        assertNull(SystemWebViewSafeAreaRules.withDocumentKeyboardMargin(
+            layout.copy(rendererSafeAreaOverride = null), 160,
+        ))
     }
 
     @Test

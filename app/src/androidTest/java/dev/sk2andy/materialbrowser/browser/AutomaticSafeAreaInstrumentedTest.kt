@@ -7,6 +7,7 @@ import android.os.SystemClock
 import android.view.View
 import android.view.ViewGroup
 import android.webkit.WebView
+import androidx.core.view.WindowCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.test.core.app.ActivityScenario
@@ -153,6 +154,98 @@ class AutomaticSafeAreaInstrumentedTest {
     @Test
     fun systemWebViewHidesHeaderAndProtectsOpeningDrawer() {
         assertScrollingHeader(AndroidBrowserEngineKind.SystemWebView)
+    }
+
+    @Test
+    fun systemWebViewChatShellKeepsHeaderAndComposerVisibleWithKeyboard() {
+        val engine = AndroidBrowserEngineKind.SystemWebView
+        assertTrue(store.saveAndroidBrowserEngineKind(engine))
+        EdgeToEdgeSiteFixtureServer { SHELL_PAGE }.use { server ->
+            val tab = BrowserTab(
+                id = "chat-ime-layout",
+                lastAccessedAt = System.currentTimeMillis(),
+                url = server.fixtureUrl("/site-matrix/late-layout"),
+            )
+            assertTrue(store.saveTabsImmediately(listOf(tab), tab.id))
+            ActivityScenario.launch<MainActivity>(
+                Intent(context, MainActivity::class.java).setAction(TEST_ACTIVITY_ACTION),
+            ).use { scenario ->
+                fun geometry(expectIme: Boolean): ImeGeometry {
+                    val deadline = SystemClock.elapsedRealtime() + TIMEOUT_MILLIS
+                    var latest: ImeGeometry? = null
+                    while (SystemClock.elapsedRealtime() < deadline) {
+                        scenario.onActivity { activity ->
+                            val ctl = activity.browserControllerForTesting()
+                            val view = ctl.selectedBrowserEngineViewForTesting()?.findWebView() ?: return@onActivity
+                            val report = runCatching { JSONObject(ctl.selectedTab.title) }.getOrNull()
+                                ?: return@onActivity
+                            val insets = ViewCompat.getRootWindowInsets(view) ?: return@onActivity
+                            val loc = IntArray(2)
+                            view.getLocationOnScreen(loc)
+                            val density = report.getDouble("density")
+                            val screen = activity.windowManager.currentWindowMetrics.bounds.bottom
+                            val ime = insets.getInsets(WindowInsetsCompat.Type.ime()).bottom
+                            latest = ImeGeometry(report, loc[0], loc[1], density, screen - ime, ime)
+                        }
+                        val snapshot = latest
+                        if (snapshot != null && snapshot.content.getBoolean("focused") == expectIme &&
+                            (snapshot.imeInset > 100) == expectIme
+                        ) return snapshot
+                        SystemClock.sleep(100L)
+                    }
+                    throw AssertionError("Chat snapshot for IME=$expectIme; latest=$latest")
+                }
+                val device = UiDevice.getInstance(InstrumentationRegistry.getInstrumentation())
+                geometry(false)
+                SystemClock.sleep(650L)
+                val before = geometry(false)
+                assertTrue(device.click(before.inputX.toInt(), before.inputY.toInt()))
+                geometry(true)
+                // Measure after both Android's keyboard and the WebView resize have settled.
+                SystemClock.sleep(900L)
+                val shown = geometry(true)
+                android.util.Log.i("Candy408", "before=$before after=$shown")
+                assertTrue("Composer behind keyboard: $shown", shown.inputY < shown.keyboardTop)
+                assertTrue("Header panned upwards: $before -> $shown", shown.headerY >= before.headerY - 2)
+                val layoutReduction = (before.content.getDouble("height") -
+                    shown.content.getDouble("height")) * shown.density
+                assertEquals("Keyboard inset counted exactly once: $shown", shown.imeInset.toDouble(),
+                    layoutReduction, shown.density * 2)
+                assertEquals("Visual viewport is not additionally offset: $shown", 0.0,
+                    shown.content.getDouble("viewportTop"), 1.0)
+                assertEquals(
+                    "Whole page was panned: $shown",
+                    before.content.getDouble("scroll"),
+                    shown.content.getDouble("scroll"),
+                    1.0,
+                )
+                scenario.onActivity { activity ->
+                    WindowCompat.getInsetsController(activity.window, activity.window.decorView)
+                        .hide(WindowInsetsCompat.Type.ime())
+                    activity.browserControllerForTesting().selectedBrowserEngineViewForTesting()
+                        ?.findWebView()?.evaluateJavascript("document.activeElement?.blur()", null)
+                }
+                val restored = geometry(false)
+                assertTrue("Header under system bar with keyboard: $shown", shown.headerY >= safeTopPx(scenario) - 2)
+                assertTrue("Header must not pan offscreen after dismissal: $restored", restored.headerY >= 0)
+                assertEquals(0.0, restored.content.getDouble("viewportTop"), 1.0)
+                assertEquals(before.content.getDouble("height"), restored.content.getDouble("height"), 2.0)
+            }
+        }
+    }
+
+    private data class ImeGeometry(
+        val content: JSONObject,
+        val originX: Int,
+        val originY: Int,
+        val density: Double,
+        val keyboardTop: Int,
+        val imeInset: Int,
+    ) {
+        private val viewportTop get() = content.optDouble("viewportTop", 0.0)
+        val headerY get() = originY + (content.getDouble("top") - viewportTop) * density
+        val inputX get() = originX + content.getDouble("inputX") * density
+        val inputY get() = originY + (content.getDouble("inputY") - viewportTop) * density
     }
 
     private fun assertScrollingHeader(engine: AndroidBrowserEngineKind) {
@@ -752,6 +845,46 @@ class AutomaticSafeAreaInstrumentedTest {
                 }, 400);
               };
               $TRIGGER_READY
+            </script>
+        """.trimIndent()
+
+        val SHELL_PAGE = """
+            <!doctype html>
+            <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
+            <title>Landing</title>
+            <style>
+              *{box-sizing:border-box} html{height:100%} body{margin:0;min-height:100dvh}
+              #root{min-height:100dvh;display:flex;flex-direction:column}
+              #landing{padding-top:96px} [hidden]{display:none!important}
+              #shell{height:100dvh;overflow:hidden;display:flex;flex-direction:column}
+              header{padding:10px;flex:none} main{flex:1;min-height:0;display:flex;flex-direction:column}
+              article{flex:1;overflow-y:auto} section{height:1800px}
+              form{flex:none;padding:0 12px calc(124px + env(safe-area-inset-bottom))}
+              input{width:100%;height:44px;font-size:16px}
+            </style>
+            <div id="root">
+              <div id="landing">Waiting</div>
+              <div id="shell" hidden>
+                <header><button>Menu</button></header>
+                <main><article><section>Messages</section></article></main>
+                <form><input type="text"></form>
+              </div>
+            </div>
+            <script>
+              setTimeout(() => {
+                document.querySelector('#landing').hidden = true;
+                document.querySelector('#shell').hidden = false;
+                const input = document.querySelector('input');
+                const report = () => {
+                  const rect = input.getBoundingClientRect();
+                  const title = JSON.stringify({top:document.querySelector('header').getBoundingClientRect().top,
+                    bottom:document.querySelector('form').getBoundingClientRect().bottom, scroll:scrollY,
+                    height:innerHeight, viewportTop:visualViewport.offsetTop, density:devicePixelRatio, inputX:rect.x+rect.width/2,
+                    inputY:rect.y+rect.height/2, focused:document.activeElement===input});
+                  if (document.title !== title) document.title = title;
+                };
+                setInterval(report, 100);
+              }, 3600);
             </script>
         """.trimIndent()
 
