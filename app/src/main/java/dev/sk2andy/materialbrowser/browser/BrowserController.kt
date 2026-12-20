@@ -465,6 +465,11 @@ private data class StoppedBrowserEngineNavigation(
     val waitsForViewport: Boolean,
 )
 
+private class PendingBrowserEngineLoadRequest(
+    val session: AndroidBrowserEngineSessionPort,
+    val url: String,
+)
+
 private class PendingInitialBrowserEngineNavigation(
     val session: AndroidBrowserEngineSessionPort,
     val command: BrowserEngineCommand?,
@@ -1615,8 +1620,7 @@ class BrowserController(
     // Unlike navigationGenerations, document identity excludes same-document safe-area refreshes.
     private val browserEngineDocumentGenerations = mutableMapOf<String, Long>()
     private val autoDeAmpReplacementGuards = mutableMapOf<String, AutoDeAmpReplacementGuard>()
-    private val pendingBrowserEngineLoadRequests = mutableMapOf<String, Long>()
-    private var nextBrowserEngineLoadRequestId = 0L
+    private val pendingBrowserEngineLoadRequests = mutableMapOf<String, PendingBrowserEngineLoadRequest>()
     private val automaticNativeTopSafeAreaTabIds = mutableSetOf<String>()
     private val outgoingNativeTopSafeAreaTabIds = mutableSetOf<String>()
     private val webContentSafeAreaSession =
@@ -10574,10 +10578,10 @@ class BrowserController(
         browserEngineSessions[selectedTabId]?.execute(BrowserEngineCommands.forward())
     }
     fun reload() {
-        linkedNativePopupOpeners.remove(selectedTabId)
-        clearExternalNavigationAuthorization(selectedTabId)
-        pendingBrowserEngineLoadRequests.remove(selectedTabId)
-        updateTab(selectedTabId) {
+        val tabId = selectedTabId
+        linkedNativePopupOpeners.remove(tabId)
+        clearExternalNavigationAuthorization(tabId)
+        updateTab(tabId) {
             it.copy(
                 isLoading = true,
                 progress = 0,
@@ -10586,13 +10590,13 @@ class BrowserController(
                 httpStatusCode = null,
             )
         }
-        val session = browserEngineSessionFor(selectedTabId)
-        val stopped = stoppedBrowserEngineNavigations.remove(selectedTabId)
+        val session = browserEngineSessionFor(tabId)
+        val stopped = stoppedBrowserEngineNavigations.remove(tabId)
             ?.takeIf { it.session === session && it.url == selectedTab.url }
         if (stopped != null) {
             if (stopped.waitsForViewport) {
                 setPendingInitialBrowserEngineNavigation(
-                    selectedTabId,
+                    tabId,
                     PendingInitialBrowserEngineNavigation(
                         session = session,
                         command = null,
@@ -10600,18 +10604,28 @@ class BrowserController(
                     ),
                 )
             }
-            loadGeckoWithPrivacy(selectedTabId, session, stopped.url)
+            loadGeckoWithPrivacy(tabId, session, stopped.url)
             return
         }
-        val pending = pendingInitialBrowserEngineNavigations[selectedTabId]
-        if (pending?.session !== session) session.execute(BrowserEngineCommands.reload())
+        reloadBrowserEnginePage(tabId, session)
     }
 
     internal fun reloadSelectedPageAfterExtensionChange() {
         if (!usesGeckoEngine) return
-        clearExternalNavigationAuthorization(selectedTabId)
-        pendingBrowserEngineLoadRequests.remove(selectedTabId)
-        browserEngineSessions[selectedTabId]?.execute(BrowserEngineCommands.reload())
+        val tabId = selectedTabId
+        clearExternalNavigationAuthorization(tabId)
+        browserEngineSessions[tabId]?.let { session -> reloadBrowserEnginePage(tabId, session) }
+    }
+
+    private fun reloadBrowserEnginePage(tabId: String, session: AndroidBrowserEngineSessionPort) {
+        val waiting = pendingBrowserEngineLoadRequests.remove(tabId)
+        if (usesGeckoEngine && waiting != null && waiting.session === session) {
+            // The requested document has not reached Gecko. Retry its exact target through a
+            // fresh policy acknowledgement rather than reloading the outgoing native document.
+            loadGeckoWithPrivacy(tabId, session, waiting.url)
+        } else if (pendingInitialBrowserEngineNavigations[tabId]?.session !== session) {
+            session.execute(BrowserEngineCommands.reload())
+        }
     }
 
     fun retryFailedPage(): Boolean {
@@ -15028,14 +15042,14 @@ class BrowserController(
                 setPendingInitialBrowserEngineNavigation(tabId, waiting)
             }
         } else null
-        val requestId = ++nextBrowserEngineLoadRequestId
-        pendingBrowserEngineLoadRequests[tabId] = requestId
+        val request = PendingBrowserEngineLoadRequest(session, targetUrl)
+        pendingBrowserEngineLoadRequests[tabId] = request
         if (!usesGeckoEngine) session.execute(BrowserEngineCommands.stop())
         session.updatePrivacyPolicy(policy) {
             if (
                 destroyed ||
                 browserEngineSessions[tabId] !== session ||
-                pendingBrowserEngineLoadRequests[tabId] != requestId
+                pendingBrowserEngineLoadRequests[tabId] !== request
             ) {
                 return@updatePrivacyPolicy
             }
@@ -15790,6 +15804,7 @@ class BrowserController(
                 }
             }
             BrowserEngineEventType.Crashed -> {
+                pendingBrowserEngineLoadRequests.remove(event.tabId)
                 pendingNativePopupNavigations.remove(event.tabId)
                 stoppedBrowserEngineNavigations.remove(event.tabId)
                 recordSessionDiagnostic(BrowserSessionDiagnostics.Event.RendererTerminated, event.tabId)
@@ -15827,6 +15842,7 @@ class BrowserController(
                 }
             }
             BrowserEngineEventType.Closed -> {
+                pendingBrowserEngineLoadRequests.remove(event.tabId)
                 pendingNativePopupNavigations.remove(event.tabId)
                 stoppedBrowserEngineNavigations.remove(event.tabId)
                 cancelPendingMemorySessionCheck(event.tabId)

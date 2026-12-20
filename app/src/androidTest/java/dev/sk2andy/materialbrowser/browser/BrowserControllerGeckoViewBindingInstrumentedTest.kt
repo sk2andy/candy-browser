@@ -687,6 +687,89 @@ class BrowserControllerGeckoViewBindingInstrumentedTest {
     }
 
     @Test
+    fun reloadWhileAddressAwaitsPolicyRetriesOnlyThePendingTarget() {
+        composeRule.runOnIdle {
+            val (browserController, session) = createPendingLoadController()
+            browserController.submitAddress("https://old.test/")
+            session.policyReadyCallbacks.removeAt(0)()
+            session.commands.clear()
+
+            val target = "https://pending.test/"
+            browserController.submitAddress(target)
+            val supersededReady = session.policyReadyCallbacks.removeAt(0)
+            browserController.reload()
+            supersededReady()
+
+            assertEquals(
+                "Reload must not reissue the old native page",
+                emptyList<BrowserEngineCommand>(),
+                session.commands,
+            )
+            assertEquals(target, browserController.selectedTab.url)
+            session.policyReadyCallbacks.single()()
+            assertEquals(listOf(BrowserEngineCommands.load(target)), session.commands)
+        }
+    }
+
+    @Test
+    fun extensionChangeRefreshDoesNotReplaceAddressAwaitingPolicy() {
+        composeRule.runOnIdle {
+            val (browserController, session) = createPendingLoadController()
+            val target = "https://pending.test/"
+            browserController.submitAddress(target)
+            val supersededReady = session.policyReadyCallbacks.removeAt(0)
+
+            browserController.reloadSelectedPageAfterExtensionChange()
+            supersededReady()
+
+            assertEquals(
+                "No native reload while an address awaits policy",
+                emptyList<BrowserEngineCommand>(),
+                session.commands,
+            )
+            session.policyReadyCallbacks.single()()
+            assertEquals(listOf(BrowserEngineCommands.load(target)), session.commands)
+        }
+    }
+
+    @Test
+    fun newerAddressStillWinsWhenReloadWasWaitingForPolicy() {
+        composeRule.runOnIdle {
+            val (browserController, session) = createPendingLoadController()
+            browserController.submitAddress("https://pending.test/")
+            val firstReady = session.policyReadyCallbacks.removeAt(0)
+            browserController.reload()
+            assertEquals("Reload must await a new policy", 1, session.policyReadyCallbacks.size)
+            val reloadReady = session.policyReadyCallbacks.removeAt(0)
+            val target = "https://newer.test/"
+            browserController.submitAddress(target)
+
+            firstReady()
+            reloadReady()
+            assertTrue("Only the newest address may dispatch", session.commands.isEmpty())
+            session.policyReadyCallbacks.single()()
+            assertEquals(listOf(BrowserEngineCommands.load(target)), session.commands)
+        }
+    }
+
+    @Test
+    fun replacingSessionBeforeReloadDoesNotReplayItsPendingTarget() {
+        composeRule.runOnIdle {
+            val (browserController, session) = createPendingLoadController()
+            browserController.submitAddress("https://pending.test/")
+            val supersededReady = session.policyReadyCallbacks.removeAt(0)
+            val replacement = ReentrantAttachSession(session.tabId, onFirstAttach = {})
+            browserController.installGeckoEngineSessionForTesting(replacement)
+
+            browserController.reload()
+            supersededReady()
+
+            assertEquals(listOf(BrowserEngineCommands.reload()), replacement.commands)
+            assertTrue(session.commands.none { it.type == BrowserEngineCommandType.Load })
+        }
+    }
+
+    @Test
     fun reloadAfterStoppingPendingAddressWaitsForFreshPolicyAndLoadsTarget() {
         composeRule.runOnIdle {
             val (browserController, session) = createPendingLoadController()

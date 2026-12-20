@@ -202,7 +202,13 @@ class BrowserControllerInitialViewportInstrumentedTest {
     }
 
     @Test
-    fun addressBarReplacementWaitsForInitialViewport() {
+    fun addressBarReplacementWaitsForInitialViewport() = verifyAddressReplacement(reloadWhileUnattached = false)
+
+    @Test
+    fun reloadOfPendingReplacementWaitsForInitialViewportAndLoadsExactlyOnce() =
+        verifyAddressReplacement(reloadWhileUnattached = true)
+
+    private fun verifyAddressReplacement(reloadWhileUnattached: Boolean) {
         EdgeToEdgeSiteFixtureServer { HTML }.use { server ->
             lateinit var host: FrameLayout
             val target = server.fixtureUrl(FIXTURE_PATH)
@@ -231,7 +237,14 @@ class BrowserControllerInitialViewportInstrumentedTest {
                 requireNotNull(browserController.attachSelectedBrowserEngineView(host))
                 assertTrue(browserController.isInitialNavigationWaitingForRendererForTesting())
 
-                browserController.submitAddressFromAddressBar(target)
+                if (reloadWhileUnattached) {
+                    // Both actions share this main-loop turn, so Gecko cannot acknowledge the
+                    // first policy before Reload. No other thread can attach the viewport yet.
+                    browserController.submitAddress(target)
+                    browserController.reload()
+                } else {
+                    browserController.submitAddressFromAddressBar(target)
+                }
             }
             composeRule.waitUntil(timeoutMillis = 30_000L) {
                 controller?.selectedTabForTesting()?.url == target
