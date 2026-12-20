@@ -11,6 +11,7 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.down
+import androidx.compose.ui.test.isDisplayed
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.moveBy
 import androidx.compose.ui.test.onAllNodesWithContentDescription
@@ -266,6 +267,7 @@ class GeckoBottomBarScrollInstrumentedTest {
 
                 compact.performTouchInput { down(center); up() }
                 awaitController(scenario) { !it.isBottomBarCompactFromLoad }
+                composeRule.waitUntil(timeoutMillis = TIMEOUT_MILLIS) { field.isDisplayed() }
                 field.assertIsDisplayed()
                 compact.assertDoesNotExist()
 
