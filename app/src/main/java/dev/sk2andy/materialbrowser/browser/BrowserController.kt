@@ -11900,7 +11900,11 @@ class BrowserController(
 
     private fun scheduleAutoParkedAddressBarProbe(delayMillis: Long) {
         pendingAutoParkedAddressBarProbe?.let(mainHandler::removeCallbacks)
-        if (!isAddressBarAutomaticallyParked || autoParkedAddressBarRect == null) return
+        if (
+            !isAddressBarAutomaticallyParked ||
+            autoParkedAddressBarRect == null ||
+            autoParkedAddressBarOffsetFraction > 0f
+        ) return
         val probe = Runnable {
             pendingAutoParkedAddressBarProbe = null
             val parked = autoParkedAddressBar ?: return@Runnable
@@ -11911,15 +11915,17 @@ class BrowserController(
                 if (
                     autoParkedAddressBar !== parked ||
                     autoParkedAddressBarRect != rect ||
+                    autoParkedAddressBarOffsetFraction > 0f ||
                     browserEngineSessions[parked.first] !== session ||
                     !isAddressBarAutomaticallyParked ||
                     !isAddressBarAutoDockBrowserVisible()
                 ) return@probeTextInputOcclusion
                 if (result == TextInputOcclusionProbeResult.Occluded) {
                     val available = 1f - (addressBarDockPlacement?.verticalFraction ?: 0f)
-                    autoParkedAddressBarOffsetFraction = (
-                        autoParkedAddressBarOffsetFraction + rect.bottomFraction - rect.topFraction
-                    ).coerceAtMost(available)
+                    // Use one clearance nudge per automatic park. The new layout must not
+                    // trigger another nudge over the same editor and push the pill up the edge.
+                    autoParkedAddressBarOffsetFraction =
+                        (rect.bottomFraction - rect.topFraction).coerceIn(0f, available)
                 }
             }
         }

@@ -136,6 +136,51 @@ class AddressBarDockPersistenceInstrumentedTest {
         }
     }
 
+    @Test
+    fun geckoAutoParkedPillDoesNotClimbPastOneHandleHeight() =
+        assertParkedPillDoesNotClimb(AndroidBrowserEngineKind.GeckoView)
+
+    @Test
+    fun systemWebViewAutoParkedPillDoesNotClimbPastOneHandleHeight() =
+        assertParkedPillDoesNotClimb(AndroidBrowserEngineKind.SystemWebView)
+
+    private fun assertParkedPillDoesNotClimb(engine: AndroidBrowserEngineKind) {
+        EdgeToEdgeSiteFixtureServer { _ ->
+            bottomSendButtonHtml().replace("height:80px", "height:65vh")
+        }.use { server ->
+            GestureOnboardingStore(context).markCompleted()
+            ReleaseNotesStore(context).markHandled(BuildConfig.VERSION_CODE.toLong())
+            store.saveAndroidBrowserEngineKind(engine)
+            store.saveStartupAnimationEnabled(false)
+            store.saveOpenHomeOnStartupEnabled(false)
+            store.saveExternalLinkPreviewEnabled(false)
+            store.saveAddressBarDockingEnabled(true)
+            val tab = BrowserTab(
+                id = "tall-editor",
+                url = server.fixtureUrl("/comment"),
+                lastAccessedAt = System.currentTimeMillis(),
+            )
+            assertTrue(store.saveTabsImmediately(listOf(tab), tab.id))
+            ActivityScenario.launch<MainActivity>(mainIntent()).use { scenario ->
+                await(scenario, "Tall editor must request an initial clearance nudge") {
+                    it.isAddressBarAutomaticallyParked && it.autoParkedAddressBarOffsetFraction > 0f
+                }
+                var firstOffset = 0f
+                scenario.onActivity { firstOffset = it.browserControllerForTesting().autoParkedAddressBarOffsetFraction }
+                val quietUntil = SystemClock.elapsedRealtime() + 2_500L
+                do {
+                    scenario.onActivity {
+                        val controller = it.browserControllerForTesting()
+                        assertEquals(AddressBarDockPlacement.Default, controller.addressBarDockPlacement)
+                        assertTrue("Parked pill climbed repeatedly over the same editor",
+                            controller.autoParkedAddressBarOffsetFraction <= firstOffset)
+                    }
+                    SystemClock.sleep(100L)
+                } while (SystemClock.elapsedRealtime() < quietUntil)
+            }
+        }
+    }
+
     private fun assertBottomSendButtonClickable(engine: AndroidBrowserEngineKind) {
         EdgeToEdgeSiteFixtureServer { _ -> bottomSendButtonHtml() }.use { server ->
             GestureOnboardingStore(context).markCompleted()
