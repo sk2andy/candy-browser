@@ -6,6 +6,19 @@ import org.junit.Test
 
 class GeckoDownloadResponseRulesTest {
     @Test
+    fun `resume recognizes the byte range unit irrespective of ASCII case`() {
+        assertTrue(GeckoDownloadResponseRules.matchesResumeContentRange("bYtEs 50-99/100", 50L, 100L))
+    }
+
+    @Test
+    fun `resume rejects a wrong unit offset end or total`() {
+        listOf("items 50-99/100", "byteſ 50-99/100", "bytes 49-99/100", "bytes 50-98/100", "bytes 50-99/101", null)
+            .forEach { range ->
+                assertFalse(GeckoDownloadResponseRules.matchesResumeContentRange(range, 50L, 100L))
+            }
+    }
+
+    @Test
     fun `blob response without HTTP status is accepted`() {
         assertFalse(
             GeckoDownloadResponseRules.shouldRejectStatus(

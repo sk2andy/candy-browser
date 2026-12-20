@@ -460,6 +460,10 @@ class GeckoDownloadTransferInstrumentedTest {
     fun rangeDownloadCanPauseAndResumeWithoutLosingBytes() = runRangeDownload(changedEtag = false)
 
     @Test
+    fun rangeDownloadAcceptsCaseInsensitiveContentRangeUnit() =
+        runRangeDownload(changedEtag = false, contentRangeUnit = "Bytes")
+
+    @Test
     fun rangeDownloadRejectsChangedResource() = runRangeDownload(changedEtag = true)
 
     @Test
@@ -893,6 +897,7 @@ class GeckoDownloadTransferInstrumentedTest {
         interrupted: Boolean = false,
         failRetry: Boolean = false,
         emptyFirstResponse: Boolean = false,
+        contentRangeUnit: String = "bytes",
     ) {
         val payload = ByteArray(128 * 1024) { (it % 251).toByte() }
         val firstChunkSent = CountDownLatch(1)
@@ -962,7 +967,7 @@ class GeckoDownloadTransferInstrumentedTest {
                             output.write(
                                 ("HTTP/1.1 206 Partial Content\r\nContent-Type: application/octet-stream\r\n" +
                                     "Content-Length: ${payload.size - offset}\r\n" +
-                                    "Content-Range: bytes $offset-${payload.lastIndex}/${payload.size}\r\n" +
+                                    "Content-Range: $contentRangeUnit $offset-${payload.lastIndex}/${payload.size}\r\n" +
                                     "ETag: ${if (changedEtag) "\"changed\"" else "\"fixture\""}\r\nConnection: close\r\n\r\n").encodeToByteArray(),
                             )
                             try {

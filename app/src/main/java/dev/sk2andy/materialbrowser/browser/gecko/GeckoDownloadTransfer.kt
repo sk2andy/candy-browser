@@ -81,6 +81,14 @@ internal object GeckoDownloadResponseRules {
         if (allowHttpErrors || statusCode in 200..299) return false
         return statusCode != 0 || !uri.startsWith("blob:", ignoreCase = true)
     }
+
+    fun matchesResumeContentRange(value: String?, offset: Long, total: Long): Boolean {
+        if (value == null || offset < 0L || offset >= total) return false
+        val unit = value.substringBefore(' ')
+        return unit.all { it in 'a'..'z' || it in 'A'..'Z' } &&
+            unit.equals("bytes", ignoreCase = true) &&
+            value.substringAfter(' ', missingDelimiterValue = "") == "$offset-${total - 1}/$total"
+    }
 }
 
 internal fun interface GeckoDownloadCancellation {
@@ -642,7 +650,11 @@ internal class GeckoDownloadTransferManager(
                                 response.body == null || response.statusCode != 206 ||
                                 response.redirected || response.uri != started.sourceUrl ||
                                 response.header("etag") != etag ||
-                                response.header("content-range") != "bytes $offset-${started.totalBytes - 1}/${started.totalBytes}" ||
+                                !GeckoDownloadResponseRules.matchesResumeContentRange(
+                                    response.header("content-range"),
+                                    offset = offset,
+                                    total = started.totalBytes,
+                                ) ||
                                 response.header("content-length")?.toLongOrNull() != started.totalBytes - offset ||
                                 response.header("content-encoding").let { it != null && !it.equals("identity", ignoreCase = true) }
                             ) {
