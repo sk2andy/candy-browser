@@ -82,6 +82,14 @@ internal object GeckoDownloadResponseRules {
         return statusCode != 0 || !uri.startsWith("blob:", ignoreCase = true)
     }
 
+    fun completeInitialContentRangeSize(value: String?): Long? {
+        val total = value?.substringAfterLast('/', missingDelimiterValue = "")
+            ?.takeIf { it.isNotEmpty() && it.all { digit -> digit in '0'..'9' } }
+            ?.toLongOrNull()
+            ?: return null
+        return total.takeIf { matchesResumeContentRange(value, offset = 0L, total = it) }
+    }
+
     fun matchesResumeContentRange(value: String?, offset: Long, total: Long): Boolean {
         if (value == null || offset < 0L || offset >= total) return false
         val unit = value.substringBefore(' ')
@@ -385,12 +393,32 @@ internal class GeckoDownloadTransferManager(
         // Gecko delivers a decoded stream; the encoded HTTP length is not its byte total.
         val contentEncoding = response.header("content-encoding")
         val hasIdentityEncoding = contentEncoding == null || contentEncoding.equals("identity", ignoreCase = true)
-        val totalBytes = if (hasIdentityEncoding) {
-            response.header("content-length")?.toLongOrNull()?.coerceAtLeast(-1L) ?: -1L
+        val contentLength = response.header("content-length")
+        val transfer = operation.transfer
+        val explicitlyRequestedRange = transfer?.request?.headers?.keys?.any { name ->
+            name.equals("range", ignoreCase = true)
+        } == true
+        // A 206 response may contain fewer bytes than the complete file even if its own body
+        // matches Content-Length. Do not publish that fragment as a completed whole download.
+        val completeRangeSize = if (response.statusCode == 206 && !explicitlyRequestedRange) {
+            val size = GeckoDownloadResponseRules.completeInitialContentRangeSize(response.header("content-range"))
+            val multipart = contentType?.substringBefore(';')?.trim()?.equals("multipart/byteranges", ignoreCase = true)
+            if (size == null || !hasIdentityEncoding || multipart == true ||
+                (contentLength != null && contentLength.toLongOrNull() != size)
+            ) {
+                runCatching(body::close)
+                fail(id, operation, listener, GeckoDownloadFailure.Network)
+                return
+            }
+            size
+        } else {
+            null
+        }
+        val totalBytes = completeRangeSize ?: if (hasIdentityEncoding) {
+            contentLength?.toLongOrNull()?.coerceAtLeast(-1L) ?: -1L
         } else {
             -1L
         }
-        val transfer = operation.transfer
         val etag = response.header("etag")
         val canResume = transfer != null && transfer.request.method.equals("GET", ignoreCase = true) &&
             transfer.request.body == null && transfer.request.uri == response.uri && !response.redirected &&

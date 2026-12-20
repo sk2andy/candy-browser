@@ -1,6 +1,8 @@
 package dev.sk2andy.materialbrowser.browser.gecko
 
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -16,6 +18,17 @@ class GeckoDownloadResponseRulesTest {
             .forEach { range ->
                 assertFalse(GeckoDownloadResponseRules.matchesResumeContentRange(range, 50L, 100L))
             }
+    }
+
+    @Test
+    fun `an initial range must cover the entire known representation`() {
+        assertEquals(10L, GeckoDownloadResponseRules.completeInitialContentRangeSize("Bytes 0-9/10"))
+        listOf(
+            "bytes 5-9/10", "bytes 0-4/10", "bytes 0-9/*", "bytes 0-9/+10",
+            "bytes 0-0/0", "bytes 0-9/9223372036854775808", "items 0-9/10", null,
+        ).forEach { range ->
+            assertNull(range, GeckoDownloadResponseRules.completeInitialContentRangeSize(range))
+        }
     }
 
     @Test

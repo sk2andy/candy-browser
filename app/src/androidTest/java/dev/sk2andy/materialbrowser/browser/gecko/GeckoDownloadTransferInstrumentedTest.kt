@@ -66,6 +66,91 @@ class GeckoDownloadTransferInstrumentedTest {
     }
 
     @Test
+    fun initialPartialResponseNeverPublishesAnIncompleteFile() {
+        val manager = AtomicReference<GeckoDownloadTransferManager>()
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        instrumentation.runOnMainSync {
+            manager.set(GeckoDownloadTransferManager(context, testExecutor()))
+        }
+        try {
+            val cases = listOf(
+                Triple("missing-prefix", "bytes 5-9/10", "56789"),
+                Triple("missing-suffix", "bytes 0-4/10", "01234"),
+                Triple("wrong-length", "bytes 0-9/10", "01234"),
+                Triple("complete", "bytes 0-9/10", "0123456789"),
+            )
+            for ((kind, range, body) in cases) {
+                val name = "candy-fresh-206-$kind.bin"
+                savedNames += name
+                val result = CountDownLatch(1)
+                val failure = AtomicReference<GeckoDownloadFailure?>()
+                val serverFailure = AtomicReference<Throwable?>()
+                val completed = AtomicReference<Long?>()
+                ServerSocket(0).use { server ->
+                    server.soTimeout = 20_000
+                    val worker = Thread {
+                        runCatching {
+                            server.accept().use { client ->
+                                val reader = client.getInputStream().bufferedReader()
+                                while (!reader.readLine().isNullOrEmpty()) Unit
+                                client.getOutputStream().use { output ->
+                                    output.write(
+                                        (
+                                            "HTTP/1.1 206 Partial Content\r\n" +
+                                                "Content-Type: application/octet-stream\r\n" +
+                                                "Content-Disposition: attachment; filename=\"$name\"\r\n" +
+                                                "Content-Range: $range\r\n" +
+                                                "Content-Length: ${body.length}\r\n" +
+                                                "Connection: close\r\n\r\n" + body
+                                            ).encodeToByteArray(),
+                                    )
+                                }
+                            }
+                        }.onFailure(serverFailure::set)
+                    }.apply { isDaemon = true; start() }
+                    instrumentation.runOnMainSync {
+                        manager.get().start(
+                            GeckoDownloadTransferRequest(
+                                owner = GeckoDownloadOwner("test-profile", isPrivate = false, sessionKey = this),
+                                request = WebRequest.Builder("http://127.0.0.1:${server.localPort}/$name").build(),
+                                fetchFlags = GeckoWebExecutor.FETCH_FLAGS_NO_REDIRECTS,
+                            ),
+                            object : GeckoDownloadTransferListener {
+                                override fun onStarted(start: GeckoDownloadTransferStart) = Unit
+
+                                override fun onComplete(bytesReceived: Long) {
+                                    completed.set(bytesReceived)
+                                    result.countDown()
+                                }
+
+                                override fun onFailed(reason: GeckoDownloadFailure) {
+                                    failure.set(reason)
+                                    result.countDown()
+                                }
+                            },
+                        )
+                    }
+                    assertTrue("$kind transfer did not finish", result.await(20, TimeUnit.SECONDS))
+                    worker.join(5_000)
+                    assertFalse("$kind fixture server did not finish", worker.isAlive)
+                    assertNull(serverFailure.get())
+                }
+                if (kind == "complete") {
+                    assertNull(failure.get())
+                    assertEquals(10L, completed.get())
+                    assertArrayEquals(body.encodeToByteArray(), storedDownload(name))
+                } else {
+                    assertNull("$kind must never complete", completed.get())
+                    assertEquals(kind, GeckoDownloadFailure.Network, failure.get())
+                    assertNull("$kind must never create a visible file", storedDownload(name))
+                }
+            }
+        } finally {
+            manager.get().close()
+        }
+    }
+
+    @Test
     fun decodedDownloadDoesNotUseCompressedContentLengthForProgress() {
         val name = "candy-gecko-compressed-fixture.bin"
         savedNames += name
