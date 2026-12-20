@@ -1424,6 +1424,64 @@ test('unchanged cover protection adds missing body padding when normal flow appe
   assert.equal(f.computed(header).top, '32px');
 });
 
+test('a late top-level chat shell reveal protects normal flow without a click or resize', () => {
+  const f = fixture({ viewportContent: 'viewport-fit=cover' });
+  const shell = f.element('static', 'auto');
+  shell.setAttribute('hidden', '');
+  shell.computed.display = 'none';
+  const header = f.element('static', 'auto', 'header');
+  shell.append(header);
+  header.content = 'Chat';
+  header.rect = { top: 0, left: 0, width: 800, height: 48, right: 800, bottom: 48 };
+  const unrelated = f.element('static', 'auto');
+  unrelated.setAttribute('hidden', '');
+  unrelated.rect = { top: 100, left: 0, width: 800, height: 48, right: 800, bottom: 148 };
+  f.start();
+  f.advance(4000);
+  f.flush();
+  assert.equal(f.diagnostics().active, false);
+
+  unrelated.removeAttribute('hidden');
+  f.dispatchMutations([{ type: 'attributes', target: unrelated, attributeName: 'hidden', oldValue: '' }]);
+  assert.equal(f.diagnostics().active, false, 'An unrelated reveal does not consume the early protection');
+  shell.computed.display = 'block';
+  shell.removeAttribute('hidden');
+  f.dispatchMutations([{ type: 'attributes', target: shell, attributeName: 'hidden', oldValue: '' }]);
+  assert.equal(f.diagnostics().active, true);
+  assert.equal(f.computed(f.body).paddingTop, '32px', 'Protect visible controls before the next paint');
+  f.flush();
+  const stable = { ...f.reads };
+  for (let update = 0; update < 20; update++) {
+    unrelated.setAttribute('hidden', '');
+    f.dispatchMutations([{ type: 'attributes', target: unrelated, attributeName: 'hidden', oldValue: null }]);
+    unrelated.removeAttribute('hidden');
+    f.dispatchMutations([{ type: 'attributes', target: unrelated, attributeName: 'hidden', oldValue: '' }]);
+  }
+  f.flush();
+  assert.equal(f.reads.rect, stable.rect, 'Unrelated subsequent updates do no layout reads');
+  assert.equal(f.computed(f.body).paddingTop, '32px', 'Do not change the settled layout');
+});
+
+test('cover shell reveal does not take ownership of positioned widgets or modal menus', () => {
+  for (const [position, role] of [['fixed', null], ['absolute', null], ['static', 'dialog']]) {
+    const f = fixture({ viewportContent: 'viewport-fit=cover' });
+    const panel = f.element(position, '0px');
+    panel.setAttribute('hidden', '');
+    if (role) panel.setAttribute('role', role);
+    panel.computed.display = 'none';
+    const header = f.element('static', 'auto', 'header');
+    header.content = 'Widget';
+    header.rect = { top: 0, left: 0, width: 800, height: 48, right: 800, bottom: 48 };
+    panel.append(header);
+    f.start();
+    panel.computed.display = 'block';
+    panel.removeAttribute('hidden');
+    f.dispatchMutations([{ type: 'attributes', target: panel, attributeName: 'hidden', oldValue: '' }]);
+    assert.equal(f.diagnostics().active, false);
+    assert.equal(f.computed(f.body).paddingTop, '0px');
+  }
+});
+
 test('cover body scroll lock gains its inset before the debounced worker', () => {
   const f = fixture({ viewportContent: 'viewport-fit=cover' });
   const header = f.element('sticky', '0px', 'header');

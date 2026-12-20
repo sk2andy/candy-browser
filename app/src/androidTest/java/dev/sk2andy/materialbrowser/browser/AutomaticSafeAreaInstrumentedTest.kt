@@ -157,6 +157,19 @@ class AutomaticSafeAreaInstrumentedTest {
     }
 
     @Test
+    fun geckoProtectsTopLevelChatShellOnItsFirstVisibleFrame() {
+        val page = SHELL_PAGE.replace("const title = JSON.stringify", "const title = 'Revealed|' + JSON.stringify")
+        withSafeAreaPage(AndroidBrowserEngineKind.GeckoView, page) { scenario ->
+            val report = JSONObject(awaitPage(scenario, "Revealed").substringAfter('|'))
+            val density = report.getDouble("density")
+            val safeTop = safeTopPx(scenario).toDouble()
+            assertEquals(safeTop, report.getDouble("firstHeaderTop") * density, 2.0)
+            assertEquals(safeTop, report.getDouble("top") * density, 2.0)
+            assertEquals(0.0, report.getDouble("scroll"), 1.0)
+        }
+    }
+
+    @Test
     fun systemWebViewChatShellKeepsHeaderAndComposerVisibleWithKeyboard() =
         assertChatShellKeyboard(SHELL_PAGE)
 
@@ -223,6 +236,15 @@ class AutomaticSafeAreaInstrumentedTest {
                 geometry(false)
                 SystemClock.sleep(650L)
                 val before = geometry(false)
+                val safeTop = safeTopPx(scenario) - 2
+                assertTrue(
+                    "The visible chat header overlaps the status bar on the first frame after reveal: $before",
+                    before.originY + before.content.getDouble("firstHeaderTop") * before.density >= safeTop,
+                )
+                assertTrue(
+                    "The visible chat header is behind the status bar before any keyboard interaction: $before",
+                    before.headerY >= safeTop,
+                )
                 assertTrue(device.click(before.inputX.toInt(), before.inputY.toInt()))
                 geometry(true)
                 // Measure after both Android's keyboard and the WebView resize have settled.
@@ -914,17 +936,23 @@ class AutomaticSafeAreaInstrumentedTest {
               setTimeout(() => {
                 document.querySelector('#landing').hidden = true;
                 document.querySelector('#shell').hidden = false;
+                const header = document.querySelector('header');
                 const input = document.querySelector('input');
+                let firstHeaderTop;
                 const report = () => {
                   const rect = input.getBoundingClientRect();
-                  const title = JSON.stringify({top:document.querySelector('header').getBoundingClientRect().top,
+                  const title = JSON.stringify({top:header.getBoundingClientRect().top, firstHeaderTop,
                     bottom:document.querySelector('form').getBoundingClientRect().bottom, scroll:scrollY,
                     height:innerHeight, viewportTop:visualViewport.offsetTop, density:devicePixelRatio,
                     path:location.pathname, inputX:rect.x+rect.width/2,
                     inputY:rect.y+rect.height/2, focused:document.activeElement===input});
                   if (document.title !== title) document.title = title;
                 };
-                setInterval(report, 100);
+                requestAnimationFrame(() => {
+                  firstHeaderTop = header.getBoundingClientRect().top;
+                  report();
+                  setInterval(report, 100);
+                });
               }, 3600);
             </script>
         """.trimIndent()

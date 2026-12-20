@@ -113,6 +113,7 @@
   let backdropPriorityCandidates = [];
   let backdropActivationStates = new WeakMap();
   let coverLayoutMutationStates = new WeakMap();
+  let coverShellRevealGeneration = null;
   let coverLayoutPending = false;
   let coverLayoutDue = 0;
   let routeCoverSettlingUntil = 0;
@@ -2032,6 +2033,23 @@
     return role === "banner" || role === "navigation";
   }
 
+  function isCoverShellReveal(record) {
+    if (record.type !== "attributes" || record.attributeName !== "hidden" || record.oldValue === null) return false;
+    const target = record.target;
+    if (!(target instanceof Element) || target.hasAttribute("hidden")) return false;
+    const parent = target.parentElement;
+    if (target !== document.body && parent !== document.body && parent?.parentElement !== document.body) return false;
+    const header = target.matches(semanticHeaderSelector) ? target : target.firstElementChild;
+    if (!header?.matches(semanticHeaderSelector)) return false;
+    for (let element = header; element && element !== document.body; element = element.parentElement) {
+      // Only a normal-flow shell: menu overlays and positioned widgets have independent rules.
+      if (hasViewportOverlayHint(element)) return false;
+      const style = getComputedStyle(element);
+      if (!visible(style) || !["static", "relative"].includes(style.position)) return false;
+    }
+    return intersectsTop(header.getBoundingClientRect(), inset);
+  }
+
   function containsRelevantAddedNode(nodes, selector) {
     const queue = Array.from(nodes || []).slice(0, 8).map((element) => ({ element, depth: 0 }));
     let remaining = 64;
@@ -2674,7 +2692,12 @@
       return containsRelevantAddedNode(record.addedNodes, selector) ||
         containsRelevantAddedNode(record.removedNodes, selector);
     });
-    if (changedCoverLayout && (wasCover || viewportFitCoversSafeArea())) {
+    const coverShellRevealed = wasCover && configuration.safeAreaEnabled && !configuration.active &&
+      coverShellRevealGeneration !== configuration.navigationGeneration && records.slice(0, 32).some(isCoverShellReveal);
+    if (coverShellRevealed) coverShellRevealGeneration = configuration.navigationGeneration;
+    if (coverShellRevealed || (changedCoverLayout && (wasCover || viewportFitCoversSafeArea()))) {
+      // A hydrated top-level shell can reveal an unsafe header without inserting any nodes.
+      // Reclassify once for this route in the same task so it has no unprotected first paint.
       coverLayoutRevision++;
       configure();
     } else if (coverAttributeChanged && wasCover) {
