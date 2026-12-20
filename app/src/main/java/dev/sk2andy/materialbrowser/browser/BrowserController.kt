@@ -8756,6 +8756,7 @@ class BrowserController(
                     clearExternalAppNavigationRecovery(pending.source)
                     openExternalAppFallback(pending.source, pending.safeHttpUrl, pending.grant)
                 } else {
+                    closeEmptyPromptPopupWithoutWebFallback(pending)
                     Toast.makeText(
                         activity,
                         activity.getString(R.string.toast_no_matching_app),
@@ -8773,7 +8774,19 @@ class BrowserController(
         externalAppPrompt = null
         if (isExternalAppPromptCurrent(pending)) {
             scheduleExternalNavigationRollback(pending)
+            if (promptId != null) closeEmptyPromptPopupWithoutWebFallback(pending)
         }
+    }
+
+    private fun closeEmptyPromptPopupWithoutWebFallback(pending: PendingExternalAppPrompt) {
+        if (pending.safeHttpUrl != null || pending.webTargetUrl != null ||
+            !isExternalAppPromptCurrent(pending)
+        ) return
+        val requestUri = Uri.parse(pending.requestUrl)
+        if (externalApps.browserOnlyIntentTarget(requestUri) != null) return
+        closeEmptySystemAppRedirectPopup(
+            pending.source, pending.isRedirect, expectedMode = ExternalAppLinkHandling.AskEveryTime,
+        )
     }
 
     private fun scheduleExternalNavigationRollback(pending: PendingExternalAppPrompt) {

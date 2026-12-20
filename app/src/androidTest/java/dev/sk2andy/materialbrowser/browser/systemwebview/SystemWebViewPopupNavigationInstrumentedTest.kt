@@ -152,6 +152,98 @@ class SystemWebViewPopupNavigationInstrumentedTest {
     }
 
     @Test
+    fun cancellingAppOnlyRedirectPromptReturnsToOpener() =
+        verifyDismissedAppOnlyRedirectPopup(confirm = false)
+
+    @Test
+    fun confirmingAppOnlyRedirectWithoutHandlerReturnsToOpener() =
+        verifyDismissedAppOnlyRedirectPopup(confirm = true)
+
+    private fun verifyDismissedAppOnlyRedirectPopup(confirm: Boolean) {
+        composeRule.runOnIdle { controller.updateExternalAppLinkHandling(ExternalAppLinkHandling.AskEveryTime) }
+        PopupFixtureServer(holdAppRedirect = true).use { server ->
+            val url = server.url("/app-redirect-opener")
+            openPage(url, "App link opener")
+            val (opener, tabIds) = composeRule.runOnIdle {
+                controller.selectedTabId to controller.tabs.map { it.id }
+            }
+            tapPage()
+            releasePopupRedirectAfterSelection(server, opener)
+            val promptId = awaitExternalAppPromptId()
+            composeRule.runOnIdle {
+                if (confirm) controller.confirmExternalAppPrompt(promptId)
+                else controller.dismissExternalAppPrompt(promptId)
+            }
+            composeRule.waitUntil(5_000) {
+                composeRule.runOnIdle { controller.selectedTabId == opener }
+            }
+            composeRule.runOnIdle {
+                assertEquals(tabIds, controller.tabs.map { it.id })
+                assertEquals(url, controller.selectedTab.url)
+                assertEquals("App link opener", controller.selectedTab.title)
+                assertNull(controller.selectedTab.error)
+                assertNull(controller.externalAppPrompt)
+            }
+        }
+    }
+
+    @Test
+    fun cancellingAppOnlyPromptDoesNotCloseCommittedPopup() {
+        composeRule.runOnIdle { controller.updateExternalAppLinkHandling(ExternalAppLinkHandling.AskEveryTime) }
+        PopupFixtureServer().use { server ->
+            openPage(server.url("/committed-app-opener"), "App link opener")
+            val opener = composeRule.runOnIdle { controller.selectedTabId }
+            val popupUrl = server.url("/committed-app-popup")
+            val popup = openPopup(opener, popupUrl, "Committed popup")
+            tapPage()
+            assertTrue(server.appRedirectSent.await(10, TimeUnit.SECONDS))
+            val promptId = awaitExternalAppPromptId()
+            composeRule.runOnIdle { controller.dismissExternalAppPrompt(promptId) }
+            awaitPage(popupUrl, "Committed popup")
+            composeRule.runOnIdle { assertEquals(popup, controller.selectedTabId) }
+        }
+    }
+
+    @Test
+    fun confirmingAppOnlyPromptWithValidWebFallbackKeepsPopup() {
+        composeRule.runOnIdle { controller.updateExternalAppLinkHandling(ExternalAppLinkHandling.AskEveryTime) }
+        PopupFixtureServer(holdAppRedirect = true).use { server ->
+            openPage(server.url("/browser-fallback-opener"), "App link opener")
+            val opener = composeRule.runOnIdle { controller.selectedTabId }
+            tapPage()
+            val popup = releasePopupRedirectAfterSelection(server, opener)
+            val promptId = awaitExternalAppPromptId()
+            composeRule.runOnIdle { controller.confirmExternalAppPrompt(promptId) }
+            awaitPage(server.url("/browser-fallback-result"), "Browser fallback")
+            composeRule.runOnIdle {
+                assertEquals(popup, controller.selectedTabId)
+                assertEquals(opener, controller.selectedTab.openerTabId)
+            }
+        }
+    }
+
+    private fun releasePopupRedirectAfterSelection(server: PopupFixtureServer, opener: String): String {
+        assertTrue(server.appRedirectRequested.await(10, TimeUnit.SECONDS))
+        composeRule.waitUntil(10_000) {
+            composeRule.runOnIdle { controller.selectedTab.openerTabId == opener }
+        }
+        val popup = composeRule.runOnIdle {
+            controller.attachSelectedWebView(host)
+            controller.selectedTabId
+        }
+        server.releaseAppRedirect.countDown()
+        assertTrue(server.appRedirectSent.await(10, TimeUnit.SECONDS))
+        return popup
+    }
+
+    private fun awaitExternalAppPromptId(): Long {
+        composeRule.waitUntil(10_000) {
+            composeRule.runOnIdle { controller.externalAppPrompt != null }
+        }
+        return composeRule.runOnIdle { requireNotNull(controller.externalAppPrompt).id }
+    }
+
+    @Test
     fun automaticUnavailableAppRedirectClosesTheSelectedEmptyPopup() {
         composeRule.runOnIdle { controller.updateExternalAppLinkHandling(ExternalAppLinkHandling.Automatic) }
         PopupFixtureServer(holdAppRedirect = true).use { server ->
