@@ -3944,7 +3944,13 @@ private class GeckoViewBrowserSession(
         if (closed) return
         privacyBound = false
         privacyFailureDescription = description
-        stoppedInitialUrl = pendingInitialUrl ?: pendingFailedPageRetryUrl
+        // The native snapshot may have been queued before a first document ever loaded.
+        // Keep only its validated ordinary web target for a manual reload, never its body/state
+        // or a protected HTTPS-only warning's separate retry target.
+        val ordinaryRestoreUrl = pendingRestoredHistoryState?.currentUrl()
+            ?.takeIf { pendingRestoredHttpsOnlyUrl == null }
+            ?.let(BrowserUriPolicy::normalizeHttpUrl)
+        stoppedInitialUrl = pendingInitialUrl ?: pendingFailedPageRetryUrl ?: ordinaryRestoreUrl
         pendingInitialUrl = null
         pendingFailedPageRetryUrl = null
         pendingRestoredSessionState = null

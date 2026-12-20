@@ -14,11 +14,16 @@ import dev.sk2andy.materialbrowser.shared.browser.BrowserEngineEventType
 import java.net.InetAddress
 import java.net.ServerSocket
 import java.util.UUID
+import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.CopyOnWriteArrayList
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.mozilla.geckoview.AllowOrDeny
+import org.mozilla.geckoview.GeckoResult
+import org.mozilla.geckoview.GeckoSession
 import org.mozilla.geckoview.GeckoView
 
 @RunWith(AndroidJUnit4::class)
@@ -149,6 +154,81 @@ class GeckoSessionRestoreInstrumentedTest {
             }
         } finally {
             server.close()
+        }
+    }
+
+    @Test
+    fun reloadAfterInterruptedBootstrapRetainsTheSavedGeckoTarget() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val profileId = "restore-reload-after-bootstrap-${UUID.randomUUID()}"
+        val events = CopyOnWriteArrayList<BrowserEngineEvent>()
+        FixtureServer().use { server ->
+            val target = server.url("saved")
+            val snapshot = captureSnapshot(context, profileId, server.url("root"), target)
+            val previousRequests = server.requestCount("/saved")
+            lateinit var restored: AndroidBrowserEngineSessionPort
+            lateinit var view: View
+            instrumentation.runOnMainSync {
+                restored = session(context, REGULAR_TAB_ID, profileId, isPrivate = false, eventSink = events::add)
+                view = restored.createView(context)
+                val native = requireNotNull(view.findGeckoView().session)
+                val delegate = requireNotNull(native.navigationDelegate)
+                native.navigationDelegate = object : GeckoSession.NavigationDelegate by delegate {
+                    override fun onLoadRequest(
+                        session: GeckoSession,
+                        request: GeckoSession.NavigationDelegate.LoadRequest,
+                    ): GeckoResult<AllowOrDeny>? {
+                        if (!CandyPrivacyHostContract.isBootstrapDocumentUrl(request.uri)) {
+                            return delegate.onLoadRequest(session, request)
+                        }
+                        // Interrupt exactly one real binding attempt; do not authorize any page.
+                        session.navigationDelegate = delegate
+                        return GeckoResult.deny()
+                    }
+                }
+                assertTrue(restored.restoreSessionState(snapshot, expectedUrl = target))
+            }
+            try {
+                assertTrue("Expected the real bootstrap timeout", await {
+                    events.any { it.type == BrowserEngineEventType.NavigationFailed &&
+                        it.failureDescription?.contains("session bootstrap binding") == true }
+                })
+                assertEquals("The page must not be sent before binding", previousRequests, server.requestCount("/saved"))
+                assertFalse(events.any { it.type == BrowserEngineEventType.NavigationCommitted && it.address == target })
+
+                execute(restored, BrowserEngineCommands.reload())
+
+                assertTrue("Reload did not recover the saved address: $events", await {
+                    events.any { it.type == BrowserEngineEventType.NavigationCommitted && it.address == target }
+                })
+                assertEquals(previousRequests + 1, server.requestCount("/saved"))
+            } finally {
+                instrumentation.runOnMainSync {
+                    restored.releaseView(view)
+                    restored.execute(BrowserEngineCommands.close())
+                }
+            }
+        }
+    }
+
+    private fun captureSnapshot(context: Context, profileId: String, root: String, leaf: String): String {
+        lateinit var source: AndroidBrowserEngineSessionPort
+        lateinit var view: View
+        instrumentation.runOnMainSync {
+            source = session(context, REGULAR_TAB_ID, profileId, isPrivate = false)
+            view = source.createView(context)
+        }
+        try {
+            execute(source, BrowserEngineCommands.load(root))
+            assertTrue("Native fixture root did not load", await { source.historyUrlAtOffset(0) == root })
+            execute(source, BrowserEngineCommands.load(leaf))
+            assertTrue("Native fixture leaf did not enter history", await { source.historyUrlAtOffset(-1) == root })
+            return requireNotNull(source.sessionStateSnapshot())
+        } finally {
+            instrumentation.runOnMainSync {
+                source.releaseView(view)
+                source.execute(BrowserEngineCommands.close())
+            }
         }
     }
 
@@ -297,12 +377,13 @@ class GeckoSessionRestoreInstrumentedTest {
         tabId: String,
         profileId: String,
         isPrivate: Boolean,
+        eventSink: BrowserEngineEventSink = BrowserEngineEventSink { },
     ): AndroidBrowserEngineSessionPort = GeckoBrowserEngineSessionFactory(context).create(
         tabId = tabId,
         profileId = profileId,
         isPrivate = isPrivate,
         contentKind = BrowserEngineContentKind.RegularTab,
-        eventSink = BrowserEngineEventSink { },
+        eventSink = eventSink,
     )
 
     private fun execute(
@@ -329,6 +410,7 @@ class GeckoSessionRestoreInstrumentedTest {
     }
 
     private class FixtureServer : AutoCloseable {
+        private val requests = ConcurrentHashMap<String, Int>()
         private val socket = ServerSocket(0, REQUEST_BACKLOG, InetAddress.getByName("127.0.0.1"))
         private val baseUrl = "http://127.0.0.1:${socket.localPort}/"
         private val thread = Thread({ serve() }, "gecko-session-restore-fixture").apply {
@@ -338,12 +420,15 @@ class GeckoSessionRestoreInstrumentedTest {
 
         fun url(path: String): String = "$baseUrl$path"
 
+        fun requestCount(path: String): Int = requests[path] ?: 0
+
         private fun serve() {
             while (!socket.isClosed) {
                 runCatching {
                     socket.accept().use { connection ->
                         val reader = connection.getInputStream().bufferedReader()
                         val path = reader.readLine()?.split(' ')?.getOrNull(1).orEmpty()
+                        requests.merge(path, 1, Int::plus)
                         while (true) {
                             val header = reader.readLine() ?: break
                             if (header.isEmpty()) break
@@ -352,6 +437,7 @@ class GeckoSessionRestoreInstrumentedTest {
                         connection.getOutputStream().apply {
                             write("HTTP/1.1 200 OK\r\n".toByteArray())
                             write("Content-Type: text/html; charset=utf-8\r\n".toByteArray())
+                            write("Cache-Control: no-store\r\n".toByteArray())
                             write("Content-Length: ${body.size}\r\nConnection: close\r\n\r\n".toByteArray())
                             write(body)
                             flush()
