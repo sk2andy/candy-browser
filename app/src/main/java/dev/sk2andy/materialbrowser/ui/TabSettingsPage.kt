@@ -51,6 +51,7 @@ import kotlin.math.roundToInt
 internal object TabSettingsTestTags {
     const val StackFolderMode = "tab_settings_stack_folder_mode"
     const val AutoCreateLinkStacks = "tab_settings_auto_create_link_stacks"
+    const val NewTabAddressFocus = "tab_settings_new_tab_address_focus"
     const val ResidentTabLimit = "tab_settings_resident_limit"
     const val ListStartsAtBottom = "tab_settings_list_starts_at_bottom"
     const val AutomaticSorting = "tab_settings_automatic_sorting"
@@ -86,6 +87,7 @@ internal fun TabsAndGesturesSettingsPage(
     tabListStartsAtBottom: Boolean,
     automaticTabSortingEnabled: Boolean,
     newTabsInCurrentStackEnabled: Boolean = false,
+    newTabAddressFocusEnabled: Boolean = true,
     autoCreateLinkStacksEnabled: Boolean = false,
     isClosedTabUndoEnabled: Boolean = false,
     dismissResistancePercent: Int,
@@ -106,6 +108,7 @@ internal fun TabsAndGesturesSettingsPage(
     onTabListStartsAtBottomChanged: (Boolean) -> Unit,
     onAutomaticTabSortingEnabledChanged: (Boolean) -> Unit,
     onNewTabsInCurrentStackEnabledChanged: (Boolean) -> Unit = {},
+    onNewTabAddressFocusEnabledChanged: (Boolean) -> Unit = {},
     onAutoCreateLinkStacksEnabledChanged: (Boolean) -> Unit = {},
     onClosedTabUndoEnabledChanged: (Boolean) -> Unit = {},
     onDismissResistancePercentChanged: (Int) -> Unit,
@@ -181,6 +184,16 @@ internal fun TabsAndGesturesSettingsPage(
                     title = stringResource(R.string.settings_tab_stack_folder_mode),
                     value = tabStackFolderMode.displayName(), onClick = onTabStackFolder, enabled = true,
                     modifier = Modifier.testTag(TabSettingsTestTags.StackFolderMode),
+                )
+                SettingsPreferenceDivider()
+                val addressFocusTitle = stringResource(R.string.settings_new_tab_address_focus_title)
+                SettingsSwitch(
+                    title = addressFocusTitle,
+                    subtitle = stringResource(R.string.settings_new_tab_address_focus_summary),
+                    checked = newTabAddressFocusEnabled,
+                    onCheckedChange = onNewTabAddressFocusEnabledChanged,
+                    modifier = Modifier.testTag(TabSettingsTestTags.NewTabAddressFocus)
+                        .settingsSearchTarget(addressFocusTitle),
                 )
                 SettingsPreferenceDivider()
                 SettingsSwitch(

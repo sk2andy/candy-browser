@@ -18,6 +18,8 @@ and language selectors are outside this bounded redesign.
 
 ## Destination and dependency map
 
+**Tabs → Focus address bar in new tabs** is on by default. Turning it off leaves a new blank tab open without automatically opening the editor or keyboard. It does not change explicit searching or address-bar taps, startup focus, or tabs opened to an existing URL.
+
 | Existing location | Connected destination / groups | Options and dependencies retained |
 | --- | --- | --- |
 | Home | Browsing; Tabs; Gestures; Theme & interface; Extensions; Privacy & data; About | Every existing navigation entry; Firefox extensions only with engine callback; developer options only after existing unlock; About long press retains unlock |

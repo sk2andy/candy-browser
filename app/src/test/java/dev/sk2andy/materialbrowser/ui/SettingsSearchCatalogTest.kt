@@ -32,6 +32,20 @@ class SettingsSearchCatalogTest {
     }
 
     @Test
+    fun `new tab address focus is searchable separately from startup focus`() {
+        val entries = settingsSearchDefinitions(SettingsSearchAvailability()).associateBy { it.id }
+
+        assertEquals(
+            SettingsDestination.Tabs,
+            entries.getValue("settings_new_tab_address_focus_title").destination,
+        )
+        assertEquals(
+            SettingsDestination.BrowserStartup,
+            entries.getValue("settings_startup_address_focus_title").destination,
+        )
+    }
+
+    @Test
     fun `new tab wallpaper search opens Startup only when the editor is available`() {
         val id = "action_customize_new_tab_wallpaper"
         assertFalse(id in ids(SettingsSearchAvailability()))

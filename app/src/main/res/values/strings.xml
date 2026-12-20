@@ -1654,6 +1654,8 @@
     <string name="settings_home_pages_internal" tools:ignore="MissingTranslation">Internal start page</string>
     <string name="settings_home_pages_empty" tools:ignore="MissingTranslation">Empty = internal start page</string>
     <string name="settings_home_pages_invalid" tools:ignore="MissingTranslation">Enter a valid HTTP or HTTPS website address.</string>
+    <string name="settings_new_tab_address_focus_title" tools:ignore="MissingTranslation">Focus address bar in new tabs</string>
+    <string name="settings_new_tab_address_focus_summary" tools:ignore="MissingTranslation">Open the keyboard ready to type when creating a blank tab. This does not change focus when launching Candy.</string>
     <string name="settings_new_tabs_in_current_stack_title" tools:ignore="MissingTranslation">Open new tabs in the current stack</string>
     <string name="settings_new_tabs_in_current_stack_summary" tools:ignore="MissingTranslation">When the current tab belongs to a stack, add compatible new tabs to it. Off by default.</string>
     <string name="gecko_extension_inventory_failed" tools:ignore="MissingTranslation">Could not read installed Firefox extensions. Their data has not been deleted. Retry; if pages also fail to load, restart Candy. If this continues, enable app logs and include them in a bug report.</string>
