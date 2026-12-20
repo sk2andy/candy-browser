@@ -211,6 +211,80 @@ class GeckoBottomBarScrollInstrumentedTest {
     }
 
     @Test
+    fun geckoCompletedLoadCanCompactWithoutHidingEvenWithScrollHideEnabled() {
+        assertCompactAfterLoad(AndroidBrowserEngineKind.GeckoView)
+    }
+
+    @Test
+    fun webViewCompletedLoadCanCompactWithoutHidingEvenWithScrollHideEnabled() {
+        assertCompactAfterLoad(AndroidBrowserEngineKind.SystemWebView)
+    }
+
+    private fun assertCompactAfterLoad(engine: AndroidBrowserEngineKind) {
+        assertTrue(store.saveAndroidBrowserEngineKind(engine))
+        assertFalse(store.loadCompactAddressBarAfterLoadEnabled())
+        store.saveStartupAddressFocusMode(StartupAddressFocusMode.Never)
+        LongPageFixtureServer().use { server ->
+            prepareVisibleLongPage(server.url)
+            ActivityScenario.launch<MainActivity>(mainActivityIntent()).use { scenario ->
+                val field = composeRule.onNodeWithTag(AddressBarTestTags.PrimaryField, useUnmergedTree = true)
+                val compact = composeRule.onNodeWithTag(AddressBarDockTestTags.CompactContent, useUnmergedTree = true)
+                fun awaitPage(url: String) {
+                    awaitController(scenario) {
+                        it.selectedTab.url == url && it.selectedTab.title == READY_TITLE &&
+                            !it.selectedTab.isLoading &&
+                            it.selectedBrowserEngineViewForTesting()?.isAttachedToWindow == true
+                    }
+                }
+                fun capture(name: String) {
+                    if (engine != AndroidBrowserEngineKind.GeckoView ||
+                        InstrumentationRegistry.getArguments().getString("capture_compact_load_evidence") != "true"
+                    ) return
+                    val directory = File(requireNotNull(context.getExternalFilesDir(null)), "compact-load-evidence")
+                    directory.mkdirs()
+                    SystemClock.sleep(400)
+                    assertTrue(UiDevice.getInstance(instrumentation).takeScreenshot(File(directory, name)))
+                }
+
+                awaitPage(server.url)
+                field.assertIsDisplayed()
+                compact.assertDoesNotExist()
+                capture("01-default-expanded-after-load.png")
+
+                scenario.onActivity { activity ->
+                    val controller = activity.browserControllerForTesting()
+                    controller.updateHideAddressBarOnScrollEnabled(true)
+                    controller.updateCompactAddressBarAfterLoadEnabled(true)
+                    assertTrue(controller.openUrl("${server.url}?compact"))
+                }
+                assertTrue(store.loadCompactAddressBarAfterLoadEnabled())
+                awaitPage("${server.url}?compact")
+                awaitController(scenario) { it.isBottomBarCompactFromLoad }
+                compact.assertIsDisplayed()
+                field.assertDoesNotExist()
+                capture("02-option-on-compact-after-load.png")
+
+                compact.performTouchInput { down(center); up() }
+                awaitController(scenario) { !it.isBottomBarCompactFromLoad }
+                field.assertIsDisplayed()
+                compact.assertDoesNotExist()
+
+                // A manual dock stays docked across the next successful navigation.
+                scenario.onActivity { activity ->
+                    val controller = activity.browserControllerForTesting()
+                    controller.updateAddressBarDockingEnabled(true)
+                    controller.updateAddressBarDocked(true)
+                    assertTrue(controller.openUrl("${server.url}?docked"))
+                }
+                awaitPage("${server.url}?docked")
+                awaitController(scenario) { it.isAddressBarDocked && !it.isBottomBarCompactFromLoad }
+                composeRule.onNodeWithTag(AddressBarDockTestTags.EdgeTab, useUnmergedTree = true)
+                    .assertIsDisplayed()
+            }
+        }
+    }
+
+    @Test
     fun viewportSwipesTogglePillOnNonScrollingGeckoPage() {
         LongPageFixtureServer(
             html = """

@@ -338,10 +338,12 @@ internal fun BoxScope.BrowserAddressChrome(
         ),
     )
     var addressBarBoundsInRoot by remember { mutableStateOf<Rect?>(null) }
-    val scrollHideEnabled = controller.isHideAddressBarOnScrollEnabled &&
-        hasHttpPage && !wideWindow && effectiveAddressBarDockPlacement == null &&
+    val canAutoMinimize = hasHttpPage && !wideWindow && effectiveAddressBarDockPlacement == null &&
+        (controller.isHideAddressBarOnScrollEnabled || controller.isCompactAddressBarAfterLoadEnabled) &&
         !rememberAddressBarTouchExploration()
-    val scrollHidden = scrollHideEnabled && controller.isBottomBarCompact &&
+    val scrollHideEnabled = canAutoMinimize && controller.isHideAddressBarOnScrollEnabled
+    val compactFromLoad = canAutoMinimize && controller.isBottomBarCompactFromLoad
+    val scrollHidden = scrollHideEnabled && controller.isBottomBarCompact && !compactFromLoad &&
         !addressEditorVisible && !settingsVisible && !linkPeekAddressBarExpanded &&
         !tabOverviewOpening && !tabOverviewVisible && !overviewGestureActive &&
         commandFeedback == null && controller.findInPageState == null
@@ -414,9 +416,8 @@ internal fun BoxScope.BrowserAddressChrome(
         tab = selectedTab,
         favicon = controller.favicons[selectedTab.id],
         pageTranslationProvider = controller.pageTranslationProvider,
-        compact = controller.isBottomBarCompact &&
-            !linkPeekAddressBarExpanded &&
-            !wideWindow && !scrollHideEnabled,
+        compact = (compactFromLoad || controller.isBottomBarCompact && !scrollHideEnabled) &&
+            !linkPeekAddressBarExpanded && !wideWindow,
         scrollHidden = scrollHidden,
         dockState = AddressBarDockState(
             enabled = addressBarDockingAvailable,

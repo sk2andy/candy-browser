@@ -144,6 +144,17 @@ class SettingsSearchCatalogTest {
     }
 
     @Test
+    fun `compact after loading is searchable in gesture controls for both engines`() {
+        listOf(false, true).forEach { isGeckoEngine ->
+            val definition = settingsSearchDefinitions(
+                SettingsSearchAvailability(isGeckoEngine = isGeckoEngine),
+            ).single { it.id == "settings_compact_address_bar_after_load_title" }
+            assertEquals(SettingsDestination.GestureControls, definition.destination)
+            assertEquals(R.string.settings_home_gestures_title, definition.contextRes)
+        }
+    }
+
+    @Test
     fun `supported capabilities expose their settings and Firefox external action`() {
         val entries = settingsSearchDefinitions(
             SettingsSearchAvailability(

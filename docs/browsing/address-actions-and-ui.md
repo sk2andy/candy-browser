@@ -296,3 +296,9 @@ fade and slide an undocked pill entirely out instead of compacting it. Reversing
 toward the top reveals it, and the optional vertical swipe mode keeps its current gesture
 rules. The viewport and web insets are not changed. Blank tabs, wide layouts, docked pills,
 active editing, the tab overview and touch exploration keep their existing controls.
+
+**Compact address pill after loading** is a separate, default-off control in the same section.
+It applies once on successful foreground HTTP(S) load completion and pipes the current pill
+geometry into the existing occlusion and auto-parking flow. It never uses the full-hide
+presentation until a scroll or swipe triggers that mode. Direct expansion, tab changes and the
+next navigation clear the load-only presentation; keyboard ownership and docked pills are respected.

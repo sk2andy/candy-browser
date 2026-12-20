@@ -123,6 +123,7 @@ internal fun SettingsScreen(
     isAddressBarDockingEnabled: Boolean,
     isAddressBarSwipeModeEnabled: Boolean = false,
     isHideAddressBarOnScrollEnabled: Boolean = false,
+    isCompactAddressBarAfterLoadEnabled: Boolean = false,
     isExternalLinkPreviewEnabled: Boolean = false,
     externalLinkPreviewProfileId: String? = null,
     externalLinkPreviewProfiles: List<BrowserProfile> = emptyList(),
@@ -212,6 +213,7 @@ internal fun SettingsScreen(
     onAddressBarDockingEnabledChanged: (Boolean) -> Unit,
     onAddressBarSwipeModeEnabledChanged: (Boolean) -> Unit = {},
     onHideAddressBarOnScrollEnabledChanged: (Boolean) -> Unit = {},
+    onCompactAddressBarAfterLoadEnabledChanged: (Boolean) -> Unit = {},
     onExternalLinkPreviewEnabledChanged: (Boolean) -> Unit = {},
     onExternalLinkPreviewProfileChanged: (String?) -> Unit = {},
     onExternalAppLinkHandlingChanged: (ExternalAppLinkHandling) -> Unit = {},
@@ -400,6 +402,7 @@ internal fun SettingsScreen(
                     isAddressBarDockingEnabled = isAddressBarDockingEnabled,
                     isAddressBarSwipeModeEnabled = isAddressBarSwipeModeEnabled,
                     isHideAddressBarOnScrollEnabled = isHideAddressBarOnScrollEnabled,
+                    isCompactAddressBarAfterLoadEnabled = isCompactAddressBarAfterLoadEnabled,
                     addressBarLongPressAction = addressBarLongPressAction,
                     linkLongPressAction = linkLongPressAction,
                     linkPeekSwipeAction = linkPeekSwipeAction,
@@ -418,6 +421,7 @@ internal fun SettingsScreen(
                     onAddressBarDockingEnabledChanged = onAddressBarDockingEnabledChanged,
                     onAddressBarSwipeModeEnabledChanged = onAddressBarSwipeModeEnabledChanged,
                     onHideAddressBarOnScrollEnabledChanged = onHideAddressBarOnScrollEnabledChanged,
+                    onCompactAddressBarAfterLoadEnabledChanged = onCompactAddressBarAfterLoadEnabledChanged,
                     onAddressBarLongPressActions = {
                         onDestinationChanged(SettingsDestination.AddressBarLongPressActions)
                     },
