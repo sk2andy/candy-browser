@@ -874,6 +874,8 @@ class BrowserController(
         private set
     var newTabsInCurrentStackEnabled by mutableStateOf(false)
         private set
+    var isNewTabAddressFocusEnabled by mutableStateOf(true)
+        private set
     var autoCreateLinkStacksEnabled by mutableStateOf(false)
         private set
 
@@ -2983,6 +2985,7 @@ class BrowserController(
         tabStackFolderMode = store.loadTabStackFolderMode()
         tabListStartsAtBottom = store.loadTabListStartsAtBottom()
         newTabsInCurrentStackEnabled = store.loadNewTabsInCurrentStackEnabled()
+        isNewTabAddressFocusEnabled = store.loadNewTabAddressFocusEnabled()
         autoCreateLinkStacksEnabled = store.loadAutoCreateLinkStacksEnabled()
         automaticTabSortingEnabled = store.loadAutomaticTabSortingEnabled()
         isClosedTabUndoEnabled = store.loadClosedTabUndoEnabled()
@@ -6286,6 +6289,9 @@ class BrowserController(
         submitAddress(settings.homeUrl)
         return true
     }
+
+    internal fun shouldFocusAddressOnNewTab(url: String = selectedTab.url): Boolean =
+        isNewTabAddressFocusEnabled && url == BLANK_URL
 
     /** User-requested empty tabs only; links, popups and engine bootstrap keep createTab. */
     fun createUserTab(isIncognito: Boolean = selectedTab.isIncognito): String = createTab(
@@ -12310,6 +12316,12 @@ class BrowserController(
     fun updateNewTabsInCurrentStackEnabled(enabled: Boolean) {
         newTabsInCurrentStackEnabled = enabled
         store.saveNewTabsInCurrentStackEnabled(enabled)
+    }
+
+    fun updateNewTabAddressFocusEnabled(enabled: Boolean) {
+        if (isNewTabAddressFocusEnabled == enabled) return
+        isNewTabAddressFocusEnabled = enabled
+        store.saveNewTabAddressFocusEnabled(enabled)
     }
 
     fun updateAutoCreateLinkStacksEnabled(enabled: Boolean) {

@@ -1898,7 +1898,7 @@ open class MainActivity : AppCompatActivity() {
                 val previousTabId = browserController.selectedTabId
                 browserController.createUserTab()
                 if (browserController.selectedTabId != previousTabId) {
-                    if (browserController.selectedTab.url == BLANK_URL) {
+                    if (browserController.shouldFocusAddressOnNewTab()) {
                         launcherAddressEditorRequestId++
                     } else {
                         hardwareTabChangeRequestId++

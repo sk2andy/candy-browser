@@ -1632,6 +1632,8 @@
     <string name="settings_home_pages_internal">Interne Startseite</string>
     <string name="settings_home_pages_empty">Leer = interne Startseite</string>
     <string name="settings_home_pages_invalid">Eine gültige HTTP- oder HTTPS-Webadresse eingeben.</string>
+    <string name="settings_new_tab_address_focus_title">Adressleiste in neuen Tabs fokussieren</string>
+    <string name="settings_new_tab_address_focus_summary">Beim Öffnen eines leeren Tabs die Tastatur anzeigen. Ändert nicht den Fokus beim Start von Candy.</string>
     <string name="settings_new_tabs_in_current_stack_title">Neue Tabs im aktuellen Stack öffnen</string>
     <string name="settings_new_tabs_in_current_stack_summary">Wenn der aktuelle Tab in einem Stack liegt, kompatible neue Tabs dort hinzufügen. Standardmäßig aus.</string>
     <string name="gecko_extension_inventory_failed">Installierte Firefox-Erweiterungen konnten nicht geladen werden. Ihre Daten wurden nicht gelöscht. Erneut versuchen; wenn auch Webseiten nicht laden, Candy neu starten. Bei erneutem Fehler App-Logs aktivieren und dem Fehlerbericht beifügen.</string>

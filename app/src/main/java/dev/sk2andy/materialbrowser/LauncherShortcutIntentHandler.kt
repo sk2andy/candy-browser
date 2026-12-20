@@ -131,7 +131,11 @@ internal class LauncherShortcutIntentHandler(
                 } else if (!targetHasTab) {
                     browserController.leaveSiteCapsule()
                     val url = HomePageRules.newTabUrl(browserController.homePageSettings, false)
-                    if (url == BLANK_URL) onAddressEditorRequested() else browserController.submitAddress(url)
+                    if (url != BLANK_URL) {
+                        browserController.submitAddress(url)
+                    } else if (browserController.shouldFocusAddressOnNewTab(url)) {
+                        onAddressEditorRequested()
+                    }
                     onComplete(true)
                 } else {
                     browserController.leaveSiteCapsule()
@@ -153,7 +157,7 @@ internal class LauncherShortcutIntentHandler(
         val previousTabId = browserController.selectedTabId
         val createdTabId = browserController.createUserTab(isIncognito = isIncognito)
         if (createdTabId == previousTabId) return false
-        if (browserController.selectedTab.url == BLANK_URL) onAddressEditorRequested()
+        if (browserController.shouldFocusAddressOnNewTab()) onAddressEditorRequested()
         return true
     }
 }

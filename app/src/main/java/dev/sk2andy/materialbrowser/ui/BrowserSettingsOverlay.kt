@@ -226,6 +226,8 @@ internal fun BrowserSettingsOverlay(
             automaticTabSortingEnabled = controller.automaticTabSortingEnabled,
             newTabsInCurrentStackEnabled = controller.newTabsInCurrentStackEnabled,
             onNewTabsInCurrentStackEnabledChanged = controller::updateNewTabsInCurrentStackEnabled,
+            newTabAddressFocusEnabled = controller.isNewTabAddressFocusEnabled,
+            onNewTabAddressFocusEnabledChanged = controller::updateNewTabAddressFocusEnabled,
             autoCreateLinkStacksEnabled = controller.autoCreateLinkStacksEnabled,
             onAutoCreateLinkStacksEnabledChanged = controller::updateAutoCreateLinkStacksEnabled,
             isClosedTabUndoEnabled = controller.isClosedTabUndoEnabled,

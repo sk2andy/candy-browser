@@ -887,6 +887,10 @@ internal fun BrowserScreen(
         if (emitHaptic) rootView.performConfirmHaptic()
         return true
     }
+    fun updateAddressEditorForNewTab() {
+        addressValue = TextFieldValue()
+        addressEditorVisible = controller.shouldFocusAddressOnNewTab()
+    }
     fun openNewTabAndEdit(isIncognito: Boolean = false) {
         val openGeneration = ++addressEditorOpenGeneration
         val requestedTabId = controller.selectedTabId
@@ -896,9 +900,8 @@ internal fun BrowserScreen(
                 requestedTabId == controller.selectedTabId &&
                 createTabAndConfirm(isIncognito = isIncognito, emitHaptic = true)
             ) {
-                addressValue = TextFieldValue()
-                addressEditorVisible = controller.selectedTab.url == BLANK_URL
-                addressFocusNonce++
+                updateAddressEditorForNewTab()
+                if (addressEditorVisible) addressFocusNonce++
             }
         }
         if (addressEditorVisible || tabOverviewVisible) {
@@ -1137,8 +1140,7 @@ internal fun BrowserScreen(
                 BrowserCommandKind.NewRegularTab,
                 BrowserCommandKind.NewIncognitoTab,
                 -> {
-                    addressValue = TextFieldValue()
-                    addressEditorVisible = controller.selectedTab.url == BLANK_URL
+                    updateAddressEditorForNewTab()
                 }
                 BrowserCommandKind.OpenSettings -> {
                     addressEditorVisible = false

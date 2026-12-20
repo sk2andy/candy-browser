@@ -165,6 +165,11 @@ internal fun settingsSearchDefinitions(
             destination = SettingsDestination.TabOverview,
         )
         setting(
+            id = "settings_new_tab_address_focus_title",
+            titleRes = R.string.settings_new_tab_address_focus_title,
+            descriptionRes = R.string.settings_new_tab_address_focus_summary,
+        )
+        setting(
             id = "settings_tab_list_starts_at_bottom_title",
             titleRes = R.string.settings_tab_list_starts_at_bottom_title,
             descriptionRes = R.string.settings_tab_list_starts_at_bottom_subtitle,
