@@ -549,7 +549,9 @@ Omit `--settle` for a five-second smoke check.
   use the bounded image loader and do not request additional permissions. Rows and dividers share
   consistent inner horizontal spacing.
   Each installed extension with a valid options target exposes a Settings action beside its
-  management controls. Dismissing that overlay returns to Settings instead of exposing the browser
+  management controls. Gecko may resolve its options URL only after add-on startup. If the
+  manager is still open on a regular tab, the readiness event updates the inventory without
+  requiring a manual reload or reopening the overlay. Dismissing that overlay returns to Settings instead of exposing the browser
   tab. Selecting that action opens the extension's options page in a session-only Candy tab. That
   tab replaces the address bar with a top app bar containing Back and the extension name. Extension
   content starts below that bar and uses native side and bottom safe-area margins instead of

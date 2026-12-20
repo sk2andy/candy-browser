@@ -104,6 +104,48 @@ class GeckoExtensionManagerCoordinatorTest {
     }
 
     @Test
+    fun `delayed add-on metadata makes options available without reloading the manager`() = runBlocking {
+        val installed = extension(
+            enabled = true,
+            baseUrl = "moz-extension://installed-origin/",
+        )
+        val runtime = FakeExtensionRuntime(linkedMapOf(installed.id to installed))
+        val coordinator = coordinator(runtime)
+        coordinator.open(regularContext)?.join()
+        assertNull(
+            coordinator.state.snapshot.extension(installed.id)
+                ?.let(GeckoExtensionChromeRules::optionsPageTarget),
+        )
+
+        runtime.replaceInstalled(
+            installed.copy(optionsPageUrl = "moz-extension://installed-origin/options.html"),
+        )
+        runtime.emitChanged()
+
+        assertEquals(
+            "moz-extension://installed-origin/options.html",
+            coordinator.state.snapshot.extension(installed.id)
+                ?.let(GeckoExtensionChromeRules::optionsPageTarget)?.url,
+        )
+        assertFalse(coordinator.state.busy)
+    }
+
+    @Test
+    fun `extension change does not read inventory for a private or dismissed manager`() = runBlocking {
+        val runtime = FakeExtensionRuntime(linkedMapOf("addon@example.com" to extension()))
+        val coordinator = coordinator(runtime)
+        coordinator.open(regularContext)?.join()
+        coordinator.dismiss()
+        runtime.emitChanged()
+
+        coordinator.open(GeckoExtensionManagementContext(profileId = "private", isPrivate = true))
+        runtime.emitChanged()
+
+        assertEquals(1, runtime.listInstalledCount)
+        assertTrue(coordinator.state.snapshot.extensions.isEmpty())
+    }
+
+    @Test
     fun `options picker opens exact installed moz extension origin`() = runBlocking {
         val installed = extension(
             enabled = true,
@@ -514,6 +556,14 @@ class GeckoExtensionManagerCoordinatorTest {
         override fun setPermissionPrompt(prompt: GeckoExtensionPermissionPrompt) {
             this.prompt = prompt
         }
+
+        private var changeListener = GeckoExtensionChangeListener { }
+
+        override fun setChangeListener(listener: GeckoExtensionChangeListener) {
+            changeListener = listener
+        }
+
+        suspend fun emitChanged() = changeListener.onChanged()
 
         override suspend fun listInstalled(): List<GeckoExtension> {
             listInstalledCount++

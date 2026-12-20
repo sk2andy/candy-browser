@@ -19,12 +19,6 @@ internal class GeckoExtensionRepository(
 
     init {
         runtime.setPermissionPrompt(guardedPrompt(permissionPrompt))
-        runtime.setChangeListener {
-            when (refresh()) {
-                is GeckoExtensionReadResult.Loaded -> Unit
-                is GeckoExtensionReadResult.Failed -> Unit
-            }
-        }
     }
 
     fun snapshot(): GeckoExtensionSnapshot = currentSnapshot

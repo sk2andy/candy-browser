@@ -879,6 +879,15 @@ internal class GeckoViewExtensionRuntime(
     private inner class AddonManagerDelegate : WebExtensionController.AddonManagerDelegate {
         override fun onInstalled(extension: WebExtension) = notifyChanged()
 
+        override fun onReady(extension: WebExtension) {
+            // Gecko resolves the installed options page only after add-on startup.
+            if (GeckoExtensionRules.isVisibleToUserManager(extension.id) &&
+                !extension.metaData.optionsPageUrl.isNullOrBlank()
+            ) {
+                callbackScope.launch { changeListener.onChanged() }
+            }
+        }
+
         override fun onUninstalled(extension: WebExtension) = notifyChanged()
 
         override fun onEnabled(extension: WebExtension) = notifyChanged()

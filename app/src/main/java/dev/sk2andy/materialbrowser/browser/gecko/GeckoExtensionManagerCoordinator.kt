@@ -77,6 +77,19 @@ internal class GeckoExtensionManagerCoordinator(
     var state by mutableStateOf(GeckoExtensionManagerState())
         private set
 
+    init {
+        extensionRuntime.setChangeListener(::refreshChangedInventory)
+    }
+
+    private suspend fun refreshChangedInventory() {
+        val generation = stateGeneration
+        if (!isCurrentRegularState(generation)) return
+        val result = repository.refresh()
+        if (result is GeckoExtensionReadResult.Loaded && isCurrentRegularState(generation)) {
+            state = state.copy(snapshot = result.snapshot, inventoryLoaded = true)
+        }
+    }
+
     fun open(
         context: GeckoExtensionManagementContext,
         initialInstallUri: String? = null,
