@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
 import android.os.SystemClock
+import android.view.InputDevice
 import android.view.MotionEvent
 import android.view.View
 import androidx.compose.ui.geometry.Offset
@@ -499,13 +500,34 @@ class GeckoBottomBarScrollInstrumentedTest {
                 val scrollBar = composeRule.onNodeWithContentDescription(description)
                     .assertIsDisplayed()
 
+                var expectedOffsetPx = 0
+                scenario.onActivity { activity ->
+                    val range = requireNotNull(
+                        activity.browserControllerForTesting().selectedBrowserEngineScrollMetrics(),
+                    ).scrollRangePx
+                    expectedOffsetPx = (range * SEMANTICS_REVEAL_FRACTION).toInt()
+                }
                 scrollBar.performSemanticsAction(SemanticsActions.SetProgress) { setProgress ->
                     assertTrue(setProgress(SEMANTICS_REVEAL_FRACTION))
                 }
                 awaitController(scenario) { controller ->
                     controller.selectedBrowserEngineScrollMetrics()
                         ?.offsetPx
-                        ?.let { offsetPx -> offsetPx > 0 }
+                        ?.let { offsetPx -> offsetPx in expectedOffsetPx - 8..expectedOffsetPx + 8 }
+                        ?: false
+                }
+                val relativeWheelDeltaPx = 200
+                scenario.onActivity { activity ->
+                    assertTrue(
+                        activity.browserControllerForTesting()
+                            .scrollSelectedBrowserEngineByVerticalOffset(relativeWheelDeltaPx),
+                    )
+                }
+                awaitController(scenario) {
+                    val relativeTarget = expectedOffsetPx + relativeWheelDeltaPx
+                    it.selectedBrowserEngineScrollMetrics()
+                        ?.offsetPx
+                        ?.let { offsetPx -> offsetPx in relativeTarget - 8..relativeTarget + 8 }
                         ?: false
                 }
                 scrollBar.performSemanticsAction(SemanticsActions.SetProgress) { setProgress ->
@@ -540,6 +562,92 @@ class GeckoBottomBarScrollInstrumentedTest {
                 )
             }
         }
+    }
+
+    @Test
+    fun firstDocumentScrollbarRevealsAndDragsFromPhysicalTouches() {
+        val device = UiDevice.getInstance(instrumentation)
+        val width = device.displayWidth
+        val height = device.displayHeight
+        val description = context.getString(R.string.scroll_bar_content_description)
+        LongPageFixtureServer().use { server ->
+            prepareVisibleLongPage(server.url)
+            ActivityScenario.launch<MainActivity>(mainActivityIntent()).use { scenario ->
+                awaitController(scenario) {
+                    it.selectedTab.title == READY_TITLE &&
+                        it.selectedGeckoViewForTesting()?.isAttachedToWindow == true &&
+                        (it.selectedBrowserEngineScrollMetrics()?.scrollRangePx ?: 0) > MINIMUM_SCROLL_RANGE_PX
+                }
+                val first = runCatching {
+                    checkThumbAfterPhysicalPageSwipe(scenario, width, height, description)
+                }
+                scenario.onActivity { it.browserControllerForTesting().reload() }
+                awaitController(scenario) {
+                    it.selectedTab.title == READY_TITLE && !it.selectedTab.isLoading &&
+                        (it.selectedBrowserEngineScrollMetrics()?.scrollRangePx ?: 0) > MINIMUM_SCROLL_RANGE_PX
+                }
+                val reloaded = runCatching {
+                    checkThumbAfterPhysicalPageSwipe(scenario, width, height, description)
+                }
+                println("Scrollbar physical audit result: first=$first reloaded=$reloaded")
+                first.getOrThrow()
+                reloaded.getOrThrow()
+            }
+        }
+    }
+
+    private fun checkThumbAfterPhysicalPageSwipe(
+        scenario: ActivityScenario<MainActivity>,
+        width: Int,
+        height: Int,
+        description: String,
+    ) {
+        val initialOffset = scenario.selectedScrollOffsetPx()
+        injectAuditSwipe(width / 2, height * 3 / 4, height / 3, settle = true)
+        composeRule.waitUntil(timeoutMillis = 2_000) {
+            scenario.selectedScrollOffsetPx() > initialOffset + MINIMUM_DRAG_SCROLL_PX
+        }
+        val swipedOffset = scenario.selectedScrollOffsetPx()
+        val handle = composeRule.onNodeWithContentDescription(description).fetchSemanticsNode()
+        val position = handle.positionOnScreen
+        val x = (position.x + handle.size.width * 0.2f).toInt()
+        val y = (position.y + handle.size.height * 0.5f).toInt()
+        injectAuditSwipe(x, y, (y - height / 22).coerceAtLeast(height / 30), settle = false)
+        var finalOffset = scenario.selectedScrollOffsetPx()
+        try {
+            composeRule.waitUntil(timeoutMillis = 2_000) {
+                finalOffset = scenario.selectedScrollOffsetPx()
+                finalOffset < swipedOffset - MINIMUM_DRAG_SCROLL_PX
+            }
+        } finally {
+            println("Scrollbar physical audit: ${initialOffset} -> ${swipedOffset} -> ${finalOffset}; x=$x y=$y")
+        }
+    }
+
+    private fun injectAuditSwipe(x: Int, y0: Int, y1: Int, settle: Boolean) {
+        val down = SystemClock.uptimeMillis()
+        fun inject(action: Int, y: Float) {
+            val event = MotionEvent.obtain(
+                down, SystemClock.uptimeMillis(), action, x.toFloat(), y, 0,
+            ).apply { source = InputDevice.SOURCE_TOUCHSCREEN }
+            try {
+                assertTrue(instrumentation.uiAutomation.injectInputEvent(event, true))
+            } finally {
+                event.recycle()
+            }
+        }
+        inject(MotionEvent.ACTION_DOWN, y0.toFloat())
+        for (frame in 1..16) {
+            val p = frame / 16f
+            val progress = if (settle) 1f - (1f - p) * (1f - p) else p
+            SystemClock.sleep(12)
+            inject(MotionEvent.ACTION_MOVE, y0 + (y1 - y0) * progress)
+        }
+        if (settle) {
+            SystemClock.sleep(140)
+            inject(MotionEvent.ACTION_MOVE, y1 - 0.5f)
+        }
+        inject(MotionEvent.ACTION_UP, y1.toFloat())
     }
 
     private fun ActivityScenario<MainActivity>.selectedScrollOffsetPx(): Int {

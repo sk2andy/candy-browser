@@ -603,11 +603,22 @@ internal fun geckoInlineVideoGestureHapticFromMessage(
     )
 }
 
+/** Gecko renders CSS pixels; Android scroll chrome works in device pixels. */
+internal data class GeckoDocumentScrollMetrics(
+    val deviceMetrics: BrowserEngineScrollMetrics,
+    val devicePixelsPerCssPixel: Double,
+) {
+    fun cssOffsetForDevicePixels(offsetPx: Int): Double =
+        offsetPx.coerceAtLeast(0) / devicePixelsPerCssPixel
+}
+
 internal fun geckoScrollMetricsFromMessage(
     message: JSONObject,
     currentRevision: Long,
-): BrowserEngineScrollMetrics? {
+): GeckoDocumentScrollMetrics? {
     if (message.optLong("revision", -1) != currentRevision) return null
+    val scale = message.optDouble("devicePixelsPerCssPixel")
+    if (!scale.isFinite() || scale < 1.0) return null
     val offsetPx = message.optLong("offsetPx", -1)
     val extentPx = message.optLong("extentPx", -1)
     val rangePx = message.optLong("rangePx", -1)
@@ -618,10 +629,13 @@ internal fun geckoScrollMetricsFromMessage(
     ) {
         return null
     }
-    return BrowserEngineScrollMetrics(
-        offsetPx = offsetPx.coerceAtMost(rangePx - extentPx).toInt(),
-        extentPx = extentPx.toInt(),
-        rangePx = rangePx.toInt(),
+    return GeckoDocumentScrollMetrics(
+        deviceMetrics = BrowserEngineScrollMetrics(
+            offsetPx = offsetPx.coerceAtMost(rangePx - extentPx).toInt(),
+            extentPx = extentPx.toInt(),
+            rangePx = rangePx.toInt(),
+        ),
+        devicePixelsPerCssPixel = scale,
     )
 }
 

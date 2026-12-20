@@ -990,7 +990,10 @@ browser.runtime.onMessage.addListener((message, sender) => {
     const token = tokenByTab.get(sender.tab.id);
     const policy = token && policiesByToken.get(token);
     if (
+      sender.frameId === 0 &&
       policy?.scrollMetricsEnabled === true &&
+      policy.navigationGeneration === message.navigationGeneration &&
+      policy.pageHost === hostFromUrl(sender.url) &&
       Number.isSafeInteger(message.revision) &&
       message.revision === policy.revision &&
       nativePort
@@ -1000,6 +1003,8 @@ browser.runtime.onMessage.addListener((message, sender) => {
         protocolVersion: PROTOCOL_VERSION,
         token,
         revision: policy.revision,
+        navigationGeneration: policy.navigationGeneration,
+        devicePixelsPerCssPixel: message.devicePixelsPerCssPixel,
         offsetPx: message.offsetPx,
         extentPx: message.extentPx,
         rangePx: message.rangePx,

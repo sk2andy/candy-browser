@@ -826,6 +826,7 @@ class CandyPrivacyHostContractTest {
         val metrics = geckoScrollMetricsFromMessage(
             message = JSONObject()
                 .put("revision", 7)
+                .put("devicePixelsPerCssPixel", 2.5)
                 .put("offsetPx", 900)
                 .put("extentPx", 1_000)
                 .put("rangePx", 4_000),
@@ -833,9 +834,25 @@ class CandyPrivacyHostContractTest {
         )
 
         requireNotNull(metrics)
-        assertEquals(900, metrics.offsetPx)
-        assertEquals(1_000, metrics.extentPx)
-        assertEquals(4_000, metrics.rangePx)
+        assertEquals(900, metrics.deviceMetrics.offsetPx)
+        assertEquals(1_000, metrics.deviceMetrics.extentPx)
+        assertEquals(4_000, metrics.deviceMetrics.rangePx)
+        assertEquals(360.0, metrics.cssOffsetForDevicePixels(900), 0.001)
+        assertEquals(0.0, metrics.cssOffsetForDevicePixels(-1), 0.001)
+    }
+
+    @Test
+    fun `one device pixel per CSS pixel leaves the offset unchanged`() {
+        val metrics = requireNotNull(geckoScrollMetricsFromMessage(
+            message = JSONObject()
+                .put("revision", 2)
+                .put("devicePixelsPerCssPixel", 1.0)
+                .put("offsetPx", 100)
+                .put("extentPx", 500)
+                .put("rangePx", 2_000),
+            currentRevision = 2,
+        ))
+        assertEquals(100.0, metrics.cssOffsetForDevicePixels(100), 0.001)
     }
 
     @Test
@@ -843,12 +860,15 @@ class CandyPrivacyHostContractTest {
         fun message(revision: Long = 7, offset: Long = 0, extent: Long = 1, range: Long = 1) =
             JSONObject()
                 .put("revision", revision)
+                .put("devicePixelsPerCssPixel", 2.0)
                 .put("offsetPx", offset)
                 .put("extentPx", extent)
                 .put("rangePx", range)
 
         assertEquals(null, geckoScrollMetricsFromMessage(message(revision = 6), 7))
         assertEquals(null, geckoScrollMetricsFromMessage(message(offset = -1), 7))
+        assertEquals(null, geckoScrollMetricsFromMessage(message().put("devicePixelsPerCssPixel", 0), 7))
+        assertEquals(null, geckoScrollMetricsFromMessage(message().apply { remove("devicePixelsPerCssPixel") }, 7))
         assertEquals(null, geckoScrollMetricsFromMessage(message(extent = 0), 7))
         assertEquals(null, geckoScrollMetricsFromMessage(message(extent = 2, range = 1), 7))
         assertEquals(

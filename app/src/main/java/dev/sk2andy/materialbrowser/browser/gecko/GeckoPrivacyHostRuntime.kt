@@ -53,7 +53,7 @@ internal interface GeckoPrivacyBinding {
 
     fun cancelUserInputQuery() = Unit
 
-    fun scrollMetrics(): BrowserEngineScrollMetrics?
+    fun documentScrollMetrics(): GeckoDocumentScrollMetrics?
 
     fun setPictureInPicturePlaybackExpected(expected: Boolean)
 
@@ -122,7 +122,7 @@ internal class GeckoViewPrivacyHostRuntime(
         val inlineVideoOpenGate: GeckoInlineVideoOpenRequestGate =
             GeckoInlineVideoOpenRequestGate(SystemClock::uptimeMillis),
         var inlineVideoOpenTimeout: Runnable? = null,
-        var scrollMetrics: BrowserEngineScrollMetrics? = null,
+        var scrollMetrics: GeckoDocumentScrollMetrics? = null,
         val onScrollMetrics: (BrowserEngineScrollMetrics) -> Unit,
         val onMainFrameResponse: (GeckoMainFrameResponse) -> Unit,
         val onInlineVideoState: (GeckoInlineVideoState) -> Unit,
@@ -304,6 +304,9 @@ internal class GeckoViewPrivacyHostRuntime(
                 binding.formDraftRestore.cancel()
                 binding.inlineVideoOpenGate.invalidatePolicy(policy, session.settings.usePrivateMode)
                 refreshInlineVideoOpenTimeout(binding)
+                if (binding.policy.navigationGeneration != policy.navigationGeneration) {
+                    binding.scrollMetrics = null
+                }
                 binding.policy = policy
                 runWhenReady(binding) { publish(binding, policy, onReady) }
             }
@@ -394,7 +397,7 @@ internal class GeckoViewPrivacyHostRuntime(
                 }
             }
 
-            override fun scrollMetrics(): BrowserEngineScrollMetrics? = binding.scrollMetrics
+            override fun documentScrollMetrics(): GeckoDocumentScrollMetrics? = binding.scrollMetrics
 
             override fun probeTextInputOcclusion(
                 viewportRect: BrowserViewportRect,
@@ -996,12 +999,13 @@ internal class GeckoViewPrivacyHostRuntime(
 
     private fun acceptScrollMetrics(value: JSONObject) {
         val binding = bindings[value.optString("token")] ?: return
+        if (value.optInt("navigationGeneration", -1) != binding.policy.navigationGeneration) return
         val metrics = geckoScrollMetricsFromMessage(
             message = value,
             currentRevision = binding.handshake.publishedRevision,
         ) ?: return
         binding.scrollMetrics = metrics
-        binding.onScrollMetrics(metrics)
+        binding.onScrollMetrics(metrics.deviceMetrics)
     }
 
     private fun acceptInlineVideoState(value: JSONObject) {
@@ -1679,7 +1683,7 @@ private fun closedBinding(): GeckoPrivacyBinding = object : GeckoPrivacyBinding 
 
     override fun cancelDomProbe() = Unit
 
-    override fun scrollMetrics(): BrowserEngineScrollMetrics? = null
+    override fun documentScrollMetrics(): GeckoDocumentScrollMetrics? = null
 
     override fun setPictureInPicturePlaybackExpected(expected: Boolean) = Unit
 

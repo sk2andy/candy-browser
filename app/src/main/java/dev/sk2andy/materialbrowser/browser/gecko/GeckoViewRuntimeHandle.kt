@@ -3022,24 +3022,32 @@ private class GeckoViewBrowserSession(
 
     @UiThread
     override fun scrollMetrics(): BrowserEngineScrollMetrics? =
-        privacyBinding.scrollMetrics()
+        privacyBinding.documentScrollMetrics()?.deviceMetrics
 
     @UiThread
     override fun scrollToVerticalOffset(offsetPx: Int) {
-        boundView?.scrollToVerticalOffset(offsetPx)
+        val cssOffset = privacyBinding.documentScrollMetrics()?.cssOffsetForDevicePixels(offsetPx)
+            ?: 0.0.takeIf { offsetPx == 0 }
+            ?: return
+        boundView?.scrollToCssVerticalOffset(cssOffset)
     }
 
     @UiThread
     override fun scrollToTopSmoothly() {
-        boundView?.scrollToVerticalOffset(0, smooth = true)
+        boundView?.scrollToCssVerticalOffset(0.0, smooth = true)
     }
 
     @UiThread
     override fun scrollByVerticalOffset(deltaPx: Int) {
-        val currentOffsetPx = privacyBinding.scrollMetrics()?.offsetPx ?: 0
-        boundView?.scrollToVerticalOffset(
-            (currentOffsetPx + deltaPx).coerceAtLeast(0),
-        )
+        val documentMetrics = privacyBinding.documentScrollMetrics()
+        if (documentMetrics == null) {
+            // Preserve the hardware wheel fallback before a document reports its first metrics.
+            boundView?.scrollToCssVerticalOffset(deltaPx.coerceAtLeast(0).toDouble())
+            return
+        }
+        val offsetPx = (documentMetrics.deviceMetrics.offsetPx.toLong() + deltaPx)
+            .coerceIn(0, Int.MAX_VALUE.toLong()).toInt()
+        boundView?.scrollToCssVerticalOffset(documentMetrics.cssOffsetForDevicePixels(offsetPx))
     }
 
     @get:UiThread
@@ -4155,10 +4163,10 @@ internal class CandyGeckoView(
     fun dispatchEngineGenericMotionEvent(event: MotionEvent): Boolean =
         engineView.dispatchGenericMotionEvent(event)
 
-    fun scrollToVerticalOffset(offsetPx: Int, smooth: Boolean = false) {
+    fun scrollToCssVerticalOffset(cssOffset: Double, smooth: Boolean = false) {
         engineView.panZoomController.scrollTo(
             ScreenLength.fromPixels(0.0),
-            ScreenLength.fromPixels(offsetPx.coerceAtLeast(0).toDouble()),
+            ScreenLength.fromPixels(cssOffset),
             if (smooth) {
                 PanZoomController.SCROLL_BEHAVIOR_SMOOTH
             } else {

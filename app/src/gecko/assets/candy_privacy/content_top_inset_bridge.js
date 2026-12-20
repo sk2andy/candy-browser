@@ -119,6 +119,8 @@ function publishScrollMetrics() {
     browser.runtime.sendMessage({
       type: "scroll-metrics",
       revision: state.revision,
+      navigationGeneration: state.navigationGeneration,
+      devicePixelsPerCssPixel: scale,
       offsetPx: Math.round(Math.max(0, globalThis.scrollY || 0) * scale),
       extentPx: Math.round(extentCssPx * scale),
       rangePx: Math.round(rangeCssPx * scale),

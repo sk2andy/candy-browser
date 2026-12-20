@@ -624,3 +624,30 @@ test('root scrollbar replacement sends only setting transitions and serializes r
   publish(4, false);
   assert.equal(requests.length, 2);
 });
+
+test('Gecko scroll metrics report the scale used to convert document offsets', () => {
+  const harness = bridgeHarness(performanceFixture().api);
+  const messages = [];
+  harness.browser.runtime.sendMessage = message => {
+    messages.push({ ...message });
+    return Promise.resolve(true);
+  };
+  harness.applyPolicy({
+    type: 'content-policy', ready: true, revision: 3, navigationGeneration: 4, scrollMetricsEnabled: true,
+  });
+  harness.scrollY = 120;
+  for (const scale of [1, 2.625]) {
+    harness.devicePixelRatio = scale;
+    harness.publishScrollMetrics();
+  }
+  assert.deepEqual(messages, [
+    {
+      type: 'scroll-metrics', revision: 3, navigationGeneration: 4, devicePixelsPerCssPixel: 1,
+      offsetPx: 120, extentPx: 800, rangePx: 2000,
+    },
+    {
+      type: 'scroll-metrics', revision: 3, navigationGeneration: 4, devicePixelsPerCssPixel: 2.625,
+      offsetPx: 315, extentPx: 2100, rangePx: 5250,
+    },
+  ]);
+});
