@@ -1322,7 +1322,12 @@ private class SystemWebViewBrowserEngineSession(
     private fun browserClient() = object : WebViewClient() {
         override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
             if (closed) return true
-            if (!request.isForMainFrame) return false
+            if (!request.isForMainFrame) {
+                val scheme = request.url.scheme
+                // Frames cannot hand off to apps. Keep their web content instead of
+                // letting WebView commit an unsupported external scheme.
+                return scheme.equals("intent", ignoreCase = true) || BrowserUriPolicy.canOpenExternally(scheme)
+            }
             val url = request.url.toString()
             if (initialPopupNavigationPending && url != "about:blank") {
                 return handleInitialPopupNavigation(url) || dispatchDirectPackageDownload(url)
