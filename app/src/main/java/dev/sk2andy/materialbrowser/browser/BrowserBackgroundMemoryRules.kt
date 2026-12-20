@@ -25,6 +25,9 @@ internal object BrowserBackgroundMemoryRules {
         }
     }
 
+    // Android also issues ordinary background trim as the Autofill provider opens.
+    fun shouldReleaseNativeAutofillView(level: Int): Boolean = level >= TRIM_MEMORY_COMPLETE
+
     fun evictionOrder(
         residentTabIds: Set<String>,
         accessOrder: Map<String, Long>,
@@ -53,4 +56,5 @@ internal object BrowserBackgroundMemoryRules {
 
     private const val TRIM_MEMORY_UI_HIDDEN = 20
     private const val TRIM_MEMORY_BACKGROUND = 40
+    private const val TRIM_MEMORY_COMPLETE = 80
 }

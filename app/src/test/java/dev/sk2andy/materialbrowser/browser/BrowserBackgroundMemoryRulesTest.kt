@@ -78,6 +78,14 @@ class BrowserBackgroundMemoryRulesTest {
     }
 
     @Test
+    fun `native autofill view survives ordinary background trim but not complete trim`() {
+        listOf(20, 40, 60).forEach { level ->
+            assertFalse(BrowserBackgroundMemoryRules.shouldReleaseNativeAutofillView(level))
+        }
+        assertTrue(BrowserBackgroundMemoryRules.shouldReleaseNativeAutofillView(80))
+    }
+
+    @Test
     fun `foreground and unrelated memory signals leave resources unchanged`() {
         listOf(20, 40, 60, 80).forEach { level ->
             assertEquals(

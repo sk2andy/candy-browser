@@ -9,6 +9,7 @@ import android.graphics.Region
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
+import android.util.SparseArray
 import android.view.KeyEvent
 import android.view.MotionEvent
 import android.view.RoundedRectBlurRegion
@@ -16,6 +17,8 @@ import android.view.SurfaceView
 import android.view.View
 import android.view.ViewConfiguration
 import android.view.ViewGroup
+import android.view.ViewStructure
+import android.view.autofill.AutofillValue
 import android.widget.FrameLayout
 import androidx.annotation.RequiresApi
 import androidx.annotation.UiThread
@@ -90,6 +93,7 @@ import kotlinx.coroutines.suspendCancellableCoroutine
 import org.json.JSONObject
 import org.mozilla.geckoview.AllowOrDeny
 import org.mozilla.geckoview.Autocomplete
+import org.mozilla.geckoview.Autofill
 import org.mozilla.geckoview.CandyGeckoViewSafeAreaBridge
 import org.mozilla.geckoview.ContentBlocking
 import org.mozilla.geckoview.ExperimentalGeckoViewApi
@@ -4065,7 +4069,14 @@ internal class CandyGeckoView(
 
     fun onPaintStatusReset() = resumeCover.onPaintStatusReset()
 
-    fun onNavigationStarted() = resumeCover.onNavigationStarted()
+    fun onNavigationStarted() {
+        engineView.clearNativeLoginAutofill()
+        resumeCover.onNavigationStarted()
+    }
+
+    fun hasNativeLoginAutofill(): Boolean = autofillEnabled && engineView.hasNativeLoginAutofill()
+
+    fun clearNativeLoginAutofill() = engineView.clearNativeLoginAutofill()
 
     fun trimUiMemory() = resumeCover.trimMemory()
 
@@ -4085,6 +4096,7 @@ internal class CandyGeckoView(
             View.IMPORTANT_FOR_AUTOFILL_YES
         }
         autofillEnabled = !isPrivate
+        if (isPrivate) engineView.clearNativeLoginAutofill()
         configureEngineView(engineView)
     }
 
@@ -4102,12 +4114,14 @@ internal class CandyGeckoView(
     }
 
     fun setSession(session: GeckoSession) {
+        engineView.clearNativeLoginAutofill()
         engineView.setSession(session)
         engineView.dispatchInsetsAfterSessionAttach()
     }
 
     fun releaseSession(): GeckoSession? {
         resumeCover.release()
+        engineView.clearNativeLoginAutofill()
         engineView.cancelActiveTouch()
         return engineView.releaseSession()
     }
@@ -4229,6 +4243,37 @@ internal class CandyGeckoView(
 }
 
 private class CandyGeckoEngineView(context: Context) : CandyGeckoViewSafeAreaBridge(context) {
+    private var nativeLoginAutofillRequested = false
+
+    override fun onProvideAutofillVirtualStructure(structure: ViewStructure, flags: Int) {
+        super.onProvideAutofillVirtualStructure(structure, flags)
+        val root = session?.autofillSession?.root ?: return
+        if (autofillEnabled && containsPassword(root)) nativeLoginAutofillRequested = true
+    }
+
+    private fun containsPassword(root: Autofill.Node): Boolean {
+        val remaining = ArrayDeque<Autofill.Node>()
+        remaining.add(root)
+        while (remaining.isNotEmpty()) {
+            val node = remaining.removeLast()
+            if (node.hint == Autofill.Hint.PASSWORD || node.getAttribute("type") == "password") return true
+            remaining.addAll(node.children)
+        }
+        return false
+    }
+
+    // The provider window can move or clear Gecko focus before Activity onStop.
+    fun hasNativeLoginAutofill(): Boolean = nativeLoginAutofillRequested && session != null
+
+    fun clearNativeLoginAutofill() {
+        nativeLoginAutofillRequested = false
+    }
+
+    override fun autofill(values: SparseArray<AutofillValue>) {
+        super.autofill(values)
+        clearNativeLoginAutofill()
+    }
+
     private var backdropBlurRegion: BrowserBackdropBlurRegion? = null
     private var appliedBackdropSurface: SurfaceView? = null
     private var appliedBackdropRegion: BrowserSurfaceBackdropBlurRegion? = null

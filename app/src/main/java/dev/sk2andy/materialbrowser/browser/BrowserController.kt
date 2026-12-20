@@ -126,6 +126,7 @@ import dev.sk2andy.materialbrowser.browser.credentials.HttpAuthPromptRules
 import dev.sk2andy.materialbrowser.browser.engine.AndroidBrowserEngineFactory
 import dev.sk2andy.materialbrowser.browser.engine.BrowserEngineContentKind
 import dev.sk2andy.materialbrowser.browser.engine.BrowserWebContentAppearanceRules
+import dev.sk2andy.materialbrowser.browser.gecko.CandyGeckoView
 import dev.sk2andy.materialbrowser.browser.gecko.AmoExtensionInstallRules
 import dev.sk2andy.materialbrowser.browser.gecko.BrowserEngineOffscreenSurface
 import dev.sk2andy.materialbrowser.browser.gecko.AndroidBrowserEngineSessionPort
@@ -1564,6 +1565,11 @@ class BrowserController(
     private var residentSessionAccessSequence = 0L
     private var residentSessionTrimScheduled = false
     private var foregroundMemoryTrimScheduled = false
+    private var retainedAutofillView: CandyGeckoView? = null
+    private val autofillRetentionTimeout = Runnable {
+        clearAutofillViewRetention()
+        if (!destroyed && !isActivityStarted) releaseHiddenGeckoViewBindings()
+    }
     private var isAppInBackground = false
     private var backgroundMemoryGeneration = 0L
     private var backgroundSessionBudgetApplied = false
@@ -3792,6 +3798,7 @@ class BrowserController(
                 return
             }
             geckoViewBindings.remove(container)?.let { detached ->
+                if (detached.view === retainedAutofillView) clearAutofillViewRetention()
                 releaseGeckoView(detached.session, detached.view)
             }
             container.removeAllViews()
@@ -12806,6 +12813,13 @@ class BrowserController(
     }
 
     fun onStart() {
+        retainedAutofillView?.let { view ->
+            geckoViewBindings.entries.firstOrNull { (container, binding) ->
+                binding.view === view && binding.tabId == selectedTabId &&
+                    view.parent == null && container.isAttachedToWindow
+            }?.key?.addView(view)
+        }
+        clearAutofillViewRetention()
         cancelBackgroundMemoryTrim()
         restoreTrimmedUiResources()
         browserEngineSessionFactory.onConfigurationChanged(activity.resources.configuration)
@@ -12856,6 +12870,7 @@ class BrowserController(
             traceSource = "BrowserController.onStop",
         )?.snapshot?.isPlaying == true
         if (usesGeckoEngine && !keepsPictureInPictureMedia) {
+            if (wasActivityStarted) retainSelectedAutofillView()
             // Visibility is independent of audio; inactive Gecko sessions keep media playing.
             browserEngineSessions[selectedTabId]?.setActive(false)
             releaseHiddenGeckoViewBindings()
@@ -12954,12 +12969,34 @@ class BrowserController(
         if (isActivityResumed && isActiveProfileLocked) retryActiveProfileAuthentication()
     }
 
+    private fun retainSelectedAutofillView() {
+        if (selectedTab.isIncognito || isActiveProfileLocked || externalLinkPreviewState != null) return
+        val (container, binding) = geckoViewBindings.entries.firstOrNull { (container, binding) ->
+            val view = binding.view as? CandyGeckoView ?: return@firstOrNull false
+            binding.tabId == selectedTabId && view.parent === container &&
+                view.isAttachedToWindow && view.hasNativeLoginAutofill()
+        } ?: return
+        val view = binding.view as CandyGeckoView
+        retainedAutofillView = view
+        // Release the backing surface while keeping the Android View/Autofill IDs.
+        container.removeView(view)
+        mainHandler.postDelayed(autofillRetentionTimeout, NATIVE_AUTOFILL_VIEW_RETENTION_MILLIS)
+    }
+
+    private fun clearAutofillViewRetention() {
+        mainHandler.removeCallbacks(autofillRetentionTimeout)
+        retainedAutofillView?.clearNativeLoginAutofill()
+        retainedAutofillView = null
+    }
+
     private fun releaseHiddenGeckoViewBindings() {
         // Block AndroidView.update from synchronously recreating a renderer during release.
         isGeckoViewBindingStopped = true
         pendingGeckoViewAttachRetries.clear()
         geckoViewBindings.entries
-            .filter { (_, binding) -> binding.view !== geckoMediaPresentation?.view }
+            .filter { (_, binding) ->
+                binding.view !== geckoMediaPresentation?.view && binding.view !== retainedAutofillView
+            }
             .map { (container, _) -> container }
             .forEach(::detachBrowserEngineView)
         engineViewRevision++
@@ -12975,6 +13012,14 @@ class BrowserController(
             BrowserBackgroundMemoryTrimAction.None -> Unit
             BrowserBackgroundMemoryTrimAction.UiResources -> trimUiResources()
             BrowserBackgroundMemoryTrimAction.UiResourcesAndSessions -> {
+                if (
+                    retainedAutofillView != null &&
+                    !isActivityStarted &&
+                    BrowserBackgroundMemoryRules.shouldReleaseNativeAutofillView(level)
+                ) {
+                    clearAutofillViewRetention()
+                    releaseHiddenGeckoViewBindings()
+                }
                 trimUiResources()
                 if (isAppInBackground) trimBackgroundMemory()
             }
@@ -13219,6 +13264,7 @@ class BrowserController(
     }
 
     fun destroy(lockClosedProfiles: Boolean = false) {
+        clearAutofillViewRetention()
         customWorkflowRuntime.close()
         inlineTranslation.close()
         webAnnotations.close()
@@ -19832,6 +19878,7 @@ class BrowserController(
         val PICTURE_IN_PICTURE_PLAY_RETRY_DELAYS_MILLIS = longArrayOf(250L, 1_000L, 2_000L)
         val EXTERNAL_NAVIGATION_ROLLBACK_RESUME_RETRY_DELAYS_MILLIS =
             longArrayOf(250L, 1_000L)
+        const val NATIVE_AUTOFILL_VIEW_RETENTION_MILLIS = 120_000L
         const val PICTURE_IN_PICTURE_TRANSITION_TIMEOUT_MILLIS = 5_000L
         const val WEB_PICTURE_IN_PICTURE_FULLSCREEN_CLEANUP_DELAY_MILLIS = 250L
         const val WEB_PICTURE_IN_PICTURE_REQUEST_TIMEOUT_MILLIS = 5_000L
