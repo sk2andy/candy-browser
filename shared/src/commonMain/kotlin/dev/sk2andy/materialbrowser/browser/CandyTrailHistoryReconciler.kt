@@ -29,11 +29,16 @@ object CandyTrailHistoryReconciler {
         url: String,
         title: String,
         visitedAt: Long,
+        refreshVisitTime: Boolean = false,
     ): CandyTrail {
-        if (title.isBlank()) return trail
+        val displayTitle = title.trim().take(CandyTrailRules.MAX_TITLE_LENGTH)
+        if (displayTitle.isBlank()) return trail
         val current = trail.nodes.firstOrNull { node -> node.id == trail.currentNodeId }
             ?.takeIf { node -> node.url == url }
             ?: return trail
+        // Gecko may repeat the current title in later metadata callbacks. Only a
+        // navigation should refresh an unchanged node's visit time.
+        if (!refreshVisitTime && current.title == displayTitle) return trail
         return CandyTrailRules.updateCurrentPage(
             trail = trail,
             url = current.url,

@@ -27,6 +27,29 @@ class CandyTrailHistoryReconcilerTest {
     }
 
     @Test
+    fun `unchanged Gecko titles do not refresh visit time or rewrite the trail`() {
+        val title = "A".repeat(CandyTrailRules.MAX_TITLE_LENGTH)
+        val trail = CandyTrailRules.recordNavigation(null, TAB_ID, A, title, 1L)
+
+        val laterTitleUpdate = CandyTrailHistoryReconciler.refineCurrentTitle(
+            trail = trail,
+            url = A,
+            title = "  ${title} ignored overflow  ",
+            visitedAt = 2L,
+        )
+
+        assertEquals(trail, laterTitleUpdate)
+        val revisit = CandyTrailHistoryReconciler.refineCurrentTitle(
+            trail = laterTitleUpdate,
+            url = A,
+            title = title,
+            visitedAt = 3L,
+            refreshVisitTime = true,
+        )
+        assertEquals(3L, revisit.nodes.single().visitedAt)
+    }
+
+    @Test
     fun `restore merge remaps runtime binding so back reactivates existing node`() {
         val restored = CandyTrail(
             tabId = TAB_ID,

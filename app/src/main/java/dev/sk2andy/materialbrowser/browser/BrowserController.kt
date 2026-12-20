@@ -15758,6 +15758,7 @@ class BrowserController(
                         tabId = event.tabId,
                         url = committedUrl,
                         title = committedTitle,
+                        refreshVisitTime = true,
                     )
                 }
                 scheduleSyncedTabNavigation(
@@ -16313,7 +16314,12 @@ class BrowserController(
         setCandyTrail(tab, result.trail)
     }
 
-    private fun refineGeckoCandyTrailTitle(tabId: String, url: String, title: String) {
+    private fun refineGeckoCandyTrailTitle(
+        tabId: String,
+        url: String,
+        title: String,
+        refreshVisitTime: Boolean = false,
+    ) {
         if (title.isBlank() || isSessionEphemeralTab(tabId)) return
         val tab = tabs.firstOrNull { candidate -> candidate.id == tabId } ?: return
         if (isSyncedProfile(tab.profileId)) return
@@ -16323,6 +16329,7 @@ class BrowserController(
             url = url,
             title = title,
             visitedAt = System.currentTimeMillis(),
+            refreshVisitTime = refreshVisitTime,
         )
         if (refined == trail) return
         setCandyTrail(

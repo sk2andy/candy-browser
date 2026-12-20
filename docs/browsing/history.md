@@ -34,5 +34,6 @@
 - **Clear when Candy closes** deletes saved browsing-history rows and their matching Candy Trail nodes after the whole app leaves the foreground. Moving from `MainActivity` to `HistoryActivity` is not an exit.
 - A persisted session marker clears history on the next cold start if the process ended before the normal foreground-exit callback could run.
 - Range, clear-on-exit and profile deletion commit a persistent Candy Trail redaction together with history. Trail files are rewritten on their serialized executor; failed or interrupted work remains queued and retries on foreground/startup.
+- Gecko repeating the same displayed page title does not refresh its Candy Trail visit time or rewrite the trail. Real revisits still update the visit time.
 - Deleting a profile also deletes its history. Profile history is not reassigned to the fallback profile.
 - Individual deletion, range deletion, clear-on-exit and profile deletion also redact matching Recall rows. Disabling Recall clears its full-text index without deleting ordinary History rows.
