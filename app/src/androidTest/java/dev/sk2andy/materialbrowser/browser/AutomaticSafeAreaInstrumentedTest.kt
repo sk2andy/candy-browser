@@ -157,20 +157,42 @@ class AutomaticSafeAreaInstrumentedTest {
     }
 
     @Test
-    fun systemWebViewChatShellKeepsHeaderAndComposerVisibleWithKeyboard() {
+    fun systemWebViewChatShellKeepsHeaderAndComposerVisibleWithKeyboard() =
+        assertChatShellKeyboard(SHELL_PAGE)
+
+    @Test
+    fun systemWebViewChatShellCanLateOptInToContentKeyboardResize() = assertChatShellKeyboard(
+        SHELL_PAGE.replace(",interactive-widget=resizes-content", "")
+            .replace("document.querySelector('#landing').hidden = true;", """
+                const viewport = document.querySelector('meta[name="viewport"]');
+                viewport.content += ',interactive-widget=resizes-content';
+                document.querySelector('#landing').hidden = true;
+            """.trimIndent()),
+        checkFollowingDocument = true,
+    )
+
+    private fun assertChatShellKeyboard(html: String, checkFollowingDocument: Boolean = false) {
         val engine = AndroidBrowserEngineKind.SystemWebView
         assertTrue(store.saveAndroidBrowserEngineKind(engine))
-        EdgeToEdgeSiteFixtureServer { SHELL_PAGE }.use { server ->
+        val optInPath = "/site-matrix/late-layout"
+        val unchangedPath = "/site-matrix/default-viewport"
+        EdgeToEdgeSiteFixtureServer { path ->
+            if (path == unchangedPath) SHELL_PAGE.replace(",interactive-widget=resizes-content", "") else html
+        }.use { server ->
             val tab = BrowserTab(
                 id = "chat-ime-layout",
                 lastAccessedAt = System.currentTimeMillis(),
-                url = server.fixtureUrl("/site-matrix/late-layout"),
+                url = server.fixtureUrl(optInPath),
             )
             assertTrue(store.saveTabsImmediately(listOf(tab), tab.id))
             ActivityScenario.launch<MainActivity>(
                 Intent(context, MainActivity::class.java).setAction(TEST_ACTIVITY_ACTION),
             ).use { scenario ->
-                fun geometry(expectIme: Boolean): ImeGeometry {
+                fun geometry(
+                    expectIme: Boolean,
+                    path: String = optInPath,
+                    expectedHeight: Double? = null,
+                ): ImeGeometry {
                     val deadline = SystemClock.elapsedRealtime() + TIMEOUT_MILLIS
                     var latest: ImeGeometry? = null
                     while (SystemClock.elapsedRealtime() < deadline) {
@@ -178,7 +200,7 @@ class AutomaticSafeAreaInstrumentedTest {
                             val ctl = activity.browserControllerForTesting()
                             val view = ctl.selectedBrowserEngineViewForTesting()?.findWebView() ?: return@onActivity
                             val report = runCatching { JSONObject(ctl.selectedTab.title) }.getOrNull()
-                                ?: return@onActivity
+                                ?.takeIf { it.optString("path") == path } ?: return@onActivity
                             val insets = ViewCompat.getRootWindowInsets(view) ?: return@onActivity
                             val loc = IntArray(2)
                             view.getLocationOnScreen(loc)
@@ -189,7 +211,9 @@ class AutomaticSafeAreaInstrumentedTest {
                         }
                         val snapshot = latest
                         if (snapshot != null && snapshot.content.getBoolean("focused") == expectIme &&
-                            (snapshot.imeInset > 100) == expectIme
+                            (if (expectIme) snapshot.imeInset > 100 else snapshot.imeInset == 0) &&
+                            (expectedHeight == null ||
+                                kotlin.math.abs(snapshot.content.getDouble("height") - expectedHeight) <= 2.0)
                         ) return snapshot
                         SystemClock.sleep(100L)
                     }
@@ -225,11 +249,27 @@ class AutomaticSafeAreaInstrumentedTest {
                     activity.browserControllerForTesting().selectedBrowserEngineViewForTesting()
                         ?.findWebView()?.evaluateJavascript("document.activeElement?.blur()", null)
                 }
-                val restored = geometry(false)
+                val restored = geometry(false, expectedHeight = before.content.getDouble("height"))
                 assertTrue("Header under system bar with keyboard: $shown", shown.headerY >= safeTopPx(scenario) - 2)
                 assertTrue("Header must not pan offscreen after dismissal: $restored", restored.headerY >= 0)
                 assertEquals(0.0, restored.content.getDouble("viewportTop"), 1.0)
                 assertEquals(before.content.getDouble("height"), restored.content.getDouble("height"), 2.0)
+                if (checkFollowingDocument) {
+                    open(scenario, server.fixtureUrl(unchangedPath))
+                    geometry(false, unchangedPath)
+                    SystemClock.sleep(650L)
+                    val next = geometry(false, unchangedPath)
+                    assertTrue(device.click(next.inputX.toInt(), next.inputY.toInt()))
+                    geometry(true, unchangedPath)
+                    SystemClock.sleep(900L)
+                    val nextWithKeyboard = geometry(true, unchangedPath)
+                    assertEquals(
+                        "The previous document's opt-in must not change the new document",
+                        next.content.getDouble("height"),
+                        nextWithKeyboard.content.getDouble("height"),
+                        2.0,
+                    )
+                }
             }
         }
     }
@@ -879,7 +919,8 @@ class AutomaticSafeAreaInstrumentedTest {
                   const rect = input.getBoundingClientRect();
                   const title = JSON.stringify({top:document.querySelector('header').getBoundingClientRect().top,
                     bottom:document.querySelector('form').getBoundingClientRect().bottom, scroll:scrollY,
-                    height:innerHeight, viewportTop:visualViewport.offsetTop, density:devicePixelRatio, inputX:rect.x+rect.width/2,
+                    height:innerHeight, viewportTop:visualViewport.offsetTop, density:devicePixelRatio,
+                    path:location.pathname, inputX:rect.x+rect.width/2,
                     inputY:rect.y+rect.height/2, focused:document.activeElement===input});
                   if (document.title !== title) document.title = title;
                 };

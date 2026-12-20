@@ -18,6 +18,8 @@ import android.print.PrintManager
 import android.view.View
 import android.view.ViewGroup
 import android.view.WindowInsets
+import android.view.inputmethod.EditorInfo
+import android.view.inputmethod.InputConnection
 import android.widget.FrameLayout
 import android.webkit.CookieManager
 import android.webkit.GeolocationPermissions
@@ -420,7 +422,12 @@ private class SystemWebViewBrowserEngineSession(
 ) : AndroidBrowserEngineSessionPort {
     private val appContext = context.applicationContext
     private val profileId = profileId
-    private val webView = SystemWebViewHost(context, ::onSafeAreaFallback, ::onStatusBarBackdrop)
+    private val webView = SystemWebViewHost(
+        context,
+        ::onSafeAreaFallback,
+        ::onStatusBarBackdrop,
+        ::refreshDocumentKeyboardMode,
+    )
     private val host = webView
     private val formDrafts = SystemWebViewFormDrafts(webView)
     private val annotations = SystemWebViewAnnotations(webView) { generation, url ->
@@ -1319,6 +1326,22 @@ private class SystemWebViewBrowserEngineSession(
         return target != null
     }
 
+    private fun refreshDocumentKeyboardMode() {
+        refreshDocumentKeyboardMode(webView.url)
+    }
+
+    private fun refreshDocumentKeyboardMode(url: String?) {
+        if (!host.resizesViewportForKeyboard || closed || lastLoadFailed ||
+            BrowserUriPolicy.normalizeHttpUrl(url) == null
+        ) return
+        val generation = pageLoadGeneration
+        webView.evaluateJavascript(SystemWebViewSafeAreaScript.requestsContentResize) { result ->
+            if (!closed && !lastLoadFailed && generation == pageLoadGeneration && url == webView.url) {
+                host.setDocumentRequestsContentResize(result == "true")
+            }
+        }
+    }
+
     private fun browserClient() = object : WebViewClient() {
         override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
             if (closed) return true
@@ -1441,16 +1464,7 @@ private class SystemWebViewBrowserEngineSession(
                 publishHistoryState(view, visibleCommitUrl = url)
             }
             documentPresentedListener?.invoke(url)
-            if (host.resizesViewportForKeyboard && !closed && !lastLoadFailed &&
-                url != null && BrowserUriPolicy.normalizeHttpUrl(url) != null
-            ) {
-                val generation = pageLoadGeneration
-                view.evaluateJavascript(SystemWebViewSafeAreaScript.requestsContentResize) { result ->
-                    if (!closed && !lastLoadFailed && generation == pageLoadGeneration && url == view.url) {
-                        host.setDocumentRequestsContentResize(result == "true")
-                    }
-                }
-            }
+            refreshDocumentKeyboardMode(url)
             if (privacySignalScriptHandler == null) {
                 view.evaluateJavascript(
                     PrivacySignalDocumentScript.installScript(privacySignalSettings()),
@@ -2402,7 +2416,14 @@ private class SystemWebViewHost(
     context: Context,
     private val onFallback: (Int, Long, String?, Boolean) -> Unit,
     private val onBackdrop: (Int, Long, String?) -> Unit,
+    private val onInputConnectionCreated: () -> Unit,
 ) : WebView(context), GeckoViewInsetHost {
+    override fun onCreateInputConnection(outAttrs: EditorInfo): InputConnection? =
+        super.onCreateInputConnection(outAttrs)?.also {
+            // A hydrated page can change its viewport declaration after first paint.
+            onInputConnectionCreated()
+        }
+
     var restoreEditorOnKeyboardShow = false
     var textDocumentGeneration = 0L
     var canHighlight = false
