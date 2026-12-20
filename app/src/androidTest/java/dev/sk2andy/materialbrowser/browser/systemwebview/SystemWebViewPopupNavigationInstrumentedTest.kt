@@ -127,6 +127,100 @@ class SystemWebViewPopupNavigationInstrumentedTest {
     }
 
     @Test
+    fun browserOnlyAppRedirectInNewWindowKeepsTheOriginalPage() {
+        composeRule.runOnIdle { controller.updateExternalAppLinkHandling(ExternalAppLinkHandling.Never) }
+        PopupFixtureServer().use { server ->
+            val url = server.url("/app-redirect-opener")
+            openPage(url, "App link opener")
+            val (opener, tabIds) = composeRule.runOnIdle {
+                controller.selectedTabId to controller.tabs.map { it.id }
+            }
+            tapPage()
+            assertTrue("Popup redirect was not requested", server.appRedirectSent.await(10, TimeUnit.SECONDS))
+            SystemClock.sleep(1_000)
+            composeRule.runOnIdle {
+                val label = "Unavailable app-only redirect should not leave a blank popup: ${controller.tabs}"
+                assertEquals(label, opener, controller.selectedTabId)
+                assertEquals(label, tabIds, controller.tabs.map { it.id })
+                assertEquals(url, controller.selectedTab.url)
+                assertEquals("App link opener", controller.selectedTab.title)
+                assertFalse(controller.selectedTab.isLoading)
+                assertNull(controller.selectedTab.error)
+            }
+        }
+    }
+
+    @Test
+    fun appOnlyRedirectDoesNotCloseAPopupWhileItsAddressIsBeingEdited() {
+        composeRule.runOnIdle { controller.updateExternalAppLinkHandling(ExternalAppLinkHandling.Never) }
+        PopupFixtureServer(holdAppRedirect = true).use { server ->
+            openPage(server.url("/app-redirect-opener"), "App link opener")
+            val opener = composeRule.runOnIdle { controller.selectedTabId }
+            tapPage()
+            assertTrue("Popup redirect was not requested", server.appRedirectRequested.await(10, TimeUnit.SECONDS))
+            composeRule.waitUntil(10_000) {
+                composeRule.runOnIdle { controller.selectedTab.openerTabId == opener }
+            }
+            val popup = composeRule.runOnIdle {
+                controller.setBrowserChromeOwnsIme(true)
+                controller.selectedTabId
+            }
+            server.releaseAppRedirect.countDown()
+            assertTrue(server.appRedirectSent.await(10, TimeUnit.SECONDS))
+            SystemClock.sleep(1_000)
+            composeRule.runOnIdle {
+                assertEquals(popup, controller.selectedTabId)
+                assertEquals(opener, controller.selectedTab.openerTabId)
+            }
+        }
+    }
+
+    @Test
+    fun appOnlyRedirectDoesNotCloseACommittedPopup() {
+        composeRule.runOnIdle { controller.updateExternalAppLinkHandling(ExternalAppLinkHandling.Never) }
+        PopupFixtureServer().use { server ->
+            openPage(server.url("/committed-app-opener"), "App link opener")
+            val opener = composeRule.runOnIdle { controller.selectedTabId }
+            val popupUrl = server.url("/committed-app-popup")
+            val popup = openPopup(opener, popupUrl, "Committed popup")
+            tapPage()
+            assertTrue("Popup redirect was not requested", server.appRedirectSent.await(10, TimeUnit.SECONDS))
+            SystemClock.sleep(1_000)
+            composeRule.runOnIdle {
+                assertEquals(popup, controller.selectedTabId)
+                assertEquals(popupUrl, controller.selectedTab.url)
+                assertEquals("Committed popup", controller.selectedTab.title)
+                assertNull(controller.selectedTab.error)
+            }
+        }
+    }
+
+    @Test
+    fun browserOnlyIntentWithWebFallbackKeepsThePopup() {
+        composeRule.runOnIdle { controller.updateExternalAppLinkHandling(ExternalAppLinkHandling.Never) }
+        PopupFixtureServer(holdAppRedirect = true).use { server ->
+            openPage(server.url("/browser-fallback-opener"), "App link opener")
+            val opener = composeRule.runOnIdle { controller.selectedTabId }
+            tapPage()
+            assertTrue("Popup redirect was not requested", server.appRedirectRequested.await(10, TimeUnit.SECONDS))
+            composeRule.waitUntil(10_000) {
+                composeRule.runOnIdle { controller.selectedTab.openerTabId == opener }
+            }
+            val popup = composeRule.runOnIdle {
+                controller.attachSelectedWebView(host)
+                controller.selectedTabId
+            }
+            server.releaseAppRedirect.countDown()
+            awaitPage(server.url("/browser-fallback-result"), "Browser fallback")
+            composeRule.runOnIdle {
+                assertEquals(popup, controller.selectedTabId)
+                assertEquals(opener, controller.selectedTab.openerTabId)
+                assertNull(controller.selectedTab.error)
+            }
+        }
+    }
+
+    @Test
     fun targetBlankWebLinkCreatesStackWithUngroupedOpenerWhenEnabled() {
         PopupFixtureServer().use { server ->
             openPage(server.url("/ordinary-anchor"), "Ordinary anchor")
@@ -571,11 +665,15 @@ class SystemWebViewPopupNavigationInstrumentedTest {
         }.orEmpty()
     }
 
-    private class PopupFixtureServer : Closeable {
+    private class PopupFixtureServer(holdAppRedirect: Boolean = false) : Closeable {
         private val server = ServerSocket(0, 8, InetAddress.getByName("127.0.0.1"))
         val postRequest = AtomicReference<PostRequest>()
         val consentRequests = AtomicInteger()
         val postPopupRequests = AtomicInteger()
+        val appRedirectRequested = CountDownLatch(1)
+        val releaseAppRedirect = CountDownLatch(if (holdAppRedirect) 1 else 0)
+        val appRedirectSent = CountDownLatch(1)
+
         private val thread = Thread(::serve, "system-webview-popup-fixture").apply {
             isDaemon = true
             start()
@@ -615,6 +713,25 @@ class SystemWebViewPopupNavigationInstrumentedTest {
                             postPopupRequests.incrementAndGet()
                             postRequest.set(PostRequest(requestLine.first(), body, headers["referer"]))
                         }
+                        val appRedirect = when (target) {
+                            "/app-only-redirect" -> "candy-fixture-app-only://item/123"
+                            "/browser-fallback-redirect" -> "intent://item/123#Intent;" +
+                                "scheme=candy-fixture-app-only;" +
+                                "S.browser_fallback_url=${Uri.encode(url("/browser-fallback-result"))};end"
+                            else -> null
+                        }
+                        if (appRedirect != null) {
+                            appRedirectRequested.countDown()
+                            if (!releaseAppRedirect.await(30, TimeUnit.SECONDS)) return@use
+                            connection.getOutputStream().apply {
+                                write(("HTTP/1.1 302 Found\r\n" +
+                                    "Location: $appRedirect\r\n" +
+                                    "Content-Length: 0\r\nConnection: close\r\n\r\n").toByteArray())
+                                flush()
+                            }
+                            appRedirectSent.countDown()
+                            return@use
+                        }
                         val response = response(target).toByteArray(StandardCharsets.UTF_8)
                         connection.getOutputStream().apply {
                             write("HTTP/1.1 200 OK\r\nContent-Type: text/html; charset=utf-8\r\n".toByteArray())
@@ -640,6 +757,23 @@ class SystemWebViewPopupNavigationInstrumentedTest {
                 "Ordinary anchor",
                 "<a style='position:fixed;inset:0' href='${url("/ordinary-result")}' target='_blank'>Open link</a>",
             )
+            "/app-redirect-opener" -> page(
+                "App link opener",
+                "<a style='position:fixed;inset:0' href='/app-only-redirect' target='_blank'>Open app link</a>",
+            )
+            "/committed-app-opener" -> page(
+                "App link opener",
+                "<a style='position:fixed;inset:0' href='/committed-app-popup' target='_blank'>Open document</a>",
+            )
+            "/committed-app-popup" -> page(
+                "Committed popup",
+                "<a style='position:fixed;inset:0' href='/app-only-redirect'>Open app link</a>",
+            )
+            "/browser-fallback-opener" -> page(
+                "App link opener",
+                "<a style='position:fixed;inset:0' href='/browser-fallback-redirect' target='_blank'>Open app link</a>",
+            )
+            "/browser-fallback-result" -> page("Browser fallback", "Fallback destination")
             "/ordinary-result" -> page("Ordinary destination", "Destination")
             "/oauth-opener" -> oauthOpener(
                 "authPopup=window.open('/oauth-consent','candy-auth');",

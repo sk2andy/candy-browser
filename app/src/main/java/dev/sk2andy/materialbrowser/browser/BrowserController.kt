@@ -14041,6 +14041,9 @@ class BrowserController(
                 }
             }
             if (safeHttpUrl == null) {
+                if (scheme == "intent" || BrowserUriPolicy.canOpenExternally(scheme)) {
+                    closeEmptySystemAppRedirectPopup(source, request.isRedirect)
+                }
                 return GeckoNavigationRequestDecision.Deny
             }
         }
@@ -14066,6 +14069,48 @@ class BrowserController(
             }
         }
         return GeckoNavigationRequestDecision.Deny
+    }
+
+    private fun closeEmptySystemAppRedirectPopup(
+        source: ExternalAppHandoffSource?,
+        isRedirect: Boolean,
+    ) {
+        val popup = source as? ExternalAppHandoffSource.Tab ?: return
+        if (usesGeckoEngine || !isRedirect || externalAppLinkHandling != ExternalAppLinkHandling.Never ||
+            nativePopupSessions[popup.tabId] !== popup.session
+        ) return
+        val openerId = tabs.firstOrNull { it.id == popup.tabId }?.openerTabId ?: return
+        val requestGeneration = browserEngineNavigationRequestGenerations[popup.tabId]
+        val documentGeneration = browserEngineDocumentGenerations[popup.tabId]
+        val navigationGeneration = navigationGenerations[popup.tabId]
+        val grant = externalNavigationGrants[popup.tabId]
+
+        fun stillEmptyAndOwned(): Boolean {
+            if (
+                destroyed || externalAppLinkHandling != ExternalAppLinkHandling.Never ||
+                activeProfileId != popup.profileId ||
+                (selectedTabId != popup.tabId && selectedTabId != openerId) ||
+                (selectedTabId == popup.tabId && browserChromeOwnsIme) ||
+                nativePopupSessions[popup.tabId] !== popup.session ||
+                browserEngineSessions[popup.tabId] !== popup.session ||
+                browserEngineNavigationRequestGenerations[popup.tabId] != requestGeneration ||
+                browserEngineDocumentGenerations[popup.tabId] != documentGeneration ||
+                navigationGenerations[popup.tabId] != navigationGeneration ||
+                externalNavigationGrants[popup.tabId]?.let { it != grant } == true
+            ) return false
+            val tab = tabs.firstOrNull { it.id == popup.tabId } ?: return false
+            val opener = tabs.firstOrNull { it.id == openerId } ?: return false
+            return tab.openerTabId == opener.id &&
+                tab.profileId == popup.profileId && opener.profileId == popup.profileId &&
+                tab.isIncognito == popup.isPrivate && opener.isIncognito == popup.isPrivate &&
+                popup.session.historyUrlAtOffset(0) == null
+        }
+
+        // A web redirect can promote the child before a document exists. Defer destruction until
+        // after the WebView callback, and keep it if either tab or the navigation was repurposed.
+        if (stillEmptyAndOwned()) mainHandler.post {
+            if (stillEmptyAndOwned()) closeTab(popup.tabId)
+        }
     }
 
     private fun onGeckoCloseRequest(
