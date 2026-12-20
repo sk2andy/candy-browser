@@ -32,6 +32,7 @@ import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.AtomicReference
+import java.util.zip.GZIPOutputStream
 import org.junit.After
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
@@ -61,6 +62,86 @@ class GeckoDownloadTransferInstrumentedTest {
                 "${MediaStore.Downloads.DISPLAY_NAME} = ?",
                 arrayOf(name),
             )
+        }
+    }
+
+    @Test
+    fun decodedDownloadDoesNotUseCompressedContentLengthForProgress() {
+        val name = "candy-gecko-compressed-fixture.bin"
+        savedNames += name
+        val decoded = ByteArray(128 * 1024) { (it % 32).toByte() }
+        val compressed = ByteArrayOutputStream().use { buffer ->
+            GZIPOutputStream(buffer).use { it.write(decoded) }
+            buffer.toByteArray()
+        }
+        check(compressed.size < decoded.size)
+        val serverFailure = AtomicReference<Throwable?>()
+        ServerSocket(0).use { server ->
+            server.soTimeout = 20_000
+            val endpoint = "http://127.0.0.1:${server.localPort}/download"
+            val serverThread = Thread {
+                runCatching {
+                    server.accept().use { client ->
+                        val reader = client.getInputStream().bufferedReader()
+                        while (!reader.readLine().isNullOrEmpty()) Unit
+                        client.getOutputStream().use { output ->
+                            output.write(
+                                (
+                                    "HTTP/1.1 200 OK\r\n" +
+                                        "Content-Type: application/octet-stream\r\n" +
+                                        "Content-Disposition: attachment; filename=\"$name\"\r\n" +
+                                        "Content-Encoding: gzip\r\n" +
+                                        "Content-Length: ${compressed.size}\r\n" +
+                                        "Connection: close\r\n\r\n"
+                                    ).encodeToByteArray(),
+                            )
+                            output.write(compressed)
+                        }
+                    }
+                }.onFailure(serverFailure::set)
+            }.apply { isDaemon = true; start() }
+            val started = AtomicReference<GeckoDownloadTransferStart>()
+            val updatedTotal = AtomicReference<Long>()
+            val received = AtomicReference<Long>()
+            val failure = AtomicReference<GeckoDownloadFailure?>()
+            val completed = CountDownLatch(1)
+            InstrumentationRegistry.getInstrumentation().runOnMainSync {
+                val manager = GeckoDownloadTransferManager(context, testExecutor())
+                manager.start(
+                    GeckoDownloadTransferRequest(
+                        owner = GeckoDownloadOwner("test-profile", isPrivate = true, sessionKey = this),
+                        request = WebRequest.Builder(endpoint).build(),
+                        fetchFlags = GeckoWebExecutor.FETCH_FLAGS_NO_REDIRECTS,
+                    ),
+                    object : GeckoDownloadTransferListener {
+                        override fun onStarted(start: GeckoDownloadTransferStart) {
+                            started.set(start)
+                        }
+
+                        override fun onProgress(bytesReceived: Long, totalBytes: Long) {
+                            updatedTotal.set(totalBytes)
+                        }
+
+                        override fun onComplete(bytesReceived: Long) {
+                            received.set(bytesReceived)
+                            completed.countDown()
+                        }
+
+                        override fun onFailed(reason: GeckoDownloadFailure) {
+                            failure.set(reason)
+                            completed.countDown()
+                        }
+                    },
+                )
+            }
+            assertTrue("download did not finish", completed.await(30, TimeUnit.SECONDS))
+            serverThread.join(2_000)
+            assertNull(serverFailure.get())
+            assertNull(failure.get())
+            assertEquals(decoded.size.toLong(), received.get())
+            assertArrayEquals(decoded, storedDownload(name))
+            assertEquals(-1L, started.get().totalBytes)
+            assertEquals(-1L, updatedTotal.get())
         }
     }
 

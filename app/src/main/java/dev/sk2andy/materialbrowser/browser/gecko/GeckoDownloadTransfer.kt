@@ -374,7 +374,14 @@ internal class GeckoDownloadTransferManager(
             contentDisposition,
             safeMimeType,
         )
-        val totalBytes = response.header("content-length")?.toLongOrNull()?.coerceAtLeast(-1L) ?: -1L
+        // Gecko delivers a decoded stream; the encoded HTTP length is not its byte total.
+        val contentEncoding = response.header("content-encoding")
+        val hasIdentityEncoding = contentEncoding == null || contentEncoding.equals("identity", ignoreCase = true)
+        val totalBytes = if (hasIdentityEncoding) {
+            response.header("content-length")?.toLongOrNull()?.coerceAtLeast(-1L) ?: -1L
+        } else {
+            -1L
+        }
         val transfer = operation.transfer
         val etag = response.header("etag")
         val canResume = transfer != null && transfer.request.method.equals("GET", ignoreCase = true) &&
@@ -382,7 +389,6 @@ internal class GeckoDownloadTransferManager(
             response.statusCode == 200 && totalBytes > 0 &&
             etag != null && etag.startsWith('"') && etag.endsWith('"') &&
             response.header("accept-ranges")?.equals("bytes", ignoreCase = true) == true &&
-            response.header("content-encoding").let { it == null || it.equals("identity", ignoreCase = true) } &&
             transfer.request.headers.keys.none { name ->
                 name.equals("range", ignoreCase = true) || name.startsWith("if-", ignoreCase = true) ||
                     name.equals("accept-encoding", ignoreCase = true)
@@ -410,11 +416,7 @@ internal class GeckoDownloadTransferManager(
             }
             operation.entry = entry
             operation.etag = etag.takeIf { canResume }
-            operation.expectedBytes = totalBytes.takeIf {
-                it >= 0L && response.header("content-encoding").let { encoding ->
-                    encoding == null || encoding.equals("identity", ignoreCase = true)
-                }
-            }
+            operation.expectedBytes = totalBytes.takeIf { it >= 0L }
             operation.copying = true
             runCatching { ContentUris.parseId(entry.uri) }.getOrNull()?.let { mediaId ->
                 provenance.record(
