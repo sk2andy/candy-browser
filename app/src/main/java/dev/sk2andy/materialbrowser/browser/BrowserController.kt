@@ -778,6 +778,7 @@ class BrowserController(
             addressBarSwipeOrder = null
             if (restorationPreviewTabId != null && restorationPreviewTabId != value) invalidateRestorationPreview()
             if (findInPageState?.tabId != value) closeFindInPage()
+            compactAddressBarAfterLoadTabId = null
             selectedTabIdState = value
             geckoMediaPresentation
                 ?.takeIf { presentation ->
@@ -928,6 +929,8 @@ class BrowserController(
         private set
     var isHideAddressBarOnScrollEnabled by mutableStateOf(false)
         private set
+    var isCompactAddressBarAfterLoadEnabled by mutableStateOf(false)
+        private set
     var isStartupAnimationEnabled by mutableStateOf(true)
         private set
     var startupAddressFocusMode by mutableStateOf(StartupAddressFocusMode.Default)
@@ -1043,6 +1046,9 @@ class BrowserController(
     val selectedFavicon: Bitmap?
         get() = favicons[selectedTabId]
     private val bottomBarCompactStates = mutableStateMapOf<String, Boolean>()
+    private var compactAddressBarAfterLoadTabId by mutableStateOf<String?>(null)
+    val isBottomBarCompactFromLoad: Boolean
+        get() = compactAddressBarAfterLoadTabId == selectedTabId
     private val browserChromeScrollStates = mutableMapOf<String, BrowserChromeScrollState>()
 
     val isBottomBarCompact: Boolean
@@ -3006,6 +3012,7 @@ class BrowserController(
         isFullImmersiveModeEnabled = store.loadFullImmersiveModeEnabled()
         isAddressBarSwipeModeEnabled = store.loadAddressBarSwipeModeEnabled()
         isHideAddressBarOnScrollEnabled = store.loadHideAddressBarOnScrollEnabled()
+        isCompactAddressBarAfterLoadEnabled = store.loadCompactAddressBarAfterLoadEnabled()
         isStartupAnimationEnabled = store.loadStartupAnimationEnabled()
         startupAddressFocusMode = store.loadStartupAddressFocusMode()
         isHttpPasswordAutofillEnabled = store.loadHttpPasswordAutofillEnabled()
@@ -11051,6 +11058,7 @@ class BrowserController(
     }
 
     fun expandBottomBar() {
+        compactAddressBarAfterLoadTabId = null
         bottomBarCompactStates[selectedTabId] = false
     }
 
@@ -11062,6 +11070,7 @@ class BrowserController(
             engineViewRevision != this.engineViewRevision
         ) return
         if (activeTabs.none { it.id == tabId }) return
+        compactAddressBarAfterLoadTabId = null
         if (bottomBarCompactStates[tabId] != compact) {
             bottomBarCompactStates[tabId] = compact
         }
@@ -11220,6 +11229,13 @@ class BrowserController(
         onFullImmersiveModeChanged(enabled)
         refreshGeckoContentTopInsetPolicies()
         lastWindowInsets?.let(::dispatchWindowInsetsToAttachedEngineViews)
+    }
+
+    fun updateCompactAddressBarAfterLoadEnabled(enabled: Boolean) {
+        if (isCompactAddressBarAfterLoadEnabled == enabled) return
+        isCompactAddressBarAfterLoadEnabled = enabled
+        compactAddressBarAfterLoadTabId = null
+        store.saveCompactAddressBarAfterLoadEnabled(enabled)
     }
 
     fun updateHideAddressBarOnScrollEnabled(enabled: Boolean) {
@@ -15616,6 +15632,21 @@ class BrowserController(
                 )
                 persist()
                 committedUrl?.let { url ->
+                    // Compact only on a real successful completion, not a title or history update.
+                    // Keep the normal occlusion probe: parking still takes precedence if needed.
+                    if (
+                        isCompactAddressBarAfterLoadEnabled &&
+                        currentTab?.isLoading == true &&
+                        event.tabId == selectedTabId &&
+                        (event.httpStatusCode ?: 200) < 400 &&
+                        BrowserUriPolicy.normalizeHttpUrl(url) != null &&
+                        isAddressBarAutoDockBrowserVisible() && !isAddressBarDocked &&
+                        !isBottomBarCompact &&
+                        !browserChromeOwnsIme && !isPageImeVisible() &&
+                        findInPageState == null
+                    ) {
+                        compactAddressBarAfterLoadTabId = event.tabId
+                    }
                     scheduleAddressBarAutoDockProbe(event.tabId, url)
                     scheduleGeckoFaviconFetch(event.tabId, url)
                 }
@@ -16253,8 +16284,9 @@ class BrowserController(
             )
         ) return
         val density = activity.resources.displayMetrics.density
+        val previousScroll = browserChromeScrollStates[tabId] ?: BrowserChromeScrollState()
         val update = BrowserChromeScrollRules.update(
-            state = browserChromeScrollStates[tabId] ?: BrowserChromeScrollState(),
+            state = previousScroll,
             event = event,
             collapseThresholdPx = BOTTOM_BAR_COLLAPSE_THRESHOLD_DP * density,
             expandThresholdPx = BOTTOM_BAR_EXPAND_THRESHOLD_DP * density,
@@ -16264,6 +16296,10 @@ class BrowserController(
         if (isAddressBarAutomaticallyParked) scheduleAutoParkedAddressBarProbe(350L)
         if (isAddressBarSwipeModeEnabled) return
         update.compact?.let { compact ->
+            // The redundant scroll-at-top callbacks after navigation are not a reveal gesture.
+            if (event.scrollYPx.coerceAtLeast(0) != (previousScroll.previousScrollYPx ?: 0)) {
+                compactAddressBarAfterLoadTabId = null
+            }
             if (bottomBarCompactStates[tabId] != compact) {
                 bottomBarCompactStates[tabId] = compact
             }
@@ -16311,6 +16347,7 @@ class BrowserController(
     }
 
     private fun resetBrowserChromeScroll(tabId: String) {
+        if (compactAddressBarAfterLoadTabId == tabId) compactAddressBarAfterLoadTabId = null
         browserChromeScrollStates.remove(tabId)
         bottomBarCompactStates[tabId] = false
         if (tabId == selectedTabId) scrollBarRefreshNonce++

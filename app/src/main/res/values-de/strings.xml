@@ -652,6 +652,8 @@
     <string name="settings_address_bar_docking_title">Geparkte Adresspille verschieben</string>
     <string name="settings_hide_address_bar_on_scroll_title">Adresspille beim Scrollen ausblenden</string>
     <string name="settings_hide_address_bar_on_scroll_summary">Nicht geparkte Pille ausblenden statt verkleinern. Zurück nach oben scrollen, um sie wieder zu zeigen. Im Wischmodus nach unten wischen.</string>
+    <string name="settings_compact_address_bar_after_load_title">Adresspille nach dem Laden verkleinern</string>
+    <string name="settings_compact_address_bar_after_load_summary">Nach dem Laden die kompakte Pille anzeigen. Automatisches Parken kann sie weiterhin verschieben, falls sie Website-Bedienelemente verdeckt.</string>
     <string name="settings_address_bar_swipe_mode_title">Adresspille durch Wischen umschalten</string>
     <string name="settings_address_bar_swipe_mode_summary">Auf der Seite nach unten wischen, um die Pille auszuklappen, und nach oben, um sie kompakt anzuzeigen. Funktioniert auch ohne scrollbare Seite. Wenn deaktiviert, folgt die Pille dem Scrollen.</string>
     <string name="settings_address_bar_docking_subtitle">Die geparkte Pille ziehen und auf beliebiger Höhe loslassen. Sie rastet am nächsten Bildschirmrand ein. Deaktivieren, um die Adressleiste mittig zu halten.</string>

@@ -69,7 +69,16 @@ class AddressBarAutoDockEngineInstrumentedTest {
         assertManualExpansion(AndroidBrowserEngineKind.GeckoView)
     }
 
-    private fun assertManualExpansion(engine: AndroidBrowserEngineKind) {
+    @Test
+    fun compactAfterLoadKeepsAutoParkingAndManualRestoreWorkingInGecko() {
+        assumeFalse(BuildConfig.SYSTEM_WEBVIEW_ONLY)
+        assertManualExpansion(AndroidBrowserEngineKind.GeckoView, compactAfterLoad = true)
+    }
+
+    private fun assertManualExpansion(
+        engine: AndroidBrowserEngineKind,
+        compactAfterLoad: Boolean = false,
+    ) {
         clearSession()
         GestureOnboardingStore(context).markCompleted()
         ReleaseNotesStore(context).markHandled(BuildConfig.VERSION_CODE.toLong())
@@ -80,6 +89,7 @@ class AddressBarAutoDockEngineInstrumentedTest {
         store.saveSearchSuggestionProvider(SearchSuggestionProvider.None)
         store.saveAddressBarDockingEnabled(true)
         store.saveAddressBarDocked(false)
+        store.saveCompactAddressBarAfterLoadEnabled(compactAfterLoad)
 
         EdgeToEdgeSiteFixtureServer { fixtureHtml() }.use { server ->
             val tab = BrowserTab(
@@ -91,7 +101,7 @@ class AddressBarAutoDockEngineInstrumentedTest {
             val intent = Intent(context, MainActivity::class.java)
                 .setAction("dev.sk2andy.materialbrowser.test.ADDRESS_BAR_AUTO_DOCK")
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
-            ActivityScenario.launch<MainActivity>(intent).use { scenario ->
+            ActivityScenario.launch<MainActivity>(intent).use activity@ { scenario ->
                 awaitController(scenario) { controller ->
                     controller.selectedTab.title == READY_TITLE &&
                         !controller.selectedTab.isLoading && controller.isAddressBarDocked
@@ -107,8 +117,14 @@ class AddressBarAutoDockEngineInstrumentedTest {
                         },
                     )
                 }
-                composeRule.onNodeWithTag(AddressBarDockTestTags.EdgeTab).performClick()
+                val parkedTab = composeRule.onNodeWithTag(
+                    AddressBarDockTestTags.EdgeTab,
+                    useUnmergedTree = true,
+                )
+                composeRule.waitUntil(timeoutMillis = 5_000L) { parkedTab.isDisplayed() }
+                parkedTab.performClick()
                 assertRemainsUnparked(scenario)
+                if (compactAfterLoad) return@activity
 
                 repeat(2) {
                     // Focus the real bottom composer; its same-document URL update must not
@@ -126,7 +142,12 @@ class AddressBarAutoDockEngineInstrumentedTest {
                         )
                             .performTouchInput { click(center) }
                     }
-                    composeRule.onNodeWithTag(AddressBarTestTags.PrimaryField).performClick()
+                    val addressField = composeRule.onNodeWithTag(
+                        AddressBarTestTags.PrimaryField,
+                        useUnmergedTree = true,
+                    )
+                    composeRule.waitUntil(timeoutMillis = 5_000L) { addressField.isDisplayed() }
+                    addressField.performClick()
                     composeRule.onNodeWithTag(
                         testTag = AddressBarTestTags.Editor,
                         useUnmergedTree = true,
@@ -175,7 +196,8 @@ class AddressBarAutoDockEngineInstrumentedTest {
             hasCompactAddressBar() ||
                 composeRule.onNodeWithTag(AddressBarTestTags.PrimaryField).isDisplayed()
         }
-        composeRule.onNodeWithTag(AddressBarDockTestTags.EdgeTab).assertDoesNotExist()
+        composeRule.onNodeWithTag(AddressBarDockTestTags.EdgeTab, useUnmergedTree = true)
+            .assertDoesNotExist()
     }
 
     private fun hasCompactAddressBar(): Boolean =

@@ -58,6 +58,7 @@ internal object TabSettingsTestTags {
     const val AddressBarDocking = "tab_settings_address_bar_docking"
     const val AddressBarSwipeMode = "tab_settings_address_bar_swipe_mode"
     const val HideAddressBarOnScroll = "tab_settings_hide_address_bar_on_scroll"
+    const val CompactAddressBarAfterLoad = "tab_settings_compact_address_bar_after_load"
     const val AddressBarLongPressAction = "tab_settings_address_bar_long_press_action"
     const val LinkLongPressAction = "tab_settings_link_long_press_action"
     const val LinkPeekSwipeAction = "tab_settings_link_peek_swipe_action"
@@ -92,6 +93,7 @@ internal fun TabsAndGesturesSettingsPage(
     isAddressBarDockingEnabled: Boolean,
     isAddressBarSwipeModeEnabled: Boolean = false,
     isHideAddressBarOnScrollEnabled: Boolean = false,
+    isCompactAddressBarAfterLoadEnabled: Boolean = false,
     addressBarLongPressAction: AddressBarLongPressAction = AddressBarLongPressAction.Default,
     linkLongPressAction: LinkLongPressAction = LinkLongPressAction.LinkPeek,
     linkPeekSwipeAction: LinkPeekSwipeAction = LinkPeekSwipeAction.OpenBackground,
@@ -111,6 +113,7 @@ internal fun TabsAndGesturesSettingsPage(
     onAddressBarDockingEnabledChanged: (Boolean) -> Unit,
     onAddressBarSwipeModeEnabledChanged: (Boolean) -> Unit = {},
     onHideAddressBarOnScrollEnabledChanged: (Boolean) -> Unit = {},
+    onCompactAddressBarAfterLoadEnabledChanged: (Boolean) -> Unit = {},
     onAddressBarLongPressActions: () -> Unit = {},
     onLinkLongPressActionChanged: (LinkLongPressAction) -> Unit = {},
     onLinkPeekSwipeActionChanged: (LinkPeekSwipeAction) -> Unit = {},
@@ -443,6 +446,16 @@ internal fun TabsAndGesturesSettingsPage(
                     onCheckedChange = onHideAddressBarOnScrollEnabledChanged,
                     modifier = Modifier.testTag(TabSettingsTestTags.HideAddressBarOnScroll)
                         .settingsSearchTarget(hideAddressBarTitle),
+                )
+                SettingsPreferenceDivider()
+                val compactAfterLoadTitle = stringResource(R.string.settings_compact_address_bar_after_load_title)
+                SettingsSwitch(
+                    title = compactAfterLoadTitle,
+                    subtitle = stringResource(R.string.settings_compact_address_bar_after_load_summary),
+                    checked = isCompactAddressBarAfterLoadEnabled,
+                    onCheckedChange = onCompactAddressBarAfterLoadEnabledChanged,
+                    modifier = Modifier.testTag(TabSettingsTestTags.CompactAddressBarAfterLoad)
+                        .settingsSearchTarget(compactAfterLoadTitle),
                 )
                 SettingsPreferenceDivider()
                 TabDismissResistanceSettings(
