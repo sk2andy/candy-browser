@@ -23,6 +23,7 @@ import dev.sk2andy.materialbrowser.browser.actions.WebContentTarget
 import dev.sk2andy.materialbrowser.browser.annotation.WebTextSelectionAction
 import dev.sk2andy.materialbrowser.browser.engine.BrowserEngineContentKind
 import dev.sk2andy.materialbrowser.browser.permissions.SitePermissionDecision
+import dev.sk2andy.materialbrowser.data.AppLogEvent
 import dev.sk2andy.materialbrowser.shared.browser.BrowserEngineFailureKind
 import org.mozilla.geckoview.GeckoSession
 import org.mozilla.geckoview.WebRequestError
@@ -47,6 +48,22 @@ internal object GeckoNavigationFailureRules {
         WebRequestError.ERROR_UNKNOWN_HOST -> BrowserEngineFailureKind.UnknownHost
         WebRequestError.ERROR_HTTPS_ONLY -> BrowserEngineFailureKind.HttpsOnly
         else -> BrowserEngineFailureKind.Other
+    }
+
+    /** Fixed event names only: never record a request URI, exception, or certificate. */
+    fun appLogEvent(errorCode: Int): AppLogEvent? = when (errorCode) {
+        WebRequestError.ERROR_UNKNOWN_HOST -> AppLogEvent.GeckoNavigationDnsFailed
+        WebRequestError.ERROR_SECURITY_BAD_CERT,
+        WebRequestError.ERROR_SECURITY_SSL,
+        WebRequestError.ERROR_BAD_HSTS_CERT,
+        -> AppLogEvent.GeckoNavigationTlsFailed
+        WebRequestError.ERROR_NET_TIMEOUT -> AppLogEvent.GeckoNavigationTimedOut
+        WebRequestError.ERROR_CONNECTION_REFUSED,
+        WebRequestError.ERROR_NET_RESET,
+        WebRequestError.ERROR_NET_INTERRUPT,
+        -> AppLogEvent.GeckoNavigationConnectionFailed
+        WebRequestError.ERROR_OFFLINE -> AppLogEvent.GeckoNavigationOffline
+        else -> null
     }
 }
 

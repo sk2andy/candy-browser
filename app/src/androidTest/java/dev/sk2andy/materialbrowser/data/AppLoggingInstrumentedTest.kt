@@ -4,8 +4,12 @@ import android.content.ContentValues
 import android.net.Uri
 import android.os.Environment
 import android.provider.MediaStore
+import android.view.View
+import android.view.ViewGroup
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import dev.sk2andy.materialbrowser.browser.engine.BrowserEngineContentKind
+import dev.sk2andy.materialbrowser.browser.gecko.GeckoRuntimeOwner
 import java.io.File
 import java.util.UUID
 import org.junit.Assert.assertEquals
@@ -13,6 +17,8 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.mozilla.geckoview.GeckoView
+import org.mozilla.geckoview.WebRequestError
 
 @RunWith(AndroidJUnit4::class)
 class AppLoggingInstrumentedTest {
@@ -204,6 +210,73 @@ class AppLoggingInstrumentedTest {
             AppLogging.setEnabled(false)
             context.contentResolver.delete(uri, null, null)
         }
+    }
+
+    @Test
+    fun exportsFixedGeckoFailureReasonsOnlyForRegularSessions() {
+        val uri = createExportUri()
+        try {
+            AppLogging.setPrivateBrowsingActive(false)
+            assertTrue(AppLogging.setEnabled(true))
+            assertTrue(AppLogging.clear())
+            reportGeckoLoadFailure(
+                errorCode = WebRequestError.ERROR_UNKNOWN_HOST,
+                errorCategory = WebRequestError.ERROR_CATEGORY_URI,
+            )
+            reportGeckoLoadFailure(
+                errorCode = WebRequestError.ERROR_SECURITY_SSL,
+                errorCategory = WebRequestError.ERROR_CATEGORY_SECURITY,
+            )
+            reportGeckoLoadFailure(
+                errorCode = WebRequestError.ERROR_NET_TIMEOUT,
+                errorCategory = WebRequestError.ERROR_CATEGORY_NETWORK,
+                isPrivate = true,
+            )
+
+            val exported = exportText(uri)
+            assertTrue(exported.contains(" GeckoNavigationDnsFailed\n"))
+            assertTrue(exported.contains(" GeckoNavigationTlsFailed\n"))
+            assertFalse(exported.contains("GeckoNavigationTimedOut"))
+            assertFalse(exported.contains("log-test.invalid"))
+            assertFalse(exported.contains("do-not-log"))
+            assertFalse(exported.contains("WebRequestError"))
+        } finally {
+            AppLogging.setPrivateBrowsingActive(false)
+            AppLogging.setEnabled(false)
+            context.contentResolver.delete(uri, null, null)
+        }
+    }
+
+    private fun reportGeckoLoadFailure(
+        errorCode: Int,
+        errorCategory: Int,
+        isPrivate: Boolean = false,
+    ) {
+        InstrumentationRegistry.getInstrumentation().runOnMainSync {
+            val tabId = "nav-log-${UUID.randomUUID()}"
+            val browserSession = GeckoRuntimeOwner.getOrCreate(context)
+                .createSession(tabId, isPrivate = isPrivate)
+            browserSession.bindToppingSession(tabId, BrowserEngineContentKind.RegularTab)
+            val view = browserSession.createView(context)
+            try {
+                val session = requireNotNull(findGeckoView(view)?.session)
+                requireNotNull(session.navigationDelegate).onLoadError(
+                    session,
+                    "https://log-test.invalid/do-not-log",
+                    WebRequestError(errorCode, errorCategory),
+                )
+            } finally {
+                browserSession.releaseView(view)
+                browserSession.close()
+            }
+        }
+    }
+
+    private fun findGeckoView(view: View): GeckoView? = when (view) {
+        is GeckoView -> view
+        is ViewGroup -> (0 until view.childCount)
+            .firstNotNullOfOrNull { index -> findGeckoView(view.getChildAt(index)) }
+        else -> null
     }
 
     private fun createExportUri(): Uri = requireNotNull(

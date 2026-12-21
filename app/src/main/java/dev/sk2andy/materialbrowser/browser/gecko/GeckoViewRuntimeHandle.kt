@@ -1251,6 +1251,11 @@ private class GeckoViewBrowserSession(
                 error: WebRequestError,
             ): GeckoResult<String>? {
                 if (privacyHost.isBootstrapNavigation(session, uri)) return null
+                if (!isPrivate && !closed && contentKind == BrowserEngineContentKind.RegularTab) {
+                    GeckoNavigationFailureRules.appLogEvent(error.code)?.let { event ->
+                        AppLogging.record(event)
+                    }
+                }
                 invalidateDomProbe()
                 httpsOnlyRetryUrl = if (error.code == WebRequestError.ERROR_HTTPS_ONLY) {
                     BrowserUriPolicy.normalizeHttpUrl(uri)?.let { url ->
