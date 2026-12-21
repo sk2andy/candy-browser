@@ -102,6 +102,37 @@ class BrowserSettingsScreenInstrumentedTest {
     }
 
     @Test
+    fun forceSafeAreaFallbackSwitchUpdatesSetting() {
+        var enabled by mutableStateOf(false)
+        composeRule.setContent {
+            MaterialBrowserTheme {
+                BrowserSettingsPage(
+                    section = BrowserSettingsSection.Websites,
+                    pageTranslationProvider = PageTranslationProvider.Google,
+                    isFullImmersiveModeEnabled = false,
+                    isStartupAnimationEnabled = true,
+                    isScrollBarEnabled = false,
+                    isForceSafeAreaFallbackEnabled = enabled,
+                    isDefaultBrowser = false,
+                    onFullImmersiveModeEnabledChanged = {},
+                    onStartupAnimationEnabledChanged = {},
+                    onScrollBarEnabledChanged = {},
+                    onForceSafeAreaFallbackEnabledChanged = { enabled = it },
+                    onPageTranslationProviderChanged = {},
+                    onOpenDefaultBrowserSettings = {},
+                    onBack = {},
+                )
+            }
+        }
+
+        composeRule.onNodeWithTag(BrowserSettingsTestTags.ForceSafeAreaFallback)
+            .performScrollTo()
+            .performClick()
+
+        assertTrue(enabled)
+    }
+
+    @Test
     fun externalPreviewProfileRemainsVisibleButDisabledWhenPreviewIsOff() {
         composeRule.setContent {
             MaterialBrowserTheme {

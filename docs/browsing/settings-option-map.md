@@ -26,7 +26,7 @@ and language selectors are outside this bounded redesign.
 | Search | Search engine; Suggestions | Every SearchEngine enum entry, AI logo (only engines supporting AI), SearXNG instance URL (SearXNG engine or suggestions); local history suggestions; every suggestion provider; fallback excludes SearXNG and is disabled unless SearXNG suggestions selected |
 | Theme & interface | Animations; **Colors**, **Surfaces and shapes**, **Address bar style**, **Web pages** detail pages | System/light/dark/AMOLED, animations, force dark websites (System WebView only), font 50–200%/5%; palette; address color including custom RGB and reset; surface clear/frosted and all three dependent transparency/blur sliders; shape; address load style; address bar style. Core iOS capabilities remain narrower |
 | App icon | Icon selection | Scrollable radio-button list of all 12 launcher aliases with previews and full-row selection; Android component persistence |
-| Browser behavior | Browser setup; **Startup**, **Favorites**, **Web pages**, **Links & apps** detail pages | App language when locale list exists; engine omitted in SystemWebView-only build; default browser; startup animation, startup address focus, home startup; favorite animation + dependent speed, bookmark HTML import; device search, link routing, immersive mode, scrollbar, translation; app link handling, external preview + dependent profile |
+| Browser behavior | Browser setup; **Startup**, **Favorites**, **Web pages**, **Links & apps** detail pages | App language when locale list exists; engine omitted in SystemWebView-only build; default browser; startup animation, startup address focus, home startup; favorite animation + dependent speed, bookmark HTML import; device search, link routing, immersive mode, scrollbar, native safe-area fallback, translation; app link handling, external preview + dependent profile |
 | Tabs | Overview; **Tab lifecycle** and **Profile options** detail pages | Overview Hero/Grid/List + list origin disabled for Hero; stack folder Hero/Grid/List on its own preview page; recent sorting; undo closed tab on its own feature page; resident limit; auto-close lifetime; profiles + Guest Bubble dependent on profiles and platform availability |
 | Gestures | **Link interactions**, **Address bar buttons**, **Gestures** detail pages | Address long press; separate link long-press and Link Peek swipe selection pages (swipe entry visible disabled outside Link Peek); Link Peek buttons; address buttons; menu actions; parked pill docking; swipe mode; dismissal resistance |
 | Gestures → Address bar buttons → Address long press | Existing semantic action sections | Every AddressBarLongPressAction enum option; radio selection remains mutually exclusive |
@@ -43,7 +43,7 @@ and language selectors are outside this bounded redesign.
 | Site Capsules | Capsule list | Existing capsule edit/delete, names, host and ownership |
 | Toppings | Script list, editor, discover | Import/add/edit/delete, enable, frame scope, source; capability restrictions and catalog discovery/update controls unchanged |
 | Sync | Setup; Connection; This device; Encryption; Actions; Devices | Server endpoint, username/password and visibility; local profile, device name/icon/accent; recovery key/password; configure/enroll/refresh; paired profiles/device status; extension links/share and documentation. Existing validation, submission state, secure storage and private exclusions retained |
-| Developer options | Security; Diagnostics; Presentations; Experiments; Performance; Memory; Safe area | HTTP autofill capability + confirmation; app logging/export/delete; Gecko logging capability/modules/apply/export/delete/status; process input diagnostics/copy; onboarding/release replay; native fallback; chrome dispatch; idle timeout/background warm count/page cache lifetime; layout quiet/failed checks; CSS correction and all subordinate switches/sliders/reset |
+| Developer options | Security; Diagnostics; Presentations; Performance; Memory; Safe area | HTTP autofill capability + confirmation; app logging/export/delete; Gecko logging capability/modules/apply/export/delete/status; process input diagnostics/copy; onboarding/release replay; chrome dispatch; idle timeout/background warm count/page cache lifetime; layout quiet/failed checks; CSS correction and all subordinate switches/sliders/reset |
 | About & legal | Application information; Legal links | Version/build, developer/imprint, licenses, uBlock source, bundled notices and existing URL actions |
 
 ## Menu and shared Core completion
@@ -210,6 +210,7 @@ Source: `app/src/main/java/dev/sk2andy/materialbrowser/ui/BrowserSettingsPage.kt
 - Personal link rules
 - Full immersive mode
 - Draggable scroll bar
+- Force native safe-area fallback
 - Page translation provider
 - Open links in apps
 - Preview links from other apps
@@ -232,7 +233,6 @@ Source: `app/src/main/java/dev/sk2andy/materialbrowser/ui/DeveloperOptionsSettin
 - Copy diagnostic status
 - Show gesture onboarding
 - Show What’s New
-- Force native safe-area fallback
 - Browser chrome scroll updates
 - Layout quiet period
 - Required failed checks

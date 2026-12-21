@@ -17,6 +17,7 @@ import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.isToggleable
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.longClick
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -137,7 +138,7 @@ class DeveloperOptionsSettingsPageInstrumentedTest {
 
     @Test
     fun safeAreaControlsUpdateAndResetSettings() {
-        var settings by mutableStateOf(DeveloperSettings())
+        var settings by mutableStateOf(DeveloperSettings(forceSafeAreaFallback = true))
         composeRule.setContent {
             MaterialBrowserTheme {
                 DeveloperOptionsSettingsPage(
@@ -148,6 +149,11 @@ class DeveloperOptionsSettingsPageInstrumentedTest {
             }
         }
 
+        org.junit.Assert.assertTrue(
+            composeRule.onAllNodesWithText(
+                context.getString(R.string.developer_options_force_safe_area_fallback),
+            ).fetchSemanticsNodes().isEmpty(),
+        )
         composeRule.onNodeWithTag(DeveloperOptionsTestTags.LayoutQuietPeriod)
             .performScrollTo()
             .performSemanticsAction(SemanticsActions.SetProgress) { setProgress ->
@@ -158,10 +164,6 @@ class DeveloperOptionsSettingsPageInstrumentedTest {
             .performSemanticsAction(SemanticsActions.SetProgress) { setProgress ->
                 setProgress(4f)
             }
-        composeRule.onNodeWithTag(DeveloperOptionsTestTags.ForceSafeAreaFallback)
-            .performScrollTo()
-            .performClick()
-
         assertEquals(250, settings.safeAreaLayoutQuietPeriodMillis)
         assertEquals(4, settings.safeAreaRequiredFailureCount)
         assertTrue(settings.forceSafeAreaFallback)
@@ -169,12 +171,12 @@ class DeveloperOptionsSettingsPageInstrumentedTest {
         composeRule.onNodeWithTag(DeveloperOptionsTestTags.Reset)
             .performScrollTo()
             .performClick()
-        assertEquals(DeveloperSettings(), settings)
+        assertEquals(DeveloperSettings(forceSafeAreaFallback = true), settings)
     }
 
     @Test
     fun scrollDispatchModeUpdatesAndSafeAreaResetPreservesIt() {
-        var settings by mutableStateOf(DeveloperSettings())
+        var settings by mutableStateOf(DeveloperSettings(forceSafeAreaFallback = true))
         composeRule.setContent {
             MaterialBrowserTheme {
                 DeveloperOptionsSettingsPage(
@@ -214,6 +216,7 @@ class DeveloperOptionsSettingsPageInstrumentedTest {
             DeveloperSettings.DEFAULT_SAFE_AREA_LAYOUT_QUIET_PERIOD_MILLIS,
             settings.safeAreaLayoutQuietPeriodMillis,
         )
+        assertTrue(settings.forceSafeAreaFallback)
     }
 
     @Test
@@ -418,9 +421,11 @@ class DeveloperOptionsSettingsPageInstrumentedTest {
         composeRule.onNodeWithTag(DeveloperOptionsTestTags.LayoutQuietPeriod)
             .performScrollTo()
             .assertIsEnabled()
-        composeRule.onNodeWithTag(DeveloperOptionsTestTags.ForceSafeAreaFallback)
-            .performScrollTo()
-            .assertIsEnabled()
+        org.junit.Assert.assertTrue(
+            composeRule.onAllNodesWithText(
+                context.getString(R.string.developer_options_force_safe_area_fallback),
+            ).fetchSemanticsNodes().isEmpty(),
+        )
         composeRule.onNodeWithTag(DeveloperOptionsTestTags.GeckoSafeAreaEnabled)
             .performScrollTo()
             .assertIsEnabled()
@@ -458,7 +463,7 @@ class DeveloperOptionsSettingsPageInstrumentedTest {
             .performScrollTo()
             .performClick()
 
-        assertEquals(DeveloperSettings(geckoSafeAreaSettings = geckoSettings), settings)
+        assertEquals(DeveloperSettings(forceSafeAreaFallback = true, geckoSafeAreaSettings = geckoSettings), settings)
     }
 
     @Test

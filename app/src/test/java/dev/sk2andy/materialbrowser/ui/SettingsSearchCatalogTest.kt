@@ -115,6 +115,15 @@ class SettingsSearchCatalogTest {
     }
 
     @Test
+    fun `native safe area fallback is searchable without developer options unlocked`() {
+        val definition = settingsSearchDefinitions(SettingsSearchAvailability())
+            .single { it.id == "developer_options_force_safe_area_fallback" }
+
+        assertEquals(SettingsDestination.BrowserWebsites, definition.destination)
+        assertEquals(R.string.settings_section_browser, definition.contextRes)
+    }
+
+    @Test
     fun `developer settings that are disabled remain searchable while unlocked`() {
         val definitions = settingsSearchDefinitions(
             SettingsSearchAvailability(isDeveloperOptionsUnlocked = true),

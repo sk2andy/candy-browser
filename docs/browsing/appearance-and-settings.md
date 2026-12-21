@@ -63,6 +63,7 @@ collection after a committed or cancelled gesture.
 | Appearance | System, light, dark, AMOLED | System |
 | Android app icon | Classic; Outline light/dark; Cookie, Lemon, and Donut in regular and Maxed sizes; Cotton Candy regular and Freeform; Jelly Beans | Classic |
 | Animations | Off, on | On |
+| Force native safe-area fallback | Off, on | Off |
 | Force dark mode on websites | Off, on | Off |
 | Website font size | 50–200% in 5% steps | 100% |
 | Color palette | Material You, Candy, neutral | Material You |
@@ -86,7 +87,6 @@ collection after a committed or cancelled gesture.
 | Candy Player double-tap forward | Discrete slider: 5, 10, 15, 20, 30 or 60 seconds | 10 seconds |
 | Developer safe-area layout quiet | 100–800 ms in 50-ms steps | 400 ms |
 | Developer safe-area failed checks | 2–5 | 3 |
-| Force native safe-area fallback | Off, on | Off |
 | Gecko inset addition for negative CSS `top` | Off, on | Off |
 | Touch and input diagnostics | Off, on for current process | Off |
 
