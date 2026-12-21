@@ -163,3 +163,10 @@ fallback reuses the same hosts instead of parsing both URLs again.
 | Generic cosmetic runtime | [`GenericCosmeticRuntime.kt`](../../app/src/main/java/dev/sk2andy/materialbrowser/blocking/GenericCosmeticRuntime.kt) |
 | Rule validation/matching | [`CandyRule.kt`](../../app/src/main/java/dev/sk2andy/materialbrowser/blocking/CandyRule.kt) |
 | Import/export/subscriptions | [`CandyRuleFormat.kt`](../../app/src/main/java/dev/sk2andy/materialbrowser/blocking/CandyRuleFormat.kt) |
+
+### Consent-dialog compatibility
+
+On Volkswagen's German digital giveaway in Gecko, the signed cookie-banner extension can hide an open
+native consent dialog without releasing its modal interaction lock. The Privacy Host restores only
+that dialog while the website keeps it open. It doesn't dismiss the dialog, make a consent choice,
+alter the signed extension, or change blocking on other pages.

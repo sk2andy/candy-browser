@@ -1,0 +1,8 @@
+/* Restore the site's consent choice only while its top-layer dialog is open. */
+html body dialog#ensModalWrapper[open]:modal[role="dialog"][aria-modal="true"]:not([hidden], [aria-hidden="true"]) {
+  display: block !important;
+  visibility: visible !important;
+  width: 100% !important;
+  height: 100% !important;
+  overflow: auto !important;
+}
