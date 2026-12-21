@@ -124,6 +124,7 @@ internal fun SettingsScreen(
     isAddressBarDockingEnabled: Boolean,
     isAddressBarSwipeModeEnabled: Boolean = false,
     isHideAddressBarOnScrollEnabled: Boolean = false,
+    isWebsiteBottomControlsModeEnabled: Boolean = false,
     isCompactAddressBarAfterLoadEnabled: Boolean = false,
     isExternalLinkPreviewEnabled: Boolean = false,
     externalLinkPreviewProfileId: String? = null,
@@ -215,6 +216,7 @@ internal fun SettingsScreen(
     onAddressBarDockingEnabledChanged: (Boolean) -> Unit,
     onAddressBarSwipeModeEnabledChanged: (Boolean) -> Unit = {},
     onHideAddressBarOnScrollEnabledChanged: (Boolean) -> Unit = {},
+    onWebsiteBottomControlsModeEnabledChanged: (Boolean) -> Unit = {},
     onCompactAddressBarAfterLoadEnabledChanged: (Boolean) -> Unit = {},
     onExternalLinkPreviewEnabledChanged: (Boolean) -> Unit = {},
     onExternalLinkPreviewProfileChanged: (String?) -> Unit = {},
@@ -315,6 +317,7 @@ internal fun SettingsScreen(
             isGeckoLoggingSupported = isGeckoLoggingSupported,
             hasFirefoxExtensions = onOpenFirefoxExtensions != null,
             canEditNewTabWallpaper = onEditNewTabWallpaper != null,
+            isHideAddressBarOnScrollEnabled = isHideAddressBarOnScrollEnabled,
         ),
     )
     val settingsParent: (SettingsDestination) -> SettingsDestination = { page ->
@@ -406,6 +409,8 @@ internal fun SettingsScreen(
                     isAddressBarDockingEnabled = isAddressBarDockingEnabled,
                     isAddressBarSwipeModeEnabled = isAddressBarSwipeModeEnabled,
                     isHideAddressBarOnScrollEnabled = isHideAddressBarOnScrollEnabled,
+                    isWebsiteBottomControlsModeEnabled = isWebsiteBottomControlsModeEnabled,
+                    isGeckoEngine = browserEngineKind == AndroidBrowserEngineKind.GeckoView,
                     isCompactAddressBarAfterLoadEnabled = isCompactAddressBarAfterLoadEnabled,
                     addressBarLongPressAction = addressBarLongPressAction,
                     linkLongPressAction = linkLongPressAction,
@@ -425,6 +430,7 @@ internal fun SettingsScreen(
                     onAddressBarDockingEnabledChanged = onAddressBarDockingEnabledChanged,
                     onAddressBarSwipeModeEnabledChanged = onAddressBarSwipeModeEnabledChanged,
                     onHideAddressBarOnScrollEnabledChanged = onHideAddressBarOnScrollEnabledChanged,
+                    onWebsiteBottomControlsModeEnabledChanged = onWebsiteBottomControlsModeEnabledChanged,
                     onCompactAddressBarAfterLoadEnabledChanged = onCompactAddressBarAfterLoadEnabledChanged,
                     onAddressBarLongPressActions = {
                         onDestinationChanged(SettingsDestination.AddressBarLongPressActions)

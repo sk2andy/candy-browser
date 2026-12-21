@@ -1041,6 +1041,13 @@ class BrowserSessionStore internal constructor(
         preferences.edit().putBoolean(KEY_HIDE_ADDRESS_BAR_ON_SCROLL_ENABLED, enabled).apply()
     }
 
+    fun loadWebsiteBottomControlsModeEnabled(): Boolean =
+        preferences.getBoolean(KEY_WEBSITE_BOTTOM_CONTROLS_MODE_ENABLED, false)
+
+    fun saveWebsiteBottomControlsModeEnabled(enabled: Boolean) {
+        preferences.edit().putBoolean(KEY_WEBSITE_BOTTOM_CONTROLS_MODE_ENABLED, enabled).apply()
+    }
+
     fun loadAddressBarSwipeModeEnabled(): Boolean =
         preferences.getBoolean(KEY_ADDRESS_BAR_SWIPE_MODE_ENABLED, false)
 
@@ -1832,6 +1839,7 @@ class BrowserSessionStore internal constructor(
         const val KEY_ADDRESS_BAR_DOCKING_ENABLED = "address_bar_docking_enabled"
         const val KEY_ADDRESS_BAR_SWIPE_MODE_ENABLED = "address_bar_swipe_mode_enabled"
         const val KEY_HIDE_ADDRESS_BAR_ON_SCROLL_ENABLED = "hide_address_bar_on_scroll_enabled"
+        const val KEY_WEBSITE_BOTTOM_CONTROLS_MODE_ENABLED = "website_bottom_controls_mode_enabled"
         const val KEY_COMPACT_ADDRESS_BAR_AFTER_LOAD_ENABLED = "compact_address_bar_after_load_enabled"
         const val KEY_EXTERNAL_LINK_PREVIEW_ENABLED = "external_link_preview_enabled"
         const val KEY_EXTERNAL_LINK_PREVIEW_PROFILE_ID = "external_link_preview_profile_id"

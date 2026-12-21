@@ -420,6 +420,7 @@ function contentPolicy(policy) {
       typeof policy.forcePageZoomHost === "string" && policy.forcePageZoomHost === policy.pageHost,
     revision: Number.isSafeInteger(policy?.revision) ? Math.max(0, policy.revision) : 0,
     topInsetPx: Number.isSafeInteger(policy?.topInsetPx) ? Math.max(0, policy.topInsetPx) : 0,
+    bottomBarCardsEnabled: policy?.bottomBarCardsEnabled === true,
     cssSafeAreaTopInsetPx: Number.isSafeInteger(policy?.cssSafeAreaTopInsetPx) ?
       Math.max(0, policy.cssSafeAreaTopInsetPx) : 0,
     geckoSafeAreaEnabled: policy?.geckoSafeAreaEnabled === true,

@@ -13,7 +13,8 @@
   "content_scripts": [
     {
       "matches": ["http://*/*", "https://*/*"],
-      "js": ["web_text_operations.js", "web_text_bridge.js", "page_text.js", "form_drafts.js", "form_drafts_bridge.js", "force_page_zoom.js", "content_top_inset_bridge.js", "text_input_occlusion.js", "content_top_inset.js", "content_safe_area_reddit.js", "content_safe_area_prototype.js"],
+      "js": ["web_text_operations.js", "web_text_bridge.js", "page_text.js", "form_drafts.js", "form_drafts_bridge.js", "force_page_zoom.js", "content_top_inset_bridge.js", "bottom_bar_cards.js", "text_input_occlusion.js", "content_top_inset.js", "content_safe_area_reddit.js", "content_safe_area_prototype.js"],
+      "css": ["bottom_bar_cards.css"],
       "run_at": "document_start",
       "all_frames": false
     },

@@ -107,6 +107,9 @@ internal interface GeckoViewInsetHost {
         layout: GeckoViewInsetLayout,
         windowInsets: WindowInsetsCompat,
     )
+
+    /** Clips compositor space reserved for Candy's floating bottom chrome. */
+    fun updateVerticalClipping(clippingHeightPx: Int) = Unit
 }
 
 private fun GeckoViewInsets.coerceAtLeastZero(): GeckoViewInsets = GeckoViewInsets(

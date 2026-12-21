@@ -938,6 +938,8 @@ class BrowserController(
         private set
     var isHideAddressBarOnScrollEnabled by mutableStateOf(false)
         private set
+    var isWebsiteBottomControlsModeEnabled by mutableStateOf(false)
+        private set
     var isCompactAddressBarAfterLoadEnabled by mutableStateOf(false)
         private set
     var isStartupAnimationEnabled by mutableStateOf(true)
@@ -1056,6 +1058,11 @@ class BrowserController(
         get() = favicons[selectedTabId]
     private val bottomBarCompactStates = mutableStateMapOf<String, Boolean>()
     private var compactAddressBarAfterLoadTabId by mutableStateOf<String?>(null)
+    private var websiteBottomControlsGeometryTabId: String? = null
+    private var websiteBottomControlsHeightPx = 0
+    private var websiteBottomControlsBottomGapPx = 0
+    private var websiteBottomControlsHasObstruction = false
+    private var websiteBottomControlsCardsTabId: String? = null
     val isBottomBarCompactFromLoad: Boolean
         get() = compactAddressBarAfterLoadTabId == selectedTabId
     private val browserChromeScrollStates = mutableMapOf<String, BrowserChromeScrollState>()
@@ -3026,6 +3033,7 @@ class BrowserController(
         isFullImmersiveModeEnabled = store.loadFullImmersiveModeEnabled()
         isAddressBarSwipeModeEnabled = store.loadAddressBarSwipeModeEnabled()
         isHideAddressBarOnScrollEnabled = store.loadHideAddressBarOnScrollEnabled()
+        isWebsiteBottomControlsModeEnabled = store.loadWebsiteBottomControlsModeEnabled()
         isCompactAddressBarAfterLoadEnabled = store.loadCompactAddressBarAfterLoadEnabled()
         isStartupAnimationEnabled = store.loadStartupAnimationEnabled()
         startupAddressFocusMode = store.loadStartupAddressFocusMode()
@@ -5783,6 +5791,12 @@ class BrowserController(
         }
         // Both engine hosts assign each edge to renderer CSS or native margins from this layout.
         (view as? GeckoViewInsetHost)?.updateInsets(layout, effectiveInsets)
+        (view as? GeckoViewInsetHost)?.updateVerticalClipping(
+            websiteBottomControlsClippingHeightPx(
+                tabId = tabId,
+                isInsideSafeDrawingHost = isInsideSafeDrawingHost || isFullscreenVideoInsideSafeDrawingHost(view),
+            ),
+        )
     }
 
     private fun isFullscreenVideoInsideSafeDrawingHost(view: View): Boolean =
@@ -9773,6 +9787,7 @@ class BrowserController(
         }
         clearPermissionActivity(selectedTabId)
         updateSelectedTabId(tabId)
+        updateWebsiteBottomControlsModeState()
         rememberSelectedTab(activeProfileId, tabId)
         notifyMediaStateChanged()
         persist()
@@ -11323,6 +11338,105 @@ class BrowserController(
         isHideAddressBarOnScrollEnabled = enabled
         expandBottomBar()
         store.saveHideAddressBarOnScrollEnabled(enabled)
+        updateWebsiteBottomControlsModeState()
+    }
+
+    fun updateWebsiteBottomControlsModeEnabled(enabled: Boolean) {
+        if (isWebsiteBottomControlsModeEnabled == enabled) return
+        isWebsiteBottomControlsModeEnabled = enabled
+        store.saveWebsiteBottomControlsModeEnabled(enabled)
+        updateWebsiteBottomControlsModeState()
+    }
+
+    internal fun updateWebsiteBottomControlsGeometry(
+        tabId: String,
+        barHeightPx: Int,
+        bottomGapPx: Int,
+        hasBottomObstruction: Boolean,
+    ) {
+        val nextHeight = barHeightPx.coerceAtLeast(0)
+        val nextBottomGap = bottomGapPx.coerceAtLeast(0)
+        if (
+            websiteBottomControlsGeometryTabId == tabId &&
+            websiteBottomControlsHeightPx == nextHeight &&
+            websiteBottomControlsBottomGapPx == nextBottomGap &&
+            websiteBottomControlsHasObstruction == hasBottomObstruction
+        ) return
+
+        websiteBottomControlsGeometryTabId = tabId
+        websiteBottomControlsHeightPx = nextHeight
+        websiteBottomControlsBottomGapPx = nextBottomGap
+        websiteBottomControlsHasObstruction = hasBottomObstruction
+        updateWebsiteBottomControlsModeState()
+    }
+
+    internal fun clearWebsiteBottomControlsGeometry(tabId: String) {
+        if (websiteBottomControlsGeometryTabId != tabId) return
+        updateWebsiteBottomControlsGeometry(
+            tabId = tabId,
+            barHeightPx = 0,
+            bottomGapPx = 0,
+            hasBottomObstruction = false,
+        )
+    }
+
+    private fun websiteBottomControlsModeIsActive(tabId: String?): Boolean {
+        val visibleForTab = tabId != null &&
+            tabId == selectedTabId &&
+            websiteBottomControlsGeometryTabId == tabId &&
+            websiteBottomControlsHasObstruction
+        return WebsiteBottomControlsModeRules.isActive(
+            enabled = isWebsiteBottomControlsModeEnabled,
+            hideAddressBarOnScrollEnabled = isHideAddressBarOnScrollEnabled,
+            isGeckoEngine = usesGeckoEngine,
+            addressBarVisible = visibleForTab,
+            hasBottomObstruction = visibleForTab,
+        )
+    }
+
+    private fun websiteBottomControlsClippingHeightPx(
+        tabId: String?,
+        isInsideSafeDrawingHost: Boolean = false,
+    ): Int {
+        val geometryMatchesTab = tabId != null && websiteBottomControlsGeometryTabId == tabId
+        val isImeVisible = browserChromeOwnsIme ||
+            lastWindowInsets?.isVisible(WindowInsetsCompat.Type.ime()) == true
+        return WebsiteBottomControlsModeRules.clippingHeight(
+            modeActive = websiteBottomControlsModeIsActive(tabId),
+            isSelectedTab = tabId == selectedTabId,
+            isFullscreenContent = isFullImmersiveModeEnabled ||
+                (tabId != null && tabId in browserEngineContentFullscreenTabIds),
+            isInsideSafeDrawingHost = isInsideSafeDrawingHost,
+            isImeVisible = isImeVisible,
+            barHeightPx = if (geometryMatchesTab) websiteBottomControlsHeightPx else 0,
+            bottomGapPx = if (geometryMatchesTab) websiteBottomControlsBottomGapPx else 0,
+            panelGapPx = (8f * activity.resources.displayMetrics.density + 0.5f).toInt(),
+        )
+    }
+
+    private fun updateWebsiteBottomControlsModeState() {
+        val nextCardsTabId = selectedTabId.takeIf { websiteBottomControlsModeIsActive(it) }
+        if (websiteBottomControlsCardsTabId != nextCardsTabId) {
+            websiteBottomControlsCardsTabId = nextCardsTabId
+            refreshGeckoContentTopInsetPolicies()
+        }
+        updateGeckoBottomControlsClipping()
+    }
+
+    private fun updateGeckoBottomControlsClipping() {
+        geckoViewBindings.values.forEach { binding ->
+            (binding.view as? GeckoViewInsetHost)?.updateVerticalClipping(
+                websiteBottomControlsClippingHeightPx(
+                    tabId = binding.tabId,
+                    isInsideSafeDrawingHost = isFullscreenVideoInsideSafeDrawingHost(binding.view),
+                ),
+            )
+        }
+        geckoLinkPeekBindings.values.forEach { binding ->
+            (binding.view as? GeckoViewInsetHost)?.updateVerticalClipping(0)
+        }
+        externalLinkPreviewRuntime?.binding?.view
+            ?.let { view -> (view as? GeckoViewInsetHost)?.updateVerticalClipping(0) }
     }
 
     fun updateAddressBarSwipeModeEnabled(enabled: Boolean) {
@@ -15203,6 +15317,7 @@ class BrowserController(
             topInsetPx = topInsetPx,
             navigationGeneration = navigationGenerations.getOrDefault(tabId, 0),
             hideNativePageScrollbar = isScrollBarEnabled,
+            bottomBarCardsEnabled = websiteBottomControlsCardsTabId == tabId,
         )
     }
 
@@ -15214,6 +15329,7 @@ class BrowserController(
         navigationGeneration: Int = 0,
         cssSafeAreaTopInsetPx: Int = geckoCssSafeAreaTopInsetPx(tab, pageUrl),
         hideNativePageScrollbar: Boolean = false,
+        bottomBarCardsEnabled: Boolean = false,
     ): GeckoPrivacyPolicy {
         val siteProtectionPaused = isSiteProtectionPaused(tab.id, context, pageUrl)
         val federatedLoginCompatibilityEnabled =
@@ -15244,6 +15360,7 @@ class BrowserController(
                 selectedTabId = selectedTabId,
             ),
             hideNativePageScrollbar = hideNativePageScrollbar,
+            bottomBarCardsEnabled = bottomBarCardsEnabled,
             inlineMediaPlayerEnabled = isInlineMediaPlayerSupported &&
                 InlineMediaPlayerModeRules.isEnabled(inlineMediaPlayerMode) &&
                 !tab.isIncognito,

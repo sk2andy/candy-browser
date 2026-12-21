@@ -1,0 +1,13 @@
+/* Applied only to a DOM surface marked by bottom_bar_cards.js. */
+[data-candy-browser-bottom-bar-card="true"] {
+  left: 8px !important;
+  right: 8px !important;
+  inset-inline-start: 8px !important;
+  inset-inline-end: 8px !important;
+  width: auto !important;
+  max-width: calc(100vw - 16px) !important;
+  box-sizing: border-box !important;
+  border-radius: 18px !important;
+  background-clip: padding-box !important;
+  overflow: clip !important;
+}

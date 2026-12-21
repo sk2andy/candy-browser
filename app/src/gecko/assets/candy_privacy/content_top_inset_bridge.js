@@ -3,6 +3,7 @@
 const policyRetryDelaysMillis = [25, 50, 100, 200, 400, 800, 1200];
 const state = {
   topInsetPx: 0,
+  bottomBarCardsEnabled: false,
   navigationGeneration: 0,
   revision: 0,
   scrollMetricsEnabled: false,
@@ -213,6 +214,7 @@ function applyPolicy(policy) {
   state.revision = revision;
   state.topInsetPx = Number.isSafeInteger(policy.topInsetPx) ?
     Math.max(0, policy.topInsetPx) : 0;
+  state.bottomBarCardsEnabled = policy.bottomBarCardsEnabled === true;
   state.navigationGeneration = Number.isSafeInteger(policy.navigationGeneration) ?
     Math.max(0, policy.navigationGeneration) : 0;
   state.scrollMetricsEnabled = policy.scrollMetricsEnabled === true;
@@ -238,6 +240,7 @@ function applyPolicy(policy) {
   if (safeAreaSettingsChanged) globalThis.__candyReconfigureContentTopInset?.();
   else globalThis.__candyReconcileContentTopInset?.();
   globalThis.__candyConfigureCssSafeArea?.();
+  globalThis.__candyConfigureBottomBarCards?.();
   scheduleScrollMetrics();
 }
 
@@ -249,6 +252,7 @@ globalThis.CandyContentTopInset = Object.freeze({
   // Gecko uses its bounded CSS layer; retain shared DOM repair only for System WebView.
   nativeSafeAreaOnly: () => true,
   cssSafeAreaConfiguration: () => ({ ...state, ready: policyReady }),
+  bottomBarCardsEnabled: () => state.bottomBarCardsEnabled === true,
   topInsetPx: () => state.topInsetPx,
   viewportCoverAllowed: () => true,
   navigationGeneration: () => state.navigationGeneration,

@@ -4232,6 +4232,10 @@ internal class CandyGeckoView(
         applyInsets(engineView, animateTopInsetChange)
     }
 
+    override fun updateVerticalClipping(clippingHeightPx: Int) {
+        engineView.setVerticalClipping(clippingHeightPx.coerceAtLeast(0))
+    }
+
     override fun onSizeChanged(width: Int, height: Int, oldWidth: Int, oldHeight: Int) {
         super.onSizeChanged(width, height, oldWidth, oldHeight)
         if (BuildConfig.ENABLE_PERFORMANCE_DIAGNOSTICS) domDiagnosticGeneration++

@@ -32,6 +32,7 @@ internal data class SettingsSearchAvailability(
     val hasFirefoxExtensions: Boolean = false,
     val canEditNewTabWallpaper: Boolean = false,
     val isGeckoEngine: Boolean = false,
+    val isHideAddressBarOnScrollEnabled: Boolean = false,
 )
 
 internal data class SettingsSearchDefinition(
@@ -292,6 +293,13 @@ internal fun settingsSearchDefinitions(
             titleRes = R.string.settings_hide_address_bar_on_scroll_title,
             descriptionRes = R.string.settings_hide_address_bar_on_scroll_summary,
         )
+        if (availability.isGeckoEngine && availability.isHideAddressBarOnScrollEnabled) {
+            setting(
+                id = "settings_website_bottom_controls_mode_title",
+                titleRes = R.string.settings_website_bottom_controls_mode_title,
+                descriptionRes = R.string.settings_website_bottom_controls_mode_summary,
+            )
+        }
         setting(
             id = "settings_compact_address_bar_after_load_title",
             titleRes = R.string.settings_compact_address_bar_after_load_title,

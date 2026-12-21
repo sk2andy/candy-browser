@@ -410,6 +410,10 @@ internal fun BoxScope.BrowserAddressChrome(
             controller.clearAutoParkedAddressBarBounds()
         }
     }
+    DisposableEffect(controller, selectedTab.id) {
+        val geometryTabId = selectedTab.id
+        onDispose { controller.clearWebsiteBottomControlsGeometry(geometryTabId) }
+    }
     BrowserBottomBar(
         onOpenMenuSettings = onOpenMenuSettings,
         menuDismissRequestId = menuDismissRequestId,
@@ -755,6 +759,21 @@ internal fun BoxScope.BrowserAddressChrome(
         onCreateSiteWidget = onCreateSiteWidget,
         onBarPositioned = { boundsInRoot, _ ->
             addressBarBoundsInRoot = boundsInRoot.takeUnless { it.isEmpty }
+            val hasBottomObstruction = !boundsInRoot.isEmpty &&
+                BrowserUriPolicy.normalizeHttpUrl(selectedTab.url) != null &&
+                effectiveAddressBarDockPlacement == null &&
+                !addressEditorVisible && !settingsVisible &&
+                !tabOverviewOpening && !tabOverviewVisible &&
+                !linkPeekAddressBarExpanded && !wideWindow &&
+                commandFeedback == null && !controller.isFullImmersiveModeEnabled
+            controller.updateWebsiteBottomControlsGeometry(
+                tabId = selectedTab.id,
+                barHeightPx = if (hasBottomObstruction) Math.round(boundsInRoot.height) else 0,
+                bottomGapPx = if (hasBottomObstruction) {
+                    Math.round(visibleViewportHeightPx - boundsInRoot.bottom).coerceAtLeast(0)
+                } else 0,
+                hasBottomObstruction = hasBottomObstruction,
+            )
             if (
                 boundsInRoot.isEmpty ||
                 effectiveAddressBarDockPlacement != null &&

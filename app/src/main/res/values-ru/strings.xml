@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="settings_website_bottom_controls_mode_title">Нижние панели сайтов</string>
+    <string name="settings_website_bottom_controls_mode_summary">Поднимать закреплённые панели сайтов над плавающей адресной строкой Candy и оформлять их в виде карточки.</string>
     <string name="app_name">Candy Browser</string>
     <string name="widget_name">Поиск Candy</string>
     <string name="widget_description">Откройте Candy, начните поиск или создайте вкладку в профиле</string>
