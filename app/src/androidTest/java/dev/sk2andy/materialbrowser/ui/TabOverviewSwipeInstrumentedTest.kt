@@ -166,6 +166,70 @@ class TabOverviewSwipeInstrumentedTest {
     }
 
     @Test
+    fun openingOvershootAtLowResistanceKeepsCardAndSeparateSwipeCanStillCloseIt() {
+        withThreeTabs(resistancePercent = 10) { scenario ->
+            val selectedId = "00000000-0000-4000-8000-000000000002"
+            val cardTag = SnoozeTestTags.overviewTab(selectedId)
+            val density = context.resources.displayMetrics.density
+            val address = composeRule.onNodeWithTag(AddressBarTestTags.PrimaryField, useUnmergedTree = true)
+            address.performTouchInput {
+                down(center)
+                moveBy(Offset(0f, -128f * density))
+            }
+            composeRule.waitUntil(timeoutMillis = 8_000L) { drawerPixels().neighborsVisible }
+            composeRule.onRoot().performTouchInput {
+                moveBy(Offset(0f, -30f * density))
+                up()
+            }
+            composeRule.onNodeWithTag(TabOverviewChromeTestTags.Root).assertExists()
+            composeRule.waitForIdle()
+            scenario.onActivity { activity ->
+                val ids = activity.browserControllerForTesting().activeTabs.map(BrowserTab::id)
+                assertEquals("Opening the drawer must not close the selected tab", 3, ids.size)
+                assertTrue(selectedId in ids)
+            }
+
+            // The identical 30 dp travel, performed separately on the card, is still enough
+            // under the user's existing low-resistance setting.
+            composeRule.onNodeWithTag(cardTag).performTouchInput {
+                down(center)
+                moveBy(Offset(0f, -30f * density))
+                up()
+            }
+            composeRule.waitUntil(timeoutMillis = 8_000L) {
+                var dismissed = false
+                scenario.onActivity { activity ->
+                    dismissed = selectedId !in activity.browserControllerForTesting().activeTabs.map(BrowserTab::id)
+                }
+                dismissed
+            }
+        }
+    }
+
+    @Test
+    fun reversingAfterBreakingThroughKeepsTheTab() {
+        withThreeTabs { scenario ->
+            val density = context.resources.displayMetrics.density
+            composeRule.onNodeWithTag(AddressBarTestTags.PrimaryField, useUnmergedTree = true)
+                .performTouchInput {
+                    down(center)
+                    moveBy(Offset(0f, -128f * density))
+                }
+            composeRule.waitUntil(timeoutMillis = 8_000L) { drawerPixels().neighborsVisible }
+            composeRule.onRoot().performTouchInput {
+                moveBy(Offset(0f, -140f * density))
+                moveBy(Offset(0f, 130f * density))
+                up()
+            }
+            composeRule.onNodeWithTag(TabOverviewChromeTestTags.Root).assertExists()
+            composeRule.waitForIdle()
+            scenario.onActivity { activity ->
+                assertEquals(3, activity.browserControllerForTesting().activeTabs.size)
+            }
+        }
+    }
+
+    @Test
     fun pinnedTabSurvivesLongOverdrag() {
         withThreeTabs(pinned = true) { scenario ->
             val address = composeRule.onNodeWithTag(AddressBarTestTags.PrimaryField, useUnmergedTree = true)
@@ -282,7 +346,11 @@ class TabOverviewSwipeInstrumentedTest {
         }
     }
 
-    private fun withThreeTabs(pinned: Boolean = false, block: (ActivityScenario<MainActivity>) -> Unit) {
+    private fun withThreeTabs(
+        pinned: Boolean = false,
+        resistancePercent: Int = 40,
+        block: (ActivityScenario<MainActivity>) -> Unit,
+    ) {
         clearSession()
         GestureOnboardingStore(context).markCompleted()
         ReleaseNotesStore(context).markHandled(BuildConfig.VERSION_CODE.toLong())
@@ -290,7 +358,7 @@ class TabOverviewSwipeInstrumentedTest {
         store.saveStartupAnimationEnabled(false)
         store.saveOpenHomeOnStartupEnabled(false)
         store.saveTabOverviewMode(TabOverviewMode.Hero)
-        store.saveDismissResistancePercent(40)
+        store.saveDismissResistancePercent(resistancePercent)
 
         EdgeToEdgeSiteFixtureServer {
             """

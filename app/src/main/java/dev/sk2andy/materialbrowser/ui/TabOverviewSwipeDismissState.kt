@@ -24,9 +24,13 @@ internal class TabOverviewSwipeDismissState {
     fun visualDistance(): Float =
         TabDismissPhysics.visualDistance(rawDistance, breakFreeProgress.value)
 
-    fun shouldDismiss(resistancePercent: Int): Boolean = TabDismissPhysics.hasClearedResistance(
-        rawDistance, threshold, TabDismissPhysics.resistanceFraction(resistancePercent),
-    )
+    fun shouldDismiss(entryTravel: Float, resistancePercent: Int): Boolean =
+        TabOverviewSwipeMotion.shouldDismissAfterSnap(
+            overdragPx = rawDistance,
+            entryTravelPx = entryTravel,
+            dismissThresholdPx = threshold,
+            resistancePercent = resistancePercent,
+        )
 
     fun update(
         upwardDistance: Float,
@@ -44,7 +48,7 @@ internal class TabOverviewSwipeDismissState {
         } else {
             0f
         }
-        val cleared = shouldDismiss(resistancePercent)
+        val cleared = shouldDismiss(entryTravel, resistancePercent)
         val shouldVibrate = rawDistance > 0f && !cleared
         if (shouldVibrate != vibrating) {
             if (shouldVibrate) view.startRubberbandHaptic() else view.stopRubberbandHaptic()

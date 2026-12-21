@@ -769,7 +769,7 @@ internal fun BrowserScreen(
             overviewSwipeDismiss.stop(rootView)
             overviewSwipeDismissTabId = overviewGesture?.tabId?.takeIf {
                 it == controller.selectedTabId &&
-                    overviewSwipeDismiss.shouldDismiss(controller.dismissResistancePercent)
+                    overviewSwipeDismiss.shouldDismiss(overviewSwipeTravelPx, controller.dismissResistancePercent)
             }
             overviewMorphJob?.cancel()
             overviewMorphProgress.floatValue = 0f
