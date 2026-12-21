@@ -25,6 +25,7 @@ import java.io.IOException
 import java.io.OutputStream
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.Executors
+import java.util.concurrent.RejectedExecutionException
 import java.util.concurrent.atomic.AtomicBoolean
 import org.mozilla.geckoview.GeckoWebExecutor
 import org.mozilla.geckoview.WebRequest
@@ -203,13 +204,14 @@ internal class GeckoDownloadTransferManager(
         var etag: String? = null
         var expectedBytes: Long? = null
         var received = 0L
-        var paused = false
+        @Volatile var paused = false
         var restartRequired = false
         var copying = false
         var fetching = false
         var fetchGeneration = 0L
         var networkRetries = 0
-        var lastProgressNotification = 0L
+        var lastProgressUpdate = 0L
+        var progressUpdateScheduled = false
     }
 
     private val io = Executors.newCachedThreadPool { runnable ->
@@ -522,12 +524,7 @@ internal class GeckoDownloadTransferManager(
                             total = started.totalBytes,
                             updatedAt = System.currentTimeMillis(),
                         )
-                        val now = SystemClock.elapsedRealtime()
-                        if (operation.lastProgressNotification == 0L || now - operation.lastProgressNotification >= 250L) {
-                            operation.lastProgressNotification = now
-                            dispatch { listener.onProgress(progress, started.totalBytes) }
-                            notifier.progress(started.id)
-                        }
+                        scheduleProgressUpdate(operation, started, listener)
                     }
                 }
             }
@@ -586,6 +583,56 @@ internal class GeckoDownloadTransferManager(
                 )
             }
         }
+    }
+
+    private fun scheduleProgressUpdate(
+        operation: Operation,
+        started: GeckoDownloadTransferStart,
+        listener: GeckoDownloadTransferListener,
+    ) {
+        // Called with the operation lock held, so at most one trailing update exists.
+        if (operation.paused || operation.progressUpdateScheduled) return
+        val now = SystemClock.elapsedRealtime()
+        val delay = operation.lastProgressUpdate + PROGRESS_UPDATE_INTERVAL_MS - now
+        if (operation.lastProgressUpdate == 0L || delay <= 0L) {
+            publishProgressUpdate(operation, started, listener)
+            return
+        }
+        // The stream may stall after this chunk. Publish its latest real byte count
+        // without waiting for another read or bypassing the notification queue.
+        operation.progressUpdateScheduled = true
+        mainHandler.postDelayed({
+            if (operation.terminal.get()) return@postDelayed
+            try {
+                // Publication can hold the operation lock while committing to storage.
+                // Keep the delayed progress update off the main thread as well.
+                io.execute {
+                    synchronized(operation) {
+                        operation.progressUpdateScheduled = false
+                        if (!operation.terminal.get() && !operation.paused) {
+                            publishProgressUpdate(operation, started, listener, trailing = true)
+                        }
+                    }
+                }
+            } catch (_: RejectedExecutionException) {
+                // The manager closed while this update was waiting.
+            }
+        }, delay)
+    }
+
+    private fun publishProgressUpdate(
+        operation: Operation,
+        started: GeckoDownloadTransferStart,
+        listener: GeckoDownloadTransferListener,
+        trailing: Boolean = false,
+    ) {
+        operation.lastProgressUpdate = SystemClock.elapsedRealtime()
+        val received = operation.received
+        mainHandler.post {
+            val stillRunning = !trailing || (!operation.terminal.get() && !operation.paused)
+            if (stillRunning) listener.onProgress(received, started.totalBytes)
+        }
+        notifier.progress(started.id)
     }
 
     private fun pauseAfterNetworkError(id: Int, operation: Operation) {
@@ -779,5 +826,6 @@ internal class GeckoDownloadTransferManager(
 
     private companion object {
         const val COPY_BUFFER_BYTES = 32 * 1024
+        const val PROGRESS_UPDATE_INTERVAL_MS = 250L
     }
 }

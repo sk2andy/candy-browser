@@ -15,6 +15,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.UiDevice
 import dev.sk2andy.materialbrowser.R
+import dev.sk2andy.materialbrowser.browser.downloads.CandyDownloadNotifier
 import dev.sk2andy.materialbrowser.data.DownloadRepository
 import dev.sk2andy.materialbrowser.data.DownloadRuntimeRegistry
 import dev.sk2andy.materialbrowser.data.DownloadSourceRules
@@ -62,6 +63,136 @@ class GeckoDownloadTransferInstrumentedTest {
                 "${MediaStore.Downloads.DISPLAY_NAME} = ?",
                 arrayOf(name),
             )
+        }
+    }
+
+    @Test
+    fun lastChunkInBurstUpdatesProgressWhileWaitingForMoreBytes() = runBurstyDownload(cancel = false)
+
+    @Test
+    fun cancelledBurstDoesNotPublishRunningProgressAfterTermination() = runBurstyDownload(cancel = true)
+
+    private fun runBurstyDownload(cancel: Boolean) {
+        val chunkSize = 4_096
+        val expectedBytes = 2L * chunkSize
+        val total = 3L * chunkSize
+        val waitingForBody = CountDownLatch(1)
+        val continueBody = CountDownLatch(1)
+        val listenerSawLatest = CountDownLatch(1)
+        val notifierSawLatest = CountDownLatch(1)
+        val complete = CountDownLatch(1)
+        val lateProgress = CountDownLatch(1)
+        val started = AtomicReference<GeckoDownloadTransferStart>()
+        val completeBytes = AtomicReference<Long?>()
+        val failure = AtomicReference<GeckoDownloadFailure?>()
+        val entry = object : GeckoDownloadStreamEntry {
+            override val uri = Uri.parse("content://media/external/downloads/91")
+            override val output = ByteArrayOutputStream()
+            override fun commit() = Unit
+            override fun abort() = Unit
+            override fun close() = Unit
+        }
+        val body = object : InputStream() {
+            private var chunksRead = 0
+
+            override fun read(): Int = error("Expected buffered copy")
+
+            override fun read(buffer: ByteArray, offset: Int, length: Int): Int {
+                if (chunksRead == 3) return -1
+                if (chunksRead == 2) {
+                    waitingForBody.countDown()
+                    check(continueBody.await(10, TimeUnit.SECONDS))
+                }
+                check(length >= chunkSize)
+                buffer.fill((1 + chunksRead).toByte(), offset, offset + chunkSize)
+                chunksRead++
+                return chunkSize
+            }
+        }
+        val notifier = CandyDownloadNotifier(
+            context,
+            canNotifyOverride = {
+                val current = started.get()?.id?.let(DownloadRuntimeRegistry::entryForTransfer)
+                if (current?.status == DownloadStatus.Running && current.bytes == expectedBytes) {
+                    notifierSawLatest.countDown()
+                }
+                // Observe the actual notification publish path without requiring permission.
+                false
+            },
+        )
+        val managerRef = AtomicReference<GeckoDownloadTransferManager>()
+        val cancellation = AtomicReference<GeckoDownloadCancellation>()
+        InstrumentationRegistry.getInstrumentation().runOnMainSync {
+            val manager = GeckoDownloadTransferManager(
+                context = context,
+                executor = testExecutor(),
+                sink = object : GeckoDownloadStreamSink {
+                    override fun open(fileName: String, mimeType: String): GeckoDownloadStreamEntry = entry
+                },
+                notifier = notifier,
+            )
+            managerRef.set(manager)
+            cancellation.set(checkNotNull(manager.startResponse(
+                owner = GeckoDownloadOwner("test-profile", isPrivate = false, sessionKey = this),
+                response = WebResponse.Builder("https://example.com/candy-bursty-download.bin")
+                    .statusCode(200)
+                    .header("Content-Type", "application/octet-stream")
+                    .header("Content-Length", total.toString())
+                    .body(body)
+                    .build(),
+                referrer = null,
+                listener = object : GeckoDownloadTransferListener {
+                    override fun onStarted(start: GeckoDownloadTransferStart) {
+                        started.set(start)
+                    }
+
+                    override fun onProgress(bytesReceived: Long, totalBytes: Long) {
+                        if (complete.count == 0L) lateProgress.countDown()
+                        if (bytesReceived == expectedBytes && totalBytes == total) listenerSawLatest.countDown()
+                    }
+
+                    override fun onComplete(bytesReceived: Long) {
+                        completeBytes.set(bytesReceived)
+                        complete.countDown()
+                    }
+
+                    override fun onFailed(reason: GeckoDownloadFailure) {
+                        failure.set(reason)
+                        complete.countDown()
+                    }
+                },
+            )))
+        }
+
+        try {
+            assertTrue("Fixture did not reach the held read", waitingForBody.await(5, TimeUnit.SECONDS))
+            val current = checkNotNull(DownloadRuntimeRegistry.entryForTransfer(checkNotNull(started.get()).id))
+            assertEquals(DownloadStatus.Running, current.status)
+            assertEquals(expectedBytes, current.bytes)
+            if (cancel) {
+                checkNotNull(cancellation.get()).cancel()
+                continueBody.countDown()
+                assertTrue("Cancellation did not terminate the active transfer", complete.await(5, TimeUnit.SECONDS))
+                assertEquals(GeckoDownloadFailure.Cancelled, failure.get())
+                assertEquals(DownloadStatus.Cancelled, DownloadRuntimeRegistry.entryForTransfer(checkNotNull(started.get()).id)?.status)
+                assertFalse("A queued progress listener survived cancellation", lateProgress.await(750, TimeUnit.MILLISECONDS))
+                return
+            }
+            assertTrue("Notification did not publish the last chunk from this burst", notifierSawLatest.await(2, TimeUnit.SECONDS))
+            assertTrue("Listener did not receive the last chunk from this burst", listenerSawLatest.await(2, TimeUnit.SECONDS))
+            assertEquals(1L, complete.count)
+            continueBody.countDown()
+            assertTrue("Transfer did not complete after releasing the held read", complete.await(5, TimeUnit.SECONDS))
+            assertNull(failure.get())
+            assertEquals(total, completeBytes.get())
+            assertEquals(total.toInt(), entry.output.size())
+            assertFalse("A queued progress listener survived completion", lateProgress.await(750, TimeUnit.MILLISECONDS))
+        } finally {
+            continueBody.countDown()
+            managerRef.get()?.close()
+            started.get()?.id?.let { id ->
+                DownloadRuntimeRegistry.entryForTransfer(id)?.let { DownloadRuntimeRegistry.clear(listOf(it.id)) }
+            }
         }
     }
 
@@ -425,7 +556,10 @@ class GeckoDownloadTransferInstrumentedTest {
                     .statusCode(200)
                     .header("Content-Type", "application/octet-stream")
                     .header("Content-Length", "4")
-                    .body(ByteArrayInputStream("race".encodeToByteArray()))
+                    .body(object : ByteArrayInputStream("race".encodeToByteArray()) {
+                        override fun read(buffer: ByteArray, offset: Int, length: Int): Int =
+                            super.read(buffer, offset, minOf(length, 2))
+                    })
                     .build(),
                 referrer = null,
                 listener = object : GeckoDownloadTransferListener {
@@ -456,7 +590,15 @@ class GeckoDownloadTransferInstrumentedTest {
         }
         assertEquals(Thread.State.BLOCKED, cancelThread.state)
         assertFalse("cancel returned before commit finished", cancelReturned.await(10, TimeUnit.MILLISECONDS))
-        allowCommit.countDown()
+        val mainThreadResponded = CountDownLatch(1)
+        android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({
+            mainThreadResponded.countDown()
+        }, 400L)
+        try {
+            assertTrue("A delayed progress update blocked Main during storage commit", mainThreadResponded.await(2, TimeUnit.SECONDS))
+        } finally {
+            allowCommit.countDown()
+        }
 
         assertTrue("download did not finish", completed.await(10, TimeUnit.SECONDS))
         assertTrue("cancel did not return", cancelReturned.await(10, TimeUnit.SECONDS))
@@ -574,6 +716,7 @@ class GeckoDownloadTransferInstrumentedTest {
     private fun pauseWhileResumeWaits(staleStatus: Int) {
         val payload = ByteArray(128 * 1024) { (it % 251).toByte() }
         val initialProgress = CountDownLatch(1)
+        val progressWhilePaused = CountDownLatch(1)
         val releaseInitial = CountDownLatch(1)
         val staleRequest = CountDownLatch(1)
         val currentRequest = CountDownLatch(1)
@@ -624,7 +767,7 @@ class GeckoDownloadTransferInstrumentedTest {
                                 "Accept-Ranges: bytes\r\nETag: \"fixture\"\r\nConnection: close\r\n\r\n")
                                 .encodeToByteArray(),
                         )
-                        output.write(payload, 0, 16 * 1024)
+                        output.write(payload, 0, 64 * 1024)
                         output.flush()
                         check(releaseInitial.await(20, TimeUnit.SECONDS))
                     }
@@ -695,7 +838,12 @@ class GeckoDownloadTransferInstrumentedTest {
                     ),
                     object : GeckoDownloadTransferListener {
                         override fun onStarted(start: GeckoDownloadTransferStart) { started.set(start) }
-                        override fun onProgress(bytesReceived: Long, totalBytes: Long) { initialProgress.countDown() }
+                        override fun onProgress(bytesReceived: Long, totalBytes: Long) {
+                            if (started.get()?.id?.let(DownloadRuntimeRegistry::entryForTransfer)?.status == DownloadStatus.Paused) {
+                                progressWhilePaused.countDown()
+                            }
+                            initialProgress.countDown()
+                        }
                         override fun onComplete(bytesReceived: Long) { finished.countDown() }
                         override fun onFailed(reason: GeckoDownloadFailure) { failure.set(reason); finished.countDown() }
                     },
@@ -704,6 +852,7 @@ class GeckoDownloadTransferInstrumentedTest {
             assertTrue("initial bytes missing", initialProgress.await(10, TimeUnit.SECONDS))
             val id = requireNotNull(started.get()).id
             assertTrue(DownloadRuntimeRegistry.togglePauseTransfer(id))
+            assertFalse("Queued running progress must stay silent while paused", progressWhilePaused.await(750, TimeUnit.MILLISECONDS))
             releaseInitial.countDown()
             assertTrue(DownloadRuntimeRegistry.togglePauseTransfer(id))
             assertTrue("first range request missing", staleRequest.await(10, TimeUnit.SECONDS))
