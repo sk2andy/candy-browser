@@ -211,6 +211,72 @@ class GeckoSessionRestoreInstrumentedTest {
         }
     }
 
+    @Test
+    fun firstWebNavigationRecoversAfterOneInterruptedBootstrap() {
+        exerciseInterruptedFirstLoad(denyCount = 1, expectSuccess = true)
+    }
+
+    @Test
+    fun firstWebNavigationStopsAfterTwoInterruptedBootstraps() {
+        exerciseInterruptedFirstLoad(denyCount = 2, expectSuccess = false)
+    }
+
+    private fun exerciseInterruptedFirstLoad(denyCount: Int, expectSuccess: Boolean) {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val events = CopyOnWriteArrayList<BrowserEngineEvent>()
+        val bootstrapRequests = CopyOnWriteArrayList<String>()
+        FixtureServer().use { server ->
+            val target = server.url("first-after-bootstrap")
+            lateinit var tab: AndroidBrowserEngineSessionPort
+            lateinit var view: View
+            instrumentation.runOnMainSync {
+                tab = session(context, REGULAR_TAB_ID, "bootstrap-retry-${UUID.randomUUID()}", false, events::add)
+                view = tab.createView(context)
+                val native = requireNotNull(view.findGeckoView().session)
+                val delegate = requireNotNull(native.navigationDelegate)
+                native.navigationDelegate = object : GeckoSession.NavigationDelegate by delegate {
+                    override fun onLoadRequest(
+                        session: GeckoSession,
+                        request: GeckoSession.NavigationDelegate.LoadRequest,
+                    ): GeckoResult<AllowOrDeny>? {
+                        if (!CandyPrivacyHostContract.isBootstrapDocumentUrl(request.uri)) {
+                            return delegate.onLoadRequest(session, request)
+                        }
+                        assertEquals("No request may precede authenticated binding", 0, server.requestCount("/first-after-bootstrap"))
+                        bootstrapRequests += request.uri
+                        if (bootstrapRequests.size <= denyCount) return GeckoResult.deny()
+                        return delegate.onLoadRequest(session, request)
+                    }
+                }
+                tab.execute(BrowserEngineCommands.load(target))
+            }
+            try {
+                assertTrue("No terminal outcome: $events", await(timeoutMillis = 45_000L) {
+                    events.any { it.type == BrowserEngineEventType.NavigationFailed ||
+                        it.type == BrowserEngineEventType.NavigationCommitted && it.address == target }
+                })
+                val committedTarget = events.any {
+                    it.type == BrowserEngineEventType.NavigationCommitted && it.address == target
+                }
+                assertEquals("Unexpected navigation outcome: $events", expectSuccess, committedTarget)
+                assertEquals(2, bootstrapRequests.size)
+                assertEquals(2, bootstrapRequests.distinct().size)
+                assertEquals(if (expectSuccess) 1 else 0, server.requestCount("/first-after-bootstrap"))
+                if (!expectSuccess) {
+                    assertTrue(events.any {
+                        it.type == BrowserEngineEventType.NavigationFailed &&
+                            it.failureDescription?.contains("session bootstrap binding") == true
+                    })
+                }
+            } finally {
+                instrumentation.runOnMainSync {
+                    tab.releaseView(view)
+                    tab.execute(BrowserEngineCommands.close())
+                }
+            }
+        }
+    }
+
     private fun captureSnapshot(context: Context, profileId: String, root: String, leaf: String): String {
         lateinit var source: AndroidBrowserEngineSessionPort
         lateinit var view: View
@@ -400,8 +466,8 @@ class GeckoSessionRestoreInstrumentedTest {
         error("GeckoView descendant is missing")
     }
 
-    private fun await(predicate: () -> Boolean): Boolean {
-        val deadline = SystemClock.elapsedRealtime() + TIMEOUT_MILLIS
+    private fun await(timeoutMillis: Long = TIMEOUT_MILLIS, predicate: () -> Boolean): Boolean {
+        val deadline = SystemClock.elapsedRealtime() + timeoutMillis
         while (SystemClock.elapsedRealtime() < deadline) {
             if (predicate()) return true
             SystemClock.sleep(POLL_MILLIS)

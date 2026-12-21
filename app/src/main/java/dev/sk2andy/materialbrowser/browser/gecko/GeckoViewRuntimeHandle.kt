@@ -1086,6 +1086,7 @@ private class GeckoViewBrowserSession(
     private var toppingHostWaitRegistered = false
     private var trackingPermissionWaitRegistered = false
     private var pendingInitialUrl: String? = null
+    private var retriedInitialPrivacyBinding = false
     private var stoppedInitialUrl: String? = null
     private var replaceBootstrapHistoryOnNextLoad = openSession
     private var latestPageIsBootstrap = false
@@ -2187,7 +2188,9 @@ private class GeckoViewBrowserSession(
                 privacyBound = true
                 loadPendingUrlIfReady()
             },
-            onFailure = ::failPrivacyGate,
+            onFailure = { description ->
+                if (!retryInitialPrivacyBinding()) failPrivacyGate(description)
+            },
             externalVideoPlayerLabel = context.getString(R.string.action_open_external_video_player),
             externalVideoMoreLabel = context.getString(R.string.cd_more_options),
             onExternalVideoPlayer = ::openExternalVideoPlayer,
@@ -3943,6 +3946,20 @@ private class GeckoViewBrowserSession(
         // A second timeout can have the same description but belongs to a new attempt.
         updateState { current -> current.copy(failureDescription = null, lastNavigationSucceeded = null) }
         return true
+    }
+
+    private fun retryInitialPrivacyBinding(): Boolean {
+        if (closed || retriedInitialPrivacyBinding || isPrivate || privacyBound ||
+            contentKind != BrowserEngineContentKind.RegularTab || !replaceBootstrapHistoryOnNextLoad ||
+            BrowserUriPolicy.normalizeHttpUrl(pendingInitialUrl) == null ||
+            (currentPageUrl != null && currentPageUrl != "about:blank")
+        ) return false
+        // Retry the internal handshake, not the user request: it has not been dispatched.
+        // Leave the pending target behind the same acknowledgement and session-binding gates.
+        retriedInitialPrivacyBinding = true
+        return privacyBinding.retryAfterTimeout(privacyPolicy).also { retried ->
+            if (!retried) retriedInitialPrivacyBinding = false
+        }
     }
 
     private fun failPrivacyGate(description: String) {
