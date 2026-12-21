@@ -244,6 +244,28 @@ class SystemWebViewPopupNavigationInstrumentedTest {
     }
 
     @Test
+    fun automaticFastAppOnlyRedirectReturnsToOpener() {
+        composeRule.runOnIdle { controller.updateExternalAppLinkHandling(ExternalAppLinkHandling.Automatic) }
+        PopupFixtureServer().use { server ->
+            val url = server.url("/app-redirect-opener")
+            openPage(url, "App link opener")
+            val (opener, tabIds) = composeRule.runOnIdle {
+                controller.selectedTabId to controller.tabs.map { it.id }
+            }
+            tapPage()
+            assertTrue("Popup redirect was not sent", server.appRedirectSent.await(10, TimeUnit.SECONDS))
+            SystemClock.sleep(2_000)
+            composeRule.runOnIdle {
+                assertEquals("Immediate unavailable app redirect stranded an empty popup", opener,
+                    controller.selectedTabId)
+                assertEquals(tabIds, controller.tabs.map { it.id })
+                assertEquals(url, controller.selectedTab.url)
+                assertNull(controller.selectedTab.error)
+            }
+        }
+    }
+
+    @Test
     fun automaticUnavailableAppRedirectClosesTheSelectedEmptyPopup() {
         composeRule.runOnIdle { controller.updateExternalAppLinkHandling(ExternalAppLinkHandling.Automatic) }
         PopupFixtureServer(holdAppRedirect = true).use { server ->

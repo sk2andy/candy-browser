@@ -14139,6 +14139,16 @@ class BrowserController(
         val grant = externalNavigationGrants[popup.tabId]
 
         fun stillEmptyAndOwned(): Boolean {
+            val currentDocumentGeneration = browserEngineDocumentGenerations[popup.tabId]
+            val currentNavigationGeneration = navigationGenerations[popup.tabId]
+            val sameDocument = currentDocumentGeneration == documentGeneration &&
+                currentNavigationGeneration == navigationGeneration
+            // A fast redirect can be rejected before WebView delivers the popup's first native
+            // about:blank. Only that initial generation change is compatible with cleanup.
+            val initialNativeBlankArrived = documentGeneration == null &&
+                currentDocumentGeneration == 1L &&
+                currentNavigationGeneration == (navigationGeneration ?: 0) + 1 &&
+                pageUrls[popup.tabId] == BLANK_URL
             if (
                 destroyed || externalAppLinkHandling != expectedMode ||
                 activeProfileId != popup.profileId ||
@@ -14147,8 +14157,7 @@ class BrowserController(
                 nativePopupSessions[popup.tabId] !== popup.session ||
                 browserEngineSessions[popup.tabId] !== popup.session ||
                 browserEngineNavigationRequestGenerations[popup.tabId] != requestGeneration ||
-                browserEngineDocumentGenerations[popup.tabId] != documentGeneration ||
-                navigationGenerations[popup.tabId] != navigationGeneration ||
+                (!sameDocument && !initialNativeBlankArrived) ||
                 externalNavigationGrants[popup.tabId]?.let { it != grant } == true
             ) return false
             val tab = tabs.firstOrNull { it.id == popup.tabId } ?: return false
