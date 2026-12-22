@@ -5,6 +5,7 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import android.view.View
 import android.view.ViewGroup
 import androidx.compose.ui.test.assertIsDisplayed
@@ -39,6 +40,9 @@ import dev.sk2andy.materialbrowser.data.GestureOnboardingStore
 import dev.sk2andy.materialbrowser.data.ReleaseNotesStore
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withContext
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -53,7 +57,11 @@ import org.junit.runner.RunWith
 class GeckoSettingsExtensionFlowInstrumentedTest {
     private val context = InstrumentationRegistry.getInstrumentation().targetContext
     private val fixtureServer = EdgeToEdgeSiteFixtureServer {
-        "<!doctype html><title>Navigation fixture</title><body>Navigation fixture</body>"
+        """
+            <!doctype html><meta name="viewport" content="width=device-width, initial-scale=1">
+            <title>Navigation fixture</title>
+            <select style="position:absolute;left:24px;top:86px;width:215px;height:56px"><option>Fixture Andika</option><option>Fixture Lexend</option></select>
+        """.trimIndent()
     }
     private val originalPageUrl = fixtureServer.fixtureUrl("/original-page")
     private val incomingPageUrl = fixtureServer.fixtureUrl("/from-another-app")
@@ -73,6 +81,88 @@ class GeckoSettingsExtensionFlowInstrumentedTest {
         composeRule.activityRule.scenario.close()
         fixtureServer.close()
         clearPreferences()
+    }
+
+    @Test
+    fun extensionPopupNativeChoiceUsesSamePickerAsNormalTab() {
+        ensureBuiltInExtensionFixture()
+        sendIncomingLink(previewEnabled = false, url = fixtureServer.fixtureUrl("/extension-choice-fixture"))
+        val device = UiDevice.getInstance(InstrumentationRegistry.getInstrumentation())
+        val dialog = composeRule.onNodeWithTag(BrowserWebPromptTestTags.Dialog)
+        fun tapFont(inPopup: Boolean = false) {
+            val location = IntArray(2)
+            composeRule.activityRule.scenario.onActivity { activity ->
+                val controller = activity.browserControllerForTesting()
+                val view = if (inPopup) controller.firefoxExtensionPopupView else controller.selectedGeckoViewForTesting()
+                checkNotNull(view).getLocationOnScreen(location)
+            }
+            val scale = context.resources.displayMetrics.density
+            assertTrue(device.click(location[0] + (90 * scale).toInt(), location[1] + (110 * scale).toInt()))
+        }
+        fun openChoice(inPopup: Boolean = false) {
+            // Gecko's input surface can still be settling after a window transition.
+            repeat(3) {
+                if (dialog.isDisplayed()) return
+                tapFont(inPopup)
+                if (runCatching {
+                        composeRule.waitUntil(timeoutMillis = 1_500) { dialog.isDisplayed() }
+                    }.isSuccess
+                ) return
+            }
+            dialog.assertIsDisplayed()
+        }
+
+        waitForCondition {
+            var loaded = false
+            composeRule.activityRule.scenario.onActivity { activity ->
+                val controller = activity.browserControllerForTesting()
+                loaded = controller.selectedTab.title == "Navigation fixture" && !controller.selectedTab.isLoading
+            }
+            loaded
+        }
+        openChoice()
+        assertTrue(device.pressBack())
+        waitForCondition { !dialog.isDisplayed() }
+
+        runBlocking {
+            withContext(Dispatchers.Main) {
+                GeckoRuntimeOwner.getOrCreate(context).extensions.listInstalled()
+            }
+        }
+        waitForCondition {
+            var available = false
+            composeRule.activityRule.scenario.onActivity {
+                available = it.browserControllerForTesting().firefoxExtensionActions.any { action ->
+                    action.key.extensionId == FIXTURE_EXTENSION_ID
+                }
+            }
+            available
+        }
+        composeRule.activityRule.scenario.onActivity { activity ->
+            val controller = activity.browserControllerForTesting()
+            val action = controller.firefoxExtensionActions.first { it.key.extensionId == FIXTURE_EXTENSION_ID }
+            assertTrue(controller.clickFirefoxExtensionAction(action.key))
+        }
+        val popup = composeRule.onNodeWithTag(FirefoxExtensionChromeTestTags.Popup)
+        waitForCondition { popup.isDisplayed() }
+        SystemClock.sleep(500)
+        openChoice(inPopup = true)
+        assertTrue(device.pressBack())
+        waitForCondition { !dialog.isDisplayed() }
+        popup.assertIsDisplayed()
+        openChoice(inPopup = true)
+        composeRule.onNodeWithText("Fixture Lexend").performClick()
+        composeRule.onNodeWithTag(BrowserWebPromptTestTags.Confirm).performClick()
+        waitForCondition { !dialog.isDisplayed() }
+        openChoice(inPopup = true)
+        composeRule.activityRule.scenario.onActivity { activity ->
+            val prompt = checkNotNull(activity.browserControllerForTesting().firefoxExtensionChoice)
+            assertEquals("Fixture Lexend", prompt.choices.single { it.selected }.label)
+        }
+        composeRule.activityRule.scenario.onActivity { activity ->
+            activity.browserControllerForTesting().createTab(initialUrl = originalPageUrl, isIncognito = false)
+        }
+        waitForCondition { !dialog.isDisplayed() && !popup.isDisplayed() }
     }
 
     @Test
@@ -369,7 +459,7 @@ class GeckoSettingsExtensionFlowInstrumentedTest {
         composeRule.onNode(settingsTitle).assertIsDisplayed()
     }
 
-    private fun sendIncomingLink(previewEnabled: Boolean = true) {
+    private fun sendIncomingLink(previewEnabled: Boolean = true, url: String = incomingPageUrl) {
         composeRule.activityRule.scenario.onActivity { activity ->
             activity.browserControllerForTesting().updateExternalLinkPreviewEnabled(previewEnabled)
             val originalIntent = activity.intent
@@ -378,7 +468,7 @@ class GeckoSettingsExtensionFlowInstrumentedTest {
                     activity,
                     Intent(activity, MainActivity::class.java)
                         .setAction(Intent.ACTION_VIEW)
-                        .setData(Uri.parse(incomingPageUrl)),
+                        .setData(Uri.parse(url)),
                 )
             } finally {
                 activity.intent = originalIntent
@@ -391,9 +481,9 @@ class GeckoSettingsExtensionFlowInstrumentedTest {
             composeRule.activityRule.scenario.onActivity { activity ->
                 val controller = activity.browserControllerForTesting()
                 opened = if (previewEnabled) {
-                    controller.externalLinkPreviewState?.currentUrl == incomingPageUrl
+                    controller.externalLinkPreviewState?.currentUrl == url
                 } else {
-                    controller.selectedTab.url == incomingPageUrl
+                    controller.selectedTab.url == url
                 }
             }
             opened

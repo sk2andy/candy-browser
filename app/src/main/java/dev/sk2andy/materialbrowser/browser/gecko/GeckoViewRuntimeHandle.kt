@@ -47,7 +47,6 @@ import dev.sk2andy.materialbrowser.browser.BrowserEnginePermissionSetResponse
 import dev.sk2andy.materialbrowser.browser.BrowserEngineWebPromptRequest
 import dev.sk2andy.materialbrowser.browser.BrowserEngineWebPromptResponse
 import dev.sk2andy.materialbrowser.browser.BrowserWebPromptKind
-import dev.sk2andy.materialbrowser.browser.BrowserWebPromptChoice
 import dev.sk2andy.materialbrowser.browser.BrowserEngineScrollEvent
 import dev.sk2andy.materialbrowser.browser.BrowserEngineScrollEventSource
 import dev.sk2andy.materialbrowser.browser.BrowserEngineScrollListener
@@ -1786,42 +1785,10 @@ private class GeckoViewBrowserSession(
             override fun onChoicePrompt(
                 session: GeckoSession,
                 prompt: GeckoSession.PromptDelegate.ChoicePrompt,
-            ): GeckoResult<GeckoSession.PromptDelegate.PromptResponse> {
-                val choices = prompt.choices.orEmpty()
-                return dispatchWebPrompt(
-                    BrowserEngineWebPromptRequest(
-                        kind = BrowserWebPromptKind.Choice,
-                        title = prompt.title,
-                        message = prompt.message,
-                        defaultValue = null,
-                        choices = choices.map { choice ->
-                            BrowserWebPromptChoice(
-                                id = choice.id,
-                                label = choice.label,
-                                selected = choice.selected,
-                                disabled = choice.disabled,
-                                separator = choice.separator,
-                            )
-                        },
-                        allowMultiple = prompt.type == GeckoSession.PromptDelegate.ChoicePrompt.Type.MULTIPLE,
-                        response = webPromptResponse(
-                            confirm = { value ->
-                                val selected = value.orEmpty().split(CHOICE_VALUE_SEPARATOR)
-                                    .filter(String::isNotEmpty)
-                                    .mapNotNull { id -> choices.firstOrNull { it.id == id } }
-                                    .toTypedArray()
-                                if (prompt.type == GeckoSession.PromptDelegate.ChoicePrompt.Type.MULTIPLE) {
-                                    prompt.confirm(selected)
-                                } else {
-                                    selected.firstOrNull()?.let(prompt::confirm) ?: prompt.dismiss()
-                                }
-                            },
-                            dismiss = prompt::dismiss,
-                        ),
-                    ),
-                    fallback = prompt::dismiss,
-                )
-            }
+            ): GeckoResult<GeckoSession.PromptDelegate.PromptResponse> = dispatchWebPrompt(
+                geckoChoiceRequest(prompt, isCurrent = { !closed }),
+                fallback = prompt::dismiss,
+            )
 
             override fun onColorPrompt(
                 session: GeckoSession,
@@ -4057,7 +4024,6 @@ private class GeckoViewBrowserSession(
     private companion object {
         const val GECKO_NAVIGATION_FAILURE = "Gecko navigation failed"
         const val HTTPS_ONLY_RESTORE_URL_KEY = "candyHttpsOnlyRetryUrl"
-        const val CHOICE_VALUE_SEPARATOR = "\u001F"
         const val MAX_EXTENSION_URL_LENGTH = 4_096
         const val MAX_MEDIA_TIME_MILLIS = 604_800_000L
         const val RESTORED_HISTORY_TIMEOUT_MILLIS = 5_000L
@@ -4633,27 +4599,6 @@ private object GeckoSurfaceBackdropBlurApi37 {
 
     fun clear(surfaceView: SurfaceView) {
         surfaceView.setBlurRegions(emptyList())
-    }
-}
-
-private class GeckoWebPromptResponse(
-    private val isCurrent: () -> Boolean,
-    private val confirmAction: (String?) -> GeckoSession.PromptDelegate.PromptResponse,
-    private val dismissAction: () -> GeckoSession.PromptDelegate.PromptResponse,
-) : BrowserEngineWebPromptResponse {
-    val result = GeckoResult<GeckoSession.PromptDelegate.PromptResponse>()
-    private var completed = false
-
-    override fun confirm(value: String?) {
-        if (completed) return
-        completed = true
-        result.complete(if (isCurrent()) confirmAction(value) else dismissAction())
-    }
-
-    override fun dismiss() {
-        if (completed) return
-        completed = true
-        result.complete(dismissAction())
     }
 }
 

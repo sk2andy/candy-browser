@@ -590,7 +590,8 @@ Omit `--settle` for a five-second smoke check.
   explicit private opt-in are absent or inert. Extension content never supplies an address bar,
   tab strip or other browser chrome.
 - Action popups use a dedicated `GeckoSession` in the owner's exact profile/private context and a
-  Candy modal surface. Changing tabs, replacing/closing the owner session, disabling/uninstalling
+  Candy modal surface. Native HTML selection uses the Candy choice dialog and is dismissed
+  with its owning popup. Changing tabs, replacing/closing the owner session, disabling/uninstalling
   the extension or revoking private access closes both the modal and Gecko session. Options pages
   must use the installed extension's exact `moz-extension://` origin and open in a normal Candy tab,
   including manifests that request a separate options surface.

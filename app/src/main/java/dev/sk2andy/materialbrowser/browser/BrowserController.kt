@@ -771,6 +771,9 @@ class BrowserController(
     internal var firefoxExtensionPopupView by mutableStateOf<View?>(null)
         private set
     private var firefoxExtensionPopupIdentity: GeckoExtensionPopupIdentity? = null
+    internal var firefoxExtensionChoice by mutableStateOf<BrowserWebPrompt?>(null)
+        private set
+    private var firefoxExtensionChoiceResponse: BrowserEngineWebPromptResponse? = null
     val externalDownloadManagers = mutableStateListOf<ExternalDownloadManagerApp>()
     var activeProfileWallpaperBitmap by mutableStateOf<Bitmap?>(null)
         private set
@@ -2917,7 +2920,13 @@ class BrowserController(
                         val view = browserEngineSessionFactory.createExtensionPopupView(
                             activity,
                             session,
-                        ) ?: return false
+                        ) { request ->
+                            if (firefoxExtensionPopupIdentity == popup && isCurrentSession(popup.owner)) {
+                                showFirefoxExtensionChoice(popup, request)
+                            } else {
+                                request.response.dismiss()
+                            }
+                        } ?: return false
                         firefoxExtensionPopupIdentity = popup
                         firefoxExtensionPopupView = view
                         return true
@@ -9686,7 +9695,39 @@ class BrowserController(
         releaseFirefoxExtensionPopupView()
     }
 
+    private fun showFirefoxExtensionChoice(
+        popup: GeckoExtensionPopupIdentity,
+        request: BrowserEngineWebPromptRequest,
+    ) {
+        firefoxExtensionChoice?.let { completeFirefoxExtensionChoice(it.id, null) }
+        val prompt = BrowserWebPromptRules.sanitized(
+            id = ++webPromptSequence,
+            tabId = popup.owner.tabId,
+            kind = request.kind,
+            title = request.title,
+            message = request.message,
+            defaultValue = request.defaultValue,
+            choices = request.choices,
+            allowMultiple = request.allowMultiple,
+        )
+        if (prompt == null || prompt.choices.isEmpty()) {
+            request.response.dismiss()
+            return
+        }
+        firefoxExtensionChoiceResponse = request.response
+        firefoxExtensionChoice = prompt
+    }
+
+    internal fun completeFirefoxExtensionChoice(promptId: Long, value: String?) {
+        if (firefoxExtensionChoice?.id != promptId) return
+        val response = firefoxExtensionChoiceResponse
+        firefoxExtensionChoiceResponse = null
+        firefoxExtensionChoice = null
+        if (value == null) response?.dismiss() else response?.confirm(value)
+    }
+
     private fun releaseFirefoxExtensionPopupView() {
+        firefoxExtensionChoice?.let { completeFirefoxExtensionChoice(it.id, null) }
         firefoxExtensionPopupView?.let(browserEngineSessionFactory::releaseExtensionPopupView)
         firefoxExtensionPopupView = null
         firefoxExtensionPopupIdentity = null

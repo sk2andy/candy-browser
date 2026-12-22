@@ -3,6 +3,7 @@ package dev.sk2andy.materialbrowser.browser.engine
 import android.content.Context
 import android.content.res.Configuration
 import android.view.View
+import dev.sk2andy.materialbrowser.browser.BrowserEngineWebPromptRequest
 import dev.sk2andy.materialbrowser.browser.AndroidBrowserEngineCapabilities
 import dev.sk2andy.materialbrowser.browser.AndroidBrowserEngineKind
 import dev.sk2andy.materialbrowser.browser.DnsOverHttpsSettings
@@ -46,6 +47,7 @@ internal interface AndroidBrowserEngineFactory {
     fun createExtensionPopupView(
         context: Context,
         session: BrowserEnginePreparedSession,
+        onChoice: (BrowserEngineWebPromptRequest) -> Unit,
     ): View? = null
 
     fun releaseExtensionPopupView(view: View) = Unit

@@ -101,6 +101,13 @@ internal fun FirefoxExtensionChrome(controller: BrowserController) {
                     modifier = Modifier.fillMaxSize(),
                 )
             }
+            controller.firefoxExtensionChoice?.let { prompt ->
+                BrowserWebPromptDialog(
+                    prompt = prompt,
+                    onConfirm = { value -> controller.completeFirefoxExtensionChoice(prompt.id, value) },
+                    onCancel = { controller.completeFirefoxExtensionChoice(prompt.id, null) },
+                )
+            }
         }
     }
 }

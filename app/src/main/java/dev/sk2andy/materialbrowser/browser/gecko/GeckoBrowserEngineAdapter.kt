@@ -7,6 +7,7 @@ import android.os.Bundle
 import android.view.KeyEvent
 import android.view.MotionEvent
 import android.view.View
+import dev.sk2andy.materialbrowser.browser.BrowserEngineWebPromptRequest
 import androidx.annotation.UiThread
 import androidx.annotation.VisibleForTesting
 import dev.sk2andy.materialbrowser.browser.BrowserEngineScrollListener
@@ -37,6 +38,7 @@ import dev.sk2andy.materialbrowser.shared.browser.BrowserEngineEvent
 import dev.sk2andy.materialbrowser.shared.browser.BrowserEngineEventType
 import dev.sk2andy.materialbrowser.shared.browser.BrowserEngineSessionPort
 import java.lang.ref.WeakReference
+import org.mozilla.geckoview.GeckoResult
 import org.mozilla.geckoview.GeckoSession
 import org.mozilla.geckoview.GeckoView
 
@@ -422,13 +424,28 @@ internal class GeckoBrowserEngineSessionFactory(
     override fun createExtensionPopupView(
         context: Context,
         session: BrowserEnginePreparedSession,
+        onChoice: (BrowserEngineWebPromptRequest) -> Unit,
     ): View? {
         val geckoSession = (session as? GeckoPreparedSession)?.session ?: return null
-        return GeckoView(context).also { view -> view.setSession(geckoSession) }
+        val view = GeckoView(context)
+        geckoSession.promptDelegate = object : GeckoSession.PromptDelegate {
+            override fun onChoicePrompt(
+                session: GeckoSession,
+                prompt: GeckoSession.PromptDelegate.ChoicePrompt,
+            ): GeckoResult<GeckoSession.PromptDelegate.PromptResponse> {
+                val request = geckoChoiceRequest(prompt) { view.session === session && view.isAttachedToWindow }
+                onChoice(request)
+                return (request.response as GeckoWebPromptResponse).result
+            }
+        }
+        view.setSession(geckoSession)
+        return view
     }
 
     override fun releaseExtensionPopupView(view: View) {
-        (view as? GeckoView)?.releaseSession()
+        val geckoView = view as? GeckoView ?: return
+        geckoView.session?.promptDelegate = null
+        geckoView.releaseSession()
     }
 
     @UiThread
