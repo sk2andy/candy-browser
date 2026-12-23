@@ -141,6 +141,13 @@ jobs:
         shell: bash
         run: sdkmanager "platforms;android-37.2"
 
+      - name: Validate Play release lint before publishing
+        shell: bash
+        run: |
+          ./gradlew --no-daemon --max-workers=1 \
+            -Pcandy.releaseNotesFile="$INPUT_CHANGELOG" \
+            lintFullPlayRelease
+
       - name: Restore release keystore
         shell: bash
         env:

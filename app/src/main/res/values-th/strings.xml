@@ -1264,6 +1264,7 @@
     <string name="federated_login_allow_for_tab">ยอมให้แท็บ</string>
     <string name="federated_login_allow_for_profile">ให้อนุญาตโปรไฟล์</string>
     <string name="federated_login_deny">อย่าปล่อยให้</string>
+    <string name="privacy_allow_third_party_cookies_for_tab">อนุญาตคุกกี้ของบุคคลที่สามสำหรับแท็บนี้</string>
     <string name="federated_login_revoke">ปิดคุกกี้ของบุคคลที่สามอีกครั้ง</string>
     <string name="captcha_compatibility_detected">%1$s การตรวจสอบถูกตรวจพบ · คุกกี้ของบุคคลที่สามถูกปิด</string>
     <string name="captcha_compatibility_options">ตัวเลือก</string>

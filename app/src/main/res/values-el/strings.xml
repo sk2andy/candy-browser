@@ -1281,6 +1281,7 @@
     <string name="federated_login_allow_for_tab">Επιτρέπετε την καρτέλα</string>
     <string name="federated_login_allow_for_profile">Επιτρέπετε το προφίλ</string>
     <string name="federated_login_deny">Δεν το επιτρέπω.</string>
+    <string name="privacy_allow_third_party_cookies_for_tab">Να επιτρέπονται τα cookies τρίτων για αυτήν την καρτέλα</string>
     <string name="federated_login_revoke">Αποκλεισμός cookies τρίτων και πάλι</string>
     <string name="captcha_compatibility_detected">%1$s επαλήθευση ανιχνεύθηκε · Μπλόκαρε τα cookies τρίτων</string>
     <string name="captcha_compatibility_options">Επιλογές</string>

@@ -1312,6 +1312,7 @@
     <string name="federated_login_allow_for_tab">Zezwól dla karty</string>
     <string name="federated_login_allow_for_profile">Zezwól dla profilu</string>
     <string name="federated_login_deny">Nie zezwalaj</string>
+    <string name="privacy_allow_third_party_cookies_for_tab">Zezwól na pliki cookie innych firm dla tej karty</string>
     <string name="federated_login_revoke">Ponownie blokuj pliki cookie innych firm</string>
     <string name="captcha_compatibility_detected">Wykryto weryfikację %1$s · Pliki cookie innych firm zablokowane</string>
     <string name="captcha_compatibility_options">Opcje</string>

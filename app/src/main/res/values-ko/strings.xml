@@ -1264,6 +1264,7 @@
     <string name="federated_login_allow_for_tab">탭을 허용합니다</string>
     <string name="federated_login_allow_for_profile">프로필을 허용합니다</string>
     <string name="federated_login_deny">허락하지 마</string>
+    <string name="privacy_allow_third_party_cookies_for_tab">이 탭에서 타사 쿠키 허용</string>
     <string name="federated_login_revoke">제3자 쿠키를 다시 차단합니다.</string>
     <string name="captcha_compatibility_detected">%1$s 확인 확인 · 제3자 쿠키 차단</string>
     <string name="captcha_compatibility_options">옵션</string>

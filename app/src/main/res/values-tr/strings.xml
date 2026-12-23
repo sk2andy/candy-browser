@@ -1281,6 +1281,7 @@
     <string name="federated_login_allow_for_tab">Sekme için izin ver</string>
     <string name="federated_login_allow_for_profile">Profil için izin ver</string>
     <string name="federated_login_deny">İzin vermeyin.</string>
+    <string name="privacy_allow_third_party_cookies_for_tab">Bu sekme için üçüncü taraf çerezlerine izin ver</string>
     <string name="federated_login_revoke">Üçüncü taraf çerezlerini tekrar engelle</string>
     <string name="captcha_compatibility_detected">%1$s doğrulama tespit edildi · Üçüncü taraf çerezleri engellendi</string>
     <string name="captcha_compatibility_options">Seçenekler</string>

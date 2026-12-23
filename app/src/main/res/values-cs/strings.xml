@@ -1312,6 +1312,7 @@
     <string name="federated_login_allow_for_tab">Povolit pro panel</string>
     <string name="federated_login_allow_for_profile">Povolit pro profil</string>
     <string name="federated_login_deny">Nepovolit</string>
+    <string name="privacy_allow_third_party_cookies_for_tab">Povolit cookies třetích stran pro tuto kartu</string>
     <string name="federated_login_revoke">Znovu blokovat cookies třetích stran</string>
     <string name="captcha_compatibility_detected">Zjištěno ověření %1$s · Cookies třetích stran blokovány</string>
     <string name="captcha_compatibility_options">Možnosti</string>

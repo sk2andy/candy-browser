@@ -1264,6 +1264,7 @@
     <string name="federated_login_allow_for_tab">Cho phép tab</string>
     <string name="federated_login_allow_for_profile">Cho phép hồ sơ</string>
     <string name="federated_login_deny">Đừng cho phép</string>
+    <string name="privacy_allow_third_party_cookies_for_tab">Cho phép cookie bên thứ ba cho thẻ này</string>
     <string name="federated_login_revoke">Chặn lại cookie của bên thứ ba</string>
     <string name="captcha_compatibility_detected">%1$s xác minh được phát hiện · Cookie của bên thứ ba bị chặn</string>
     <string name="captcha_compatibility_options">Các tùy chọn</string>

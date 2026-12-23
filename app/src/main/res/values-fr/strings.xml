@@ -1254,6 +1254,7 @@
     <string name="federated_login_allow_for_tab">Autoriser pour l’onglet</string>
     <string name="federated_login_allow_for_profile">Autoriser pour le profil</string>
     <string name="federated_login_deny">Ne pas autoriser</string>
+    <string name="privacy_allow_third_party_cookies_for_tab">Autoriser les cookies tiers pour cet onglet</string>
     <string name="federated_login_revoke">Bloquer à nouveau les cookies tiers</string>
     <string name="captcha_compatibility_detected">Vérification %1$s détectée · Cookies tiers bloqués</string>
     <string name="captcha_compatibility_options">Options</string>

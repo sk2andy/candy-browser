@@ -1281,6 +1281,7 @@
     <string name="federated_login_allow_for_tab">Erlaabt fir Tab</string>
     <string name="federated_login_allow_for_profile">Profil erlaben</string>
     <string name="federated_login_deny">Erlaabt net</string>
+    <string name="privacy_allow_third_party_cookies_for_tab">Cookies vun Drëtte Parteie fir dësen Tab erlaben</string>
     <string name="federated_login_revoke">Blockéiert drëtt-Partei-Cookies nach eng Kéier</string>
     <string name="captcha_compatibility_detected">%1$s Verifikatioun festgestallt · Cookies vun Drëtter blockéiert</string>
     <string name="captcha_compatibility_options">Optiounen</string>

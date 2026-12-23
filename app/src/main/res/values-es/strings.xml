@@ -1254,6 +1254,7 @@
     <string name="federated_login_allow_for_tab">Permitir para la pestaña</string>
     <string name="federated_login_allow_for_profile">Permitir para el perfil</string>
     <string name="federated_login_deny">No permitir</string>
+    <string name="privacy_allow_third_party_cookies_for_tab">Permitir cookies de terceros en esta pestaña</string>
     <string name="federated_login_revoke">Volver a bloquear cookies de terceros</string>
     <string name="captcha_compatibility_detected">Verificación de %1$s detectada · Cookies de terceros bloqueadas</string>
     <string name="captcha_compatibility_options">Opciones</string>

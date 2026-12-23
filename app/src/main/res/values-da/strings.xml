@@ -1281,6 +1281,7 @@
     <string name="federated_login_allow_for_tab">Tillad faneblad</string>
     <string name="federated_login_allow_for_profile">Tillad profil</string>
     <string name="federated_login_deny">Må ikke tillade</string>
+    <string name="privacy_allow_third_party_cookies_for_tab">Tillad tredjepartscookies for dette faneblad</string>
     <string name="federated_login_revoke">Bloker tredjeparts cookies igen</string>
     <string name="captcha_compatibility_detected">%1$s verifikation opdaget · Tredjeparts cookies blokeret</string>
     <string name="captcha_compatibility_options">Indstillinger</string>

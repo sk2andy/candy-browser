@@ -1281,6 +1281,7 @@
     <string name="federated_login_allow_for_tab">Lejo për këtë skedë</string>
     <string name="federated_login_allow_for_profile">Lejo profilin</string>
     <string name="federated_login_deny">Mos e lejoni.</string>
+    <string name="privacy_allow_third_party_cookies_for_tab">Lejo cookies të palëve të treta për këtë skedë</string>
     <string name="federated_login_revoke">Blokuar përsëri cookies të palëve të treta</string>
     <string name="captcha_compatibility_detected">%1$s Verifikimi i zbuluar · Cookies të palëve të treta janë bllokuar</string>
     <string name="captcha_compatibility_options">Opsionet</string>

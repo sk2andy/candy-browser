@@ -1315,6 +1315,7 @@
     <string name="federated_login_allow_for_tab">Разрешить для вкладки</string>
     <string name="federated_login_allow_for_profile">Разрешить для профиля</string>
     <string name="federated_login_deny">Не разрешать</string>
+    <string name="privacy_allow_third_party_cookies_for_tab">Разрешить сторонние файлы cookie для этой вкладки</string>
     <string name="federated_login_revoke">Снова блокировать сторонние cookie</string>
     <string name="captcha_compatibility_detected">Обнаружена проверка %1$s · Сторонние cookie заблокированы</string>
     <string name="captcha_compatibility_options">Варианты</string>

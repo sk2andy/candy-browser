@@ -1281,6 +1281,7 @@
     <string name="federated_login_allow_for_tab">Toestaan voor tabblad</string>
     <string name="federated_login_allow_for_profile">Toestaan voor profiel</string>
     <string name="federated_login_deny">Niet toestaan</string>
+    <string name="privacy_allow_third_party_cookies_for_tab">Cookies van derden toestaan voor dit tabblad</string>
     <string name="federated_login_revoke">Weer cookies van derden blokkeren</string>
     <string name="captcha_compatibility_detected">%1$s verificatie gedetecteerd · Cookies van derden geblokkeerd</string>
     <string name="captcha_compatibility_options">Opties</string>

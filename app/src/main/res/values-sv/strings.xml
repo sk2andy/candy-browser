@@ -1281,6 +1281,7 @@
     <string name="federated_login_allow_for_tab">Tillåt flik</string>
     <string name="federated_login_allow_for_profile">Tillåt profil</string>
     <string name="federated_login_deny">Tillåt inte</string>
+    <string name="privacy_allow_third_party_cookies_for_tab">Tillåt cookies från tredje part för den här fliken</string>
     <string name="federated_login_revoke">Blockera cookies från tredje part igen</string>
     <string name="captcha_compatibility_detected">%1$s Verifiering upptäckt · Tredje parts cookies blockerade</string>
     <string name="captcha_compatibility_options">Alternativ</string>

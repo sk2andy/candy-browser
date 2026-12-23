@@ -1264,6 +1264,7 @@
     <string name="federated_login_allow_for_tab">タブを許可する</string>
     <string name="federated_login_allow_for_profile">プロファイルを許可する</string>
     <string name="federated_login_deny">許さないで</string>
+    <string name="privacy_allow_third_party_cookies_for_tab">このタブでサードパーティー Cookie を許可</string>
     <string name="federated_login_revoke">また第三者のクッキーをブロックします.</string>
     <string name="captcha_compatibility_detected">%1$s 確認が検出された · 第三者のクッキーはブロックされた</string>
     <string name="captcha_compatibility_options">オプション</string>

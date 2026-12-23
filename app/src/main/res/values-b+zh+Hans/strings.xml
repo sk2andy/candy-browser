@@ -1264,6 +1264,7 @@
     <string name="federated_login_allow_for_tab">允许标签</string>
     <string name="federated_login_allow_for_profile">允许配置文件</string>
     <string name="federated_login_deny">不要允许</string>
+    <string name="privacy_allow_third_party_cookies_for_tab">允许此标签页使用第三方 Cookie</string>
     <string name="federated_login_revoke">再次阻止第三方cookies</string>
     <string name="captcha_compatibility_detected">%1$s 检测检测 · 阻止第三方cookie</string>
     <string name="captcha_compatibility_options">选择权</string>

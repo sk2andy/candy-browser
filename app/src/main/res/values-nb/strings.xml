@@ -1281,6 +1281,7 @@
     <string name="federated_login_allow_for_tab">Tillat fane</string>
     <string name="federated_login_allow_for_profile">Tillat profil</string>
     <string name="federated_login_deny">Ikke tillatt</string>
+    <string name="privacy_allow_third_party_cookies_for_tab">Tillat tredjeparts informasjonskapsler for denne fanen</string>
     <string name="federated_login_revoke">Blokker informasjonskapsler fra tredjemann igjen</string>
     <string name="captcha_compatibility_detected">%1$s Verifisering oppdaget · Informasjonskapsler fra tredjemann blokkert</string>
     <string name="captcha_compatibility_options">Valg</string>

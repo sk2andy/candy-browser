@@ -1254,6 +1254,7 @@
     <string name="federated_login_allow_for_tab">Permitir para o separador</string>
     <string name="federated_login_allow_for_profile">Permitir para o perfil</string>
     <string name="federated_login_deny">Não permitir</string>
+    <string name="privacy_allow_third_party_cookies_for_tab">Permitir cookies de terceiros neste separador</string>
     <string name="federated_login_revoke">Voltar a bloquear cookies de terceiros</string>
     <string name="captcha_compatibility_detected">Verificação do %1$s detetada · Cookies de terceiros bloqueados</string>
     <string name="captcha_compatibility_options">Opções</string>

@@ -1281,6 +1281,7 @@
     <string name="federated_login_allow_for_tab">Разреши за този раздел</string>
     <string name="federated_login_allow_for_profile">Разрешете профил</string>
     <string name="federated_login_deny">Не позволявайте.</string>
+    <string name="privacy_allow_third_party_cookies_for_tab">Разрешаване на бисквитки на трети страни за този раздел</string>
     <string name="federated_login_revoke">Блокирайте отново бисквитките на трети страни</string>
     <string name="captcha_compatibility_detected">%1$s установено проверка · блокирани бисквитки на трети страни</string>
     <string name="captcha_compatibility_options">Опции</string>

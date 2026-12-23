@@ -1313,6 +1313,7 @@
     <string name="federated_login_allow_for_tab">Dovoli za ta zavihek</string>
     <string name="federated_login_allow_for_profile">Dovoljenje za profil</string>
     <string name="federated_login_deny">Ne dovoli.</string>
+    <string name="privacy_allow_third_party_cookies_for_tab">Dovoli piškotke tretjih oseb za ta zavihek</string>
     <string name="federated_login_revoke">Spet blokirajte piškotke tretjih oseb</string>
     <string name="captcha_compatibility_detected">%1$s ugotovljeno preverjanje · blokirani piškotki tretjih oseb</string>
     <string name="captcha_compatibility_options">Možnosti</string>

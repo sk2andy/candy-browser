@@ -1297,6 +1297,7 @@
     <string name="federated_login_allow_for_tab">Dopusti za ovu karticu</string>
     <string name="federated_login_allow_for_profile">Omogućiti profil</string>
     <string name="federated_login_deny">Ne dopuštajte.</string>
+    <string name="privacy_allow_third_party_cookies_for_tab">Dopusti kolačiće trećih strana za ovu karticu</string>
     <string name="federated_login_revoke">Opet blokirajte kolačiće trećih strana</string>
     <string name="captcha_compatibility_detected">%1$s utvrđeno provjeravanje · blokirani kolačići trećih strana</string>
     <string name="captcha_compatibility_options">Opcije</string>

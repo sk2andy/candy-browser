@@ -1297,6 +1297,7 @@
     <string name="federated_login_allow_for_tab">Permite pentru această filă</string>
     <string name="federated_login_allow_for_profile">Permiteți profilul</string>
     <string name="federated_login_deny">Nu-i permiteţi.</string>
+    <string name="privacy_allow_third_party_cookies_for_tab">Permiteți cookie-urile terțelor părți pentru această filă</string>
     <string name="federated_login_revoke">Blocați din nou cookie-urile terțelor părți</string>
     <string name="captcha_compatibility_detected">%1$s verificare detectată · cookie-uri de la terțe părți blocate</string>
     <string name="captcha_compatibility_options">Opțiuni</string>
