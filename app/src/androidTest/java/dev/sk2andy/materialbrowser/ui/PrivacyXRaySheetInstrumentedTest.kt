@@ -82,6 +82,48 @@ class PrivacyXRaySheetInstrumentedTest {
     }
 
     @Test
+    fun cookieCompatibilityActionRequiresAnExplicitTapAndOffersRevocation() {
+        val allows = AtomicInteger()
+        val revokes = AtomicInteger()
+        composeRule.setContent {
+            var allowed by remember { mutableStateOf(false) }
+            MaterialBrowserTheme {
+                PrivacyXRayContent(
+                    pageUrl = "https://news.example/article",
+                    connectionKind = SiteConnectionKind.Https,
+                    snapshot = sampleSnapshot(),
+                    blockerSettings = BlockerSettings(),
+                    siteState = SiteProtectionState(
+                        host = "news.example",
+                        captchaCompatibilityAllowed = allowed,
+                    ),
+                    onPauseClick = {},
+                    onResumeClick = {},
+                    onAllowThirdPartyCookiesForTab = {
+                        allows.incrementAndGet()
+                        allowed = true
+                    },
+                    onRevokeThirdPartyCookieCompatibility = {
+                        revokes.incrementAndGet()
+                        allowed = false
+                    },
+                )
+            }
+        }
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val allow = context.getString(R.string.privacy_allow_third_party_cookies_for_tab)
+        val revoke = context.getString(R.string.federated_login_revoke)
+        assertEquals(0, allows.get())
+        composeRule.onNodeWithText(allow).performScrollTo().performClick()
+        composeRule.waitForIdle()
+        assertEquals(1, allows.get())
+        composeRule.onNodeWithText(revoke).performScrollTo().performClick()
+        composeRule.waitForIdle()
+        assertEquals(1, revokes.get())
+        composeRule.onNodeWithText(allow).performScrollTo().assertExists()
+    }
+
+    @Test
     fun xRayContentExpandsDomainsAndRoutesPauseAction() {
         val pauses = AtomicInteger()
         composeRule.setContent {

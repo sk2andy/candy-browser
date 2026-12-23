@@ -711,6 +711,44 @@ class SystemWebViewPopupNavigationInstrumentedTest {
     }
 
     @Test
+    fun dismissedCookieNoticeDoesNotReturnOnAnotherTabOrGrantCookies() {
+        PopupFixtureServer().use { server ->
+            val url = server.url("/oauth-opener")
+            openPage(url, "OAuth opener")
+            composeRule.runOnIdle {
+                assertFalse(controller.acceptsThirdPartyCookiesForTesting())
+                controller.detectFederatedLoginForTesting("https://accounts.google.com/gsi/client")
+            }
+            composeRule.waitUntil(10_000) {
+                composeRule.runOnIdle { controller.federatedLoginOffer != null }
+            }
+            composeRule.runOnIdle {
+                controller.respondToFederatedLoginOffer(
+                    requireNotNull(controller.federatedLoginOffer).token,
+                    FederatedLoginPromptChoice.Deny,
+                )
+                assertFalse(controller.acceptsThirdPartyCookiesForTesting())
+            }
+            openPage(url, "OAuth opener")
+            composeRule.runOnIdle {
+                controller.detectFederatedLoginForTesting("https://accounts.google.com/gsi/client")
+                controller.detectCaptchaForTesting("https://www.google.com/recaptcha/api.js")
+            }
+            composeRule.waitForIdle()
+            composeRule.runOnIdle {
+                assertNull(controller.federatedLoginOffer)
+                assertNull(controller.captchaCompatibilityOffer)
+                assertFalse(controller.acceptsThirdPartyCookiesForTesting())
+                assertFalse(controller.allowThirdPartyCookiesForTab(controller.selectedTabId, "wrong.example"))
+                assertTrue(controller.allowThirdPartyCookiesForTab(controller.selectedTabId, "127.0.0.1"))
+                assertTrue(controller.acceptsThirdPartyCookiesForTesting())
+                assertTrue(controller.revokeThirdPartyCookieCompatibility(controller.selectedTabId))
+                assertFalse(controller.acceptsThirdPartyCookiesForTesting())
+            }
+        }
+    }
+
+    @Test
     fun loginCookieGrantCanBeRevokedWithoutChangingOtherTab() {
         PopupFixtureServer().use { server ->
             val url = server.url("/oauth-opener")

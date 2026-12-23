@@ -69,6 +69,39 @@ class BrowserSessionStoreInstrumentedTest {
     }
 
     @Test
+    fun cookieNoticesAreOncePerDomainAndSurviveStoreRecreation() {
+        val store = ThirdPartyCookieNoticeStore(context)
+        assertTrue(store.claim("a", "www.example.com", isPrivate = false))
+        assertFalse(store.claim("a", "login.example.com", isPrivate = false))
+        assertFalse(ThirdPartyCookieNoticeStore(context).claim("a", "example.com", isPrivate = false))
+        assertTrue(store.claim("a", "example.org", isPrivate = false))
+        assertTrue(store.claim("a", "127.0.0.1", isPrivate = false))
+        assertFalse(store.claim("a", "127.0.0.1", isPrivate = false))
+        assertTrue(store.claim("a", "localhost", isPrivate = false))
+        assertTrue(store.claim("b", "example.com", isPrivate = false))
+        store.clearProfiles(setOf("a"))
+        assertTrue(store.claim("a", "example.com", isPrivate = false))
+        assertFalse(store.claim("b", "example.com", isPrivate = false))
+        store.clearAll()
+        assertTrue(store.claim("b", "example.com", isPrivate = false))
+    }
+
+    @Test
+    fun privateCookieNoticesNeverPersistOrSuppressNormalNotices() {
+        val store = ThirdPartyCookieNoticeStore(context)
+        assertTrue(store.claim("a", "www.example.com", isPrivate = true))
+        assertFalse(store.claim("a", "example.com", isPrivate = true))
+        assertTrue(ThirdPartyCookieNoticeStore(context).claim("a", "example.com", isPrivate = true))
+        assertTrue(store.claim("a", "example.com", isPrivate = false))
+        assertFalse(store.claim("a", "example.com", isPrivate = true))
+        store.clearPrivate()
+        assertTrue(store.claim("a", "example.com", isPrivate = true))
+        assertFalse(store.claim("a", "example.com", isPrivate = false))
+        store.retainPrivateProfiles(emptySet())
+        assertTrue(store.claim("a", "example.com", isPrivate = true))
+    }
+
+    @Test
     fun legacyStatusBarScrollRequiresNewConsent() {
         preferences.edit().putBoolean("status_bar_scroll_enabled", true).commit()
         val store = BrowserSessionStore(context)

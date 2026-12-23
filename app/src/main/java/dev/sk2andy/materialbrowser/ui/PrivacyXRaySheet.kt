@@ -135,6 +135,7 @@ internal fun PrivacyXRaySheet(
     backdropSource: CandyChromeBackdropSource? = null,
     onPause: (persistently: Boolean) -> Unit,
     onResume: () -> Unit,
+    onAllowThirdPartyCookiesForTab: (() -> Unit)? = null,
     onRevokeThirdPartyCookieCompatibility: () -> Unit = {},
     onRuleAction: (domain: String, action: CandyRuleAction, siteScoped: Boolean) -> Unit =
         { _, _, _ -> },
@@ -227,6 +228,7 @@ internal fun PrivacyXRaySheet(
                             view.performHapticFeedback(HapticFeedbackConstants.CONFIRM)
                             onResume()
                         },
+                        onAllowThirdPartyCookiesForTab = onAllowThirdPartyCookiesForTab,
                         onRevokeThirdPartyCookieCompatibility =
                             onRevokeThirdPartyCookieCompatibility,
                         onRuleAction = onRuleAction,
@@ -385,6 +387,7 @@ internal fun PrivacyXRayContent(
     onOpenRequestBlocker: (() -> Unit)? = null,
     onPauseClick: () -> Unit,
     onResumeClick: () -> Unit,
+    onAllowThirdPartyCookiesForTab: (() -> Unit)? = null,
     onRevokeThirdPartyCookieCompatibility: () -> Unit = {},
     onRuleAction: (domain: String, action: CandyRuleAction, siteScoped: Boolean) -> Unit =
         { _, _, _ -> },
@@ -529,6 +532,7 @@ internal fun PrivacyXRayContent(
             settings = blockerSettings,
             siteState = siteState,
             usesGecko = usesGecko,
+            onAllowThirdPartyCookiesForTab = onAllowThirdPartyCookiesForTab,
             onRevokeThirdPartyCookieCompatibility = onRevokeThirdPartyCookieCompatibility,
         )
         siteState.host?.let {
@@ -887,6 +891,7 @@ private fun PrivacyPolicyCard(
     settings: BlockerSettings,
     siteState: SiteProtectionState,
     usesGecko: Boolean,
+    onAllowThirdPartyCookiesForTab: (() -> Unit)?,
     onRevokeThirdPartyCookieCompatibility: () -> Unit,
 ) {
     Surface(
@@ -921,6 +926,12 @@ private fun PrivacyPolicyCard(
             if (siteState.thirdPartyLoginAllowed || siteState.captchaCompatibilityAllowed) {
                 TextButton(onClick = onRevokeThirdPartyCookieCompatibility) {
                     Text(stringResource(R.string.federated_login_revoke))
+                }
+            } else if (settings.blockThirdPartyCookies && !siteState.isPaused &&
+                siteState.host != null && onAllowThirdPartyCookiesForTab != null
+            ) {
+                TextButton(onClick = onAllowThirdPartyCookiesForTab) {
+                    Text(stringResource(R.string.privacy_allow_third_party_cookies_for_tab))
                 }
             }
             HorizontalDivider(Modifier.padding(vertical = 9.dp))

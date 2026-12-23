@@ -81,6 +81,12 @@ the process runtime between `ACCEPT_FIRST_PARTY` and `ACCEPT_ALL` for normal and
 The host also observes only the recognized SSO and CAPTCHA request hosts, including requests that
 arrive before a just-published policy update; native blocking state, HTTPS host/path, current-page,
 policy-revision direction, and public-suffix validation drives the existing consent flow.
+Automatic login and CAPTCHA notices share one domain-level claim per profile, normalized to the
+registrable domain (or exact host for local addresses). In normal browsing the claim survives
+restart; private claims are memory-only and cleared with the private session. Clear browsing
+data/history or remove the profile to reset the corresponding claims. At the bounded store limit
+no additional automatic notices are queued. Notice suppression never grants cookies; Privacy X-Ray
+provides an explicit tab-only exception and its existing revocation action.
 GeckoView 155 has no site-scoped override for hard `ACCEPT_FIRST_PARTY` rejection. After consent,
 Candy therefore switches the shared runtime to `ACCEPT_ALL` only while the matching page is the
 selected session. Normal and private modes remain separate. Candy restores `ACCEPT_FIRST_PARTY`

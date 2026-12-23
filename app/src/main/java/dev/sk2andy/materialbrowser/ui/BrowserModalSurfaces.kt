@@ -86,6 +86,7 @@ internal fun BoxScope.BrowserModalSurfaces(
                 ?.emoji
                 .orEmpty()
             val siteDataTarget = controller.siteDataTarget(tabId)
+            val siteState = controller.siteProtectionState(tabId)
             val requestBlockerAction = if (tabId == controller.selectedTabId) {
                 GeckoPrivacyXRayRules.requestBlockerAction(controller.firefoxExtensionActions, tabId)
             } else {
@@ -100,7 +101,7 @@ internal fun BoxScope.BrowserModalSurfaces(
                 ),
                 snapshot = controller.privacySnapshot(tabId),
                 blockerSettings = controller.blockerSettings,
-                siteState = controller.siteProtectionState(tabId),
+                siteState = siteState,
                 permissionSnapshot = permissionSnapshot,
                 profileEmoji = profileEmoji,
                 websiteNotificationsSupported =
@@ -123,6 +124,9 @@ internal fun BoxScope.BrowserModalSurfaces(
                     controller.pauseSiteProtection(tabId, persistently)
                 },
                 onResume = { controller.resumeSiteProtection(tabId) },
+                onAllowThirdPartyCookiesForTab = siteState.host?.let { host ->
+                    { controller.allowThirdPartyCookiesForTab(tabId, host); Unit }
+                },
                 onRevokeThirdPartyCookieCompatibility = {
                     controller.revokeThirdPartyCookieCompatibility(tabId)
                 },

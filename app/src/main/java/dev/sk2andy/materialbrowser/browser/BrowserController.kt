@@ -253,6 +253,7 @@ import dev.sk2andy.materialbrowser.data.AppLogging
 import dev.sk2andy.materialbrowser.data.AppearanceSettings
 import dev.sk2andy.materialbrowser.data.AddressBarDockPlacement
 import dev.sk2andy.materialbrowser.data.BrowserSessionStore
+import dev.sk2andy.materialbrowser.data.ThirdPartyCookieNoticeStore
 import dev.sk2andy.materialbrowser.data.DownloadStorage
 import dev.sk2andy.materialbrowser.data.AppDataTransferLock
 import dev.sk2andy.materialbrowser.browser.guest.GuestBubbleSessionStore
@@ -1826,6 +1827,7 @@ class BrowserController(
     private var candyTrailEpoch = 0
     private val store = capsuleWindowId?.let { BrowserSessionStore(activity, it) }
         ?: BrowserSessionStore(activity)
+    private val thirdPartyCookieNotices = ThirdPartyCookieNoticeStore(activity)
     private val historyRepository = BrowsingHistoryRepository.get(activity)
     internal val formDrafts = dev.sk2andy.materialbrowser.browser.formdraft.FormDraftCoordinator(
         activity.applicationContext, store.loadFormDraftSavingEnabled(),
@@ -6090,6 +6092,7 @@ class BrowserController(
 
     internal fun applyHistoryClearRequests(requests: List<HistoryClearRequest>) {
         if (requests.isEmpty()) return
+        thirdPartyCookieNotices.clearProfiles(requests.flatMap { it.profileIds }.toSet())
         val tabsById = (tabs + snoozedTabs.map { snoozed -> snoozed.tab })
             .associateBy(BrowserTab::id)
         val redactions = requests.mapIndexedNotNull { index, request ->
@@ -7181,6 +7184,17 @@ class BrowserController(
         }
     }
 
+    fun allowThirdPartyCookiesForTab(tabId: String, expectedHost: String): Boolean {
+        if (selectedTabId != tabId || !workerSettings.blockThirdPartyCookies) return false
+        val state = siteProtectionState(tabId)
+        if (state.host != expectedHost || state.isPaused ||
+            state.thirdPartyLoginAllowed || state.captchaCompatibilityAllowed
+        ) return false
+        return updateSitePrivacyOverrides(tabId, persistently = false) { current, _ ->
+            current.copy(captchaCompatibilityAllowed = true)
+        }
+    }
+
     fun revokeThirdPartyCookieCompatibility(tabId: String): Boolean =
         updateSitePrivacyOverrides(tabId) { current, _ ->
             current.copy(
@@ -7817,6 +7831,7 @@ class BrowserController(
             store.saveAlwaysBlockPopupDomains(permanentAlwaysBlockPopupDomains.toMap())
         }
         temporaryAlwaysBlockPopupDomains.remove(profileId)
+        thirdPartyCookieNotices.clearProfiles(setOf(profileId))
         permissionRepository.removeProfile(profileId)
         permissionRevision++
         val movedTabs = GeckoProfileStorageRules.movedTabs(
@@ -12750,6 +12765,7 @@ class BrowserController(
         temporaryAlwaysBlockPopupDomains.clear()
         permanentAlwaysBlockPopupDomains.clear()
         store.saveAlwaysBlockPopupDomains(emptyMap())
+        thirdPartyCookieNotices.clearAll()
         siteExceptionRevision++
 
         clearIncognitoProfile()
@@ -19508,10 +19524,16 @@ class BrowserController(
             val currentHost = PrivacyRequestSanitizer.webHost(pageUrls[tabId] ?: tab.url)
             if (currentHost != pageHost || tab.profileId != requestContext.profileId) return@post
             if (navigationGenerations[tabId] != requestContext.navigationGeneration) return@post
-            if (isFederatedLoginCompatibilityEnabled(tab, pageUrls[tabId])) return@post
+            val pageUrl = pageUrls[tabId] ?: tab.url
+            if (!workerSettings.blockThirdPartyCookies ||
+                isSiteProtectionPaused(tabId, pageUrl) ||
+                isFederatedLoginCompatibilityEnabled(tab, pageUrl) ||
+                isCaptchaCompatibilityEnabled(tab, pageUrl)
+            ) return@post
             val offerKey = "$pageHost:${provider.name}"
             if (federatedLoginOfferKeys[tabId] == offerKey) return@post
             federatedLoginOfferKeys[tabId] = offerKey
+            if (!thirdPartyCookieNotices.claim(tab.profileId, pageHost, tab.isIncognito)) return@post
             federatedLoginOfferSequence++
             federatedLoginOffer = FederatedLoginOffer(
                 token = federatedLoginOfferSequence,
@@ -19602,6 +19624,7 @@ class BrowserController(
             ConcurrentHashMap.newKeySet()
         }
         if (!tabOfferKeys.add(offerKey)) return
+        if (!thirdPartyCookieNotices.claim(tab.profileId, pageHost, tab.isIncognito)) return
         captchaCompatibilityOfferSequence++
         captchaCompatibilityOffer = CaptchaCompatibilityOffer(
             token = captchaCompatibilityOfferSequence,
@@ -19835,11 +19858,13 @@ class BrowserController(
         val remaining = tabs.asSequence()
             .filter(BrowserTab::isIncognito)
             .mapTo(mutableSetOf(), BrowserTab::profileId)
+        thirdPartyCookieNotices.retainPrivateProfiles(remaining)
         if (remaining.isEmpty()) clearIncognitoProfile()
         else browserEngineSessionFactory.clearPrivateData(remaining)
     }
 
     private fun clearIncognitoProfile() {
+        thirdPartyCookieNotices.clearPrivate()
         webContentSafeAreaSession.clearPrivate()
         browserEngineSessionFactory.clearPrivateData()
         privateExternalAppSiteExceptions = emptyList()

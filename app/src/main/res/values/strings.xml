@@ -1375,6 +1375,7 @@
     <string name="federated_login_allow_for_tab">Allow for tab</string>
     <string name="federated_login_allow_for_profile">Allow for profile</string>
     <string name="federated_login_deny">Don’t allow</string>
+    <string name="privacy_allow_third_party_cookies_for_tab">Allow third-party cookies for this tab</string>
     <string name="federated_login_revoke">Block third-party cookies again</string>
     <string name="captcha_compatibility_detected">%1$s verification detected · Third-party cookies blocked</string>
     <string name="captcha_compatibility_options">Options</string>

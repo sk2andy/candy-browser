@@ -1321,6 +1321,7 @@
     <string name="federated_login_allow_for_tab">Für den Tab erlauben</string>
     <string name="federated_login_allow_for_profile">Für das Profil erlauben</string>
     <string name="federated_login_deny">Nicht erlauben</string>
+    <string name="privacy_allow_third_party_cookies_for_tab">Drittanbieter-Cookies für diesen Tab erlauben</string>
     <string name="federated_login_revoke">Drittanbieter-Cookies wieder blockieren</string>
     <string name="captcha_compatibility_detected">%1$s-Prüfung erkannt · Drittanbieter-Cookies blockiert</string>
     <string name="captcha_compatibility_options">Optionen</string>
