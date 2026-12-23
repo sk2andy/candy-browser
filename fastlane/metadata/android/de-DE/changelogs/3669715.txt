@@ -1,0 +1,1 @@
+Mehr Kontrolle über die Adresspille: beim Scrollen ausblenden, nach dem Laden einklappen oder den Suchfokus neuer Tabs einstellen. Sicherere Gesten in der Tab-Übersicht, weniger wiederholte Cookie-Hinweise bei unverändertem Schutz sowie Korrekturen für Gecko, Add-ons, Autofill, App-Links, Downloads und Reader.

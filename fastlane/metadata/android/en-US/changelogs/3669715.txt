@@ -1,0 +1,1 @@
+More control over the address pill: hide it while scrolling or compact it after loading, and choose whether new tabs focus the address bar. Safer tab-overview gestures, fewer repeated cookie notices without changing blocking, and fixes for Gecko loading, add-on menus, autofill, app links, downloads and Reader.
