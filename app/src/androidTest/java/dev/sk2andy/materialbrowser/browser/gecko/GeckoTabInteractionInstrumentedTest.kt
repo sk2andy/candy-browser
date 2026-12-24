@@ -638,12 +638,13 @@ class GeckoTabInteractionInstrumentedTest {
 
                     // Use the same controller path as the browser's New Tab action.
                     // Search-on-new-tab is disabled in setUp, so the address editor and IME stay closed.
-                    val newTabCreatedAt = SystemClock.elapsedRealtime()
+                    var newTabCreatedAt = 0L
                     scenario.onActivity { activity ->
                         val controller = activity.browserControllerForTesting()
                         newTabId = controller.createUserTab(isIncognito = false)
                         assertEquals(BLANK_URL, controller.selectedTab.url)
                         assertEquals(newTabId, controller.selectedTabId)
+                        newTabCreatedAt = SystemClock.elapsedRealtime()
                     }
                     tapBlankTabBackground(scenario)
                     val tapDelayMillis = SystemClock.elapsedRealtime() - newTabCreatedAt
