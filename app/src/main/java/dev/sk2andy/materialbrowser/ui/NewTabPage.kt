@@ -48,6 +48,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
@@ -104,6 +105,8 @@ internal fun NewTabPage(
     Box(
         modifier = Modifier
             .fillMaxSize()
+            // Keep empty space in hit testing without exposing a click action.
+            .then(if (interactive) Modifier.pointerInput(Unit) {} else Modifier)
             .onGloballyPositioned { coordinates ->
                 rootOriginInWindow = coordinates.positionInWindow()
             }

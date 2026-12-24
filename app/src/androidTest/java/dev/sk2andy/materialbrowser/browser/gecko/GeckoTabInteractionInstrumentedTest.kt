@@ -19,6 +19,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import dev.sk2andy.materialbrowser.BuildConfig
 import dev.sk2andy.materialbrowser.MainActivity
 import dev.sk2andy.materialbrowser.browser.AndroidBrowserEngineKind
+import dev.sk2andy.materialbrowser.browser.BLANK_URL
 import dev.sk2andy.materialbrowser.browser.EdgeToEdgeSiteFixtureServer
 import dev.sk2andy.materialbrowser.browser.suggestions.SearchSuggestionProvider
 import dev.sk2andy.materialbrowser.data.BrowserSessionStore
@@ -72,6 +73,7 @@ class GeckoTabInteractionInstrumentedTest {
         ReleaseNotesStore(context).markHandled(BuildConfig.VERSION_CODE.toLong())
         store.saveStartupAnimationEnabled(false)
         store.saveOpenHomeOnStartupEnabled(false)
+        store.saveNewTabAddressFocusEnabled(false)
         store.saveSearchSuggestionProvider(SearchSuggestionProvider.None)
         store.saveRecallEnabled(false)
         // Exercise resident session interaction independently of the eviction deadlines.
@@ -88,6 +90,17 @@ class GeckoTabInteractionInstrumentedTest {
     @After
     fun tearDown() {
         preferences.edit().clear().commit()
+    }
+
+    @Test
+    fun emptyNewTabBackgroundDoesNotTapThroughToPreviousGeckoTab() {
+        assumeFalse(BuildConfig.SYSTEM_WEBVIEW_ONLY)
+        verifyNewTabBackgroundDoesNotTapThrough(AndroidBrowserEngineKind.GeckoView)
+    }
+
+    @Test
+    fun emptyNewTabBackgroundDoesNotTapThroughToPreviousSystemWebViewTab() {
+        verifyNewTabBackgroundDoesNotTapThrough(AndroidBrowserEngineKind.SystemWebView)
     }
 
     @Test
@@ -593,6 +606,106 @@ class GeckoTabInteractionInstrumentedTest {
                 .outputStream().use { image.compress(Bitmap.CompressFormat.PNG, 100, it) }
         } finally {
             image.recycle()
+        }
+    }
+
+    private fun verifyNewTabBackgroundDoesNotTapThrough(engine: AndroidBrowserEngineKind) {
+        store.saveAndroidBrowserEngineKind(engine)
+        val requests = AtomicInteger()
+        EdgeToEdgeSiteFixtureServer { path ->
+            if (path == "/a") {
+                requests.incrementAndGet()
+                fixtureHtml("a")
+            } else {
+                "<html></html>"
+            }
+        }.use { server ->
+            ActivityScenario.launch<MainActivity>(
+                Intent(context, MainActivity::class.java).setAction(TEST_ACTIVITY_ACTION),
+            ).use { scenario ->
+                try {
+                    lateinit var firstId: String
+                    lateinit var newTabId: String
+                    scenario.onActivity { activity ->
+                        firstId = activity.browserControllerForTesting().createTab(
+                            initialUrl = server.fixtureUrl("/a"),
+                            isIncognito = false,
+                        )
+                    }
+                    awaitTitle(scenario, "a:0")
+                    tapPage(scenario)
+                    awaitTitle(scenario, "a:1")
+
+                    // Use the same controller path as the browser's New Tab action.
+                    // Search-on-new-tab is disabled in setUp, so the address editor and IME stay closed.
+                    var newTabCreatedAt = 0L
+                    scenario.onActivity { activity ->
+                        val controller = activity.browserControllerForTesting()
+                        newTabId = controller.createUserTab(isIncognito = false)
+                        assertEquals(BLANK_URL, controller.selectedTab.url)
+                        assertEquals(newTabId, controller.selectedTabId)
+                        newTabCreatedAt = SystemClock.elapsedRealtime()
+                    }
+                    tapBlankTabBackground(scenario)
+                    val tapDelayMillis = SystemClock.elapsedRealtime() - newTabCreatedAt
+
+                    // The previous document must remain at one tap while the blank tab is selected.
+                    awaitTitle(scenario, "a:1", firstId, visible = false)
+                    scenario.onActivity { activity ->
+                        val controller = activity.browserControllerForTesting()
+                        assertEquals(newTabId, controller.selectedTabId)
+                        assertEquals(BLANK_URL, controller.selectedTab.url)
+                        controller.selectTab(firstId)
+                    }
+                    awaitTitle(scenario, "a:1")
+                    tapPage(scenario)
+                    awaitTitle(scenario, "a:2")
+                    assertEquals("The previous page must not reload", 1, requests.get())
+
+                    File(context.getExternalFilesDir(null), "new-tab-background-" + engine.stableId + ".json")
+                        .writeText(
+                            JSONObject()
+                                .put("engine", engine.stableId)
+                                .put("addressEditorVisible", false)
+                                .put("tapDelayMillis", tapDelayMillis)
+                                .put("previousPageCounterBeforeNewTab", 1)
+                                .put("previousPageCounterAfterNewTabTap", 1)
+                                .put("requests", requests.get())
+                                .toString(2),
+                        )
+                } finally {
+                    val evidence = JSONObject()
+                        .put("engine", engine.stableId)
+                        .put("requests", requests.get())
+                    File(context.getExternalFilesDir(null), "new-tab-background-" + engine.stableId + "-summary.json")
+                        .writeText(evidence.toString(2))
+                }
+            }
+        }
+    }
+
+    private fun tapBlankTabBackground(scenario: ActivityScenario<MainActivity>) {
+        var x = 0f
+        var y = 0f
+        scenario.onActivity { activity ->
+            val root = activity.window.decorView
+            val location = IntArray(2)
+            root.getLocationOnScreen(location)
+            // Left margin of the New Tab surface: outside the centered hero/favorites shelf.
+            // The previous fixture's fixed button spans this same point.
+            x = location[0] + root.width * 0.04f
+            y = location[1] + root.height * 0.35f
+        }
+        val downTime = SystemClock.uptimeMillis()
+        listOf(MotionEvent.ACTION_DOWN, MotionEvent.ACTION_UP).forEach { action ->
+            MotionEvent.obtain(downTime, SystemClock.uptimeMillis(), action, x, y, 0).let { event ->
+                try {
+                    event.source = InputDevice.SOURCE_TOUCHSCREEN
+                    assertTrue(instrumentation.uiAutomation.injectInputEvent(event, true))
+                } finally {
+                    event.recycle()
+                }
+            }
         }
     }
 
