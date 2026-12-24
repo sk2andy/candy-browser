@@ -67,8 +67,12 @@ class SettingsSearchInstrumentedTest {
     init {
         GestureOnboardingStore(context).markCompleted()
         ReleaseNotesStore(context).markHandled(BuildConfig.VERSION_CODE.toLong())
-        BrowserSessionStore(context).saveStartupAnimationEnabled(false)
-        BrowserSessionStore(context).saveScrollBarEnabled(false)
+        BrowserSessionStore(context).apply {
+            saveStartupAnimationEnabled(false)
+            saveScrollBarEnabled(false)
+            saveDeveloperOptionsUnlocked(false)
+            saveDeveloperSettings(loadDeveloperSettings().copy(forceSafeAreaFallback = false))
+        }
     }
 
     @get:Rule
@@ -211,6 +215,32 @@ class SettingsSearchInstrumentedTest {
         result.assertDoesNotExist()
         composeRule.onNodeWithText(context.getString(R.string.settings_section_browser))
             .assertIsDisplayed()
+    }
+
+    @Test
+    fun nativeSafeAreaFallbackSearchOpensWhileLockedAndPersists() {
+        val store = BrowserSessionStore(context)
+        assertFalse(store.loadDeveloperOptionsUnlocked())
+        assertFalse(store.loadDeveloperSettings().forceSafeAreaFallback)
+
+        openSettings()
+        val query = context.getString(R.string.developer_options_force_safe_area_fallback)
+        search(query)
+        val result = composeRule.onNodeWithTag(
+            SettingsSearchTestTags.result("developer_options_force_safe_area_fallback"),
+        )
+        result.assertIsDisplayed()
+            .assert(hasText(query))
+            .assert(hasText(context.getString(R.string.settings_section_browser)))
+
+        result.performSemanticsAction(SemanticsActions.OnClick) { it() }
+        advanceRoute()
+        val fallbackSwitch = composeRule.onNodeWithTag(BrowserSettingsTestTags.ForceSafeAreaFallback)
+        fallbackSwitch.performScrollTo().assertIsDisplayed()
+        fallbackSwitch.performSemanticsAction(SemanticsActions.OnClick) { it() }
+
+        assertTrue(store.loadDeveloperSettings().forceSafeAreaFallback)
+        assertFalse(store.loadDeveloperOptionsUnlocked())
     }
 
     @Test

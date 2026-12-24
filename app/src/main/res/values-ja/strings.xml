@@ -1349,8 +1349,7 @@
     <string name="developer_options_copy_diagnostics_summary">アドレス,タブ識別子,またはプロファイル名のないプライバシーセキュアな実行レポートをコピーします.</string>
     <string name="developer_options_diagnostics_copied">診断状態のコピー</string>
     <string name="developer_options_presentations_section">プレゼンテーション</string>
-    <string name="developer_options_experiments_section">実験の特徴</string>
-    <string name="developer_options_performance_section">パフォーマンス</string>
+        <string name="developer_options_performance_section">パフォーマンス</string>
     <string name="developer_options_scroll_dispatch_mode">ブラウザ コントロール スクロール 更新</string>
     <string name="developer_options_scroll_dispatch_mode_summary">60 Hzからスタートし,持続的なメインスレッド圧力のときのみ30〜15 Hzまで下がります. 固定モードは 適応しない</string>
     <string name="developer_options_scroll_dispatch_optimized">オプティマイズされた</string>
@@ -1394,6 +1393,7 @@
     <string name="developer_options_safe_area_summary">Candyを設定すると,ウェブサイトがスクロール可能な上部挿入を安全に使用できないことを確認します.</string>
     <string name="developer_options_force_safe_area_fallback">フォース・ネイティブ・セーフ・ゾーン・フォールバック</string>
     <string name="developer_options_force_safe_area_fallback_summary">Candyのスクロール可能なドキュメントインセットの代わりに,すべてのページにネイティブトップインセットを使用します.</string>
+    <string name="developer_options_force_safe_area_fallback_immersive_summary">完全没入モードが有効な間、このオプションは利用できません。</string>
     <string name="developer_options_layout_quiet_period">Layout の静かな期間</string>
     <string name="developer_options_layout_quiet_period_summary">確認するたびに最後のページレイアウト変更の後を待つ.</string>
     <string name="developer_options_required_failures">必要な失敗した検査</string>

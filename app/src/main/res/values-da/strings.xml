@@ -1366,8 +1366,7 @@
     <string name="developer_options_copy_diagnostics_summary">Kopierer en privatlivets fred-sikker køretid rapport uden adresser, fane identifikatorer, eller profilnavne.</string>
     <string name="developer_options_diagnostics_copied">Diagnostisk status kopieret</string>
     <string name="developer_options_presentations_section">Præsentationer</string>
-    <string name="developer_options_experiments_section">Eksperimentelle funktioner</string>
-    <string name="developer_options_performance_section">Resultater</string>
+        <string name="developer_options_performance_section">Resultater</string>
     <string name="developer_options_scroll_dispatch_mode">Browser styrer rulleopdateringer</string>
     <string name="developer_options_scroll_dispatch_mode_summary">Optimeret starter ved 60 Hz og træder ned til 30 eller 15 Hz kun under vedvarende main-thread tryk. Faste tilstande aldrig tilpasse sig.</string>
     <string name="developer_options_scroll_dispatch_optimized">Optimeret</string>
@@ -1412,6 +1411,7 @@
     <string name="developer_options_safe_area_summary">Tune hvordan Candy bekræfter, at en hjemmeside ikke sikkert kan bruge det rullebare top-indsæt.</string>
     <string name="developer_options_force_safe_area_fallback">Tving indfødte sikkerhedsarealer til at tilbageholde</string>
     <string name="developer_options_force_safe_area_fallback_summary">Bruger indfødte top-indsæt på hver side i stedet for Candy scrollable dokument indsæt.</string>
+    <string name="developer_options_force_safe_area_fallback_immersive_summary">Denne indstilling er ikke tilgængelig, mens fuld immersiv tilstand er aktiveret.</string>
     <string name="developer_options_layout_quiet_period">Udformning af stille periode</string>
     <string name="developer_options_layout_quiet_period_summary">Vent efter den sidste side layout ændring før hver bekræftelse kontrol.</string>
     <string name="developer_options_required_failures">Krævet mislykkede kontroller</string>

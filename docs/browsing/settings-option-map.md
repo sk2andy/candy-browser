@@ -208,10 +208,7 @@ Source: `app/src/main/java/dev/sk2andy/materialbrowser/ui/BrowserSettingsPage.kt
 - Import bookmark HTML
 - Device search
 - Personal link rules
-- Full immersive mode
-- Draggable scroll bar
-- Force native safe-area fallback
-- Page translation provider
+
 - Open links in apps
 - Preview links from other apps
 - Default profile for previews
@@ -233,6 +230,7 @@ Source: `app/src/main/java/dev/sk2andy/materialbrowser/ui/DeveloperOptionsSettin
 - Copy diagnostic status
 - Show gesture onboarding
 - Show What’s New
+- Force native safe-area fallback
 - Browser chrome scroll updates
 - Layout quiet period
 - Required failed checks

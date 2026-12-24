@@ -17,7 +17,6 @@ import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.isToggleable
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.longClick
-import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -149,11 +148,12 @@ class DeveloperOptionsSettingsPageInstrumentedTest {
             }
         }
 
-        org.junit.Assert.assertTrue(
-            composeRule.onAllNodesWithText(
-                context.getString(R.string.developer_options_force_safe_area_fallback),
-            ).fetchSemanticsNodes().isEmpty(),
-        )
+        composeRule.onNodeWithText(
+            context.getString(R.string.developer_options_force_safe_area_fallback),
+        ).assertDoesNotExist()
+        composeRule.onNodeWithTag(DeveloperOptionsTestTags.Reset)
+            .performScrollTo()
+            .assertIsNotEnabled()
         composeRule.onNodeWithTag(DeveloperOptionsTestTags.LayoutQuietPeriod)
             .performScrollTo()
             .performSemanticsAction(SemanticsActions.SetProgress) { setProgress ->
@@ -170,8 +170,12 @@ class DeveloperOptionsSettingsPageInstrumentedTest {
         assertFalse(settings == DeveloperSettings())
         composeRule.onNodeWithTag(DeveloperOptionsTestTags.Reset)
             .performScrollTo()
+            .assertIsEnabled()
             .performClick()
         assertEquals(DeveloperSettings(forceSafeAreaFallback = true), settings)
+        composeRule.onNodeWithTag(DeveloperOptionsTestTags.Reset)
+            .performScrollTo()
+            .assertIsNotEnabled()
     }
 
     @Test
@@ -421,11 +425,9 @@ class DeveloperOptionsSettingsPageInstrumentedTest {
         composeRule.onNodeWithTag(DeveloperOptionsTestTags.LayoutQuietPeriod)
             .performScrollTo()
             .assertIsEnabled()
-        org.junit.Assert.assertTrue(
-            composeRule.onAllNodesWithText(
-                context.getString(R.string.developer_options_force_safe_area_fallback),
-            ).fetchSemanticsNodes().isEmpty(),
-        )
+        composeRule.onNodeWithText(
+            context.getString(R.string.developer_options_force_safe_area_fallback),
+        ).assertDoesNotExist()
         composeRule.onNodeWithTag(DeveloperOptionsTestTags.GeckoSafeAreaEnabled)
             .performScrollTo()
             .assertIsEnabled()

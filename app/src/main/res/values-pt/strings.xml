@@ -1360,8 +1360,7 @@
     <string name="developer_options_copy_diagnostics_summary">Copia um relatório seguro para a privacidade sem endereços, identificadores de separadores ou nomes de perfis.</string>
     <string name="developer_options_diagnostics_copied">Estado de diagnóstico copiado</string>
     <string name="developer_options_presentations_section">Apresentações</string>
-    <string name="developer_options_experiments_section">Funcionalidades experimentais</string>
-    <string name="developer_options_performance_section">Desempenho</string>
+        <string name="developer_options_performance_section">Desempenho</string>
     <string name="developer_options_scroll_dispatch_mode">Atualizações de deslocamento da barra do navegador</string>
     <string name="developer_options_scroll_dispatch_mode_summary">«Otimizado» começa a 60 Hz e só desce para 30 ou 15 Hz durante carga prolongada na thread principal. Os modos fixos não se adaptam.</string>
     <string name="developer_options_scroll_dispatch_optimized">Otimizado</string>
@@ -1375,6 +1374,7 @@
     <string name="developer_options_show_release_notes_summary">Abre novamente as notas incluídas nesta versão da aplicação.</string>
     <string name="developer_options_force_safe_area_fallback">Forçar alternativa de área segura nativa</string>
     <string name="developer_options_force_safe_area_fallback_summary">Usa margens superiores nativas em todas as páginas em vez da margem de documento deslocável do Candy.</string>
+    <string name="developer_options_force_safe_area_fallback_immersive_summary">Esta opção não está disponível enquanto o modo totalmente imersivo estiver ativado.</string>
     <string name="developer_options_safe_area_section">Alternativa de área segura</string>
     <string name="developer_options_gecko_safe_area_section">De ponta a ponta</string>
     <string name="developer_options_gecko_safe_area_summary">Ajuste as correções CSS da área segura e as verificações de alterações do DOM para Gecko e System WebView. Estas configurações não alteram a alternativa nativa da área segura.</string>

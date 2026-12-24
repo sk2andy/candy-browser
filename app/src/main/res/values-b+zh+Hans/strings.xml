@@ -1349,8 +1349,7 @@
     <string name="developer_options_copy_diagnostics_summary">复制一个隐私安全的运行时间报告,没有地址,标签标识符或个人资料名称.</string>
     <string name="developer_options_diagnostics_copied">诊断状态复制</string>
     <string name="developer_options_presentations_section">演讲</string>
-    <string name="developer_options_experiments_section">实验特征</string>
-    <string name="developer_options_performance_section">性能</string>
+        <string name="developer_options_performance_section">性能</string>
     <string name="developer_options_scroll_dispatch_mode">浏览器控件滚动更新</string>
     <string name="developer_options_scroll_dispatch_mode_summary">优化从60 Hz开始,只有在持续的主线压力下降到30或15 Hz. 固定模式永远不会适应.</string>
     <string name="developer_options_scroll_dispatch_optimized">优化</string>
@@ -1394,6 +1393,7 @@
     <string name="developer_options_safe_area_summary">调整如何 Candy 确认一个网站不能安全地使用可滚动顶部插入.</string>
     <string name="developer_options_force_safe_area_fallback">强制本地安全区域后备</string>
     <string name="developer_options_force_safe_area_fallback_summary">在每个页面上使用原生顶部插入,而不是Candy的可滚动文档插入.</string>
+    <string name="developer_options_force_safe_area_fallback_immersive_summary">全沉浸模式开启时，此选项不可用。</string>
     <string name="developer_options_layout_quiet_period">布局安静时期</string>
     <string name="developer_options_layout_quiet_period_summary">在每次确认检查之前等待最后一个页面布局更改.</string>
     <string name="developer_options_required_failures">要求失败的检查</string>

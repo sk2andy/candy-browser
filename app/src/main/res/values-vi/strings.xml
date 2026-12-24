@@ -1349,8 +1349,7 @@
     <string name="developer_options_copy_diagnostics_summary">Sao chép báo cáo thời gian chạy bảo mật mà không có địa chỉ, ID tab hoặc tên hồ sơ.</string>
     <string name="developer_options_diagnostics_copied">Tình trạng chẩn đoán sao chép</string>
     <string name="developer_options_presentations_section">Các bài thuyết trình</string>
-    <string name="developer_options_experiments_section">Đặc điểm thử nghiệm</string>
-    <string name="developer_options_performance_section">Hiệu năng</string>
+        <string name="developer_options_performance_section">Hiệu năng</string>
     <string name="developer_options_scroll_dispatch_mode">Điều khiển trình duyệt di chuyển cập nhật</string>
     <string name="developer_options_scroll_dispatch_mode_summary">Tối ưu hóa bắt đầu ở 60 Hz và giảm xuống 30 hoặc 15 Hz chỉ trong áp suất đường dây chính bền vững. Chế độ cố định không bao giờ thích nghi.</string>
     <string name="developer_options_scroll_dispatch_optimized">Tối ưu hóa</string>
@@ -1394,6 +1393,7 @@
     <string name="developer_options_safe_area_summary">Trình chỉnh cách Candy xác nhận rằng một trang web không thể sử dụng một cách an toàn phần đệm trên có thể cuộn.</string>
     <string name="developer_options_force_safe_area_fallback">Force native fallback vùng an toàn</string>
     <string name="developer_options_force_safe_area_fallback_summary">Sử dụng các phần đính kèm đầu bản địa trên mỗi trang thay vì phần đính kèm tài liệu cuộn Candys.</string>
+    <string name="developer_options_force_safe_area_fallback_immersive_summary">Tùy chọn này không khả dụng khi chế độ nhập vai toàn màn hình được bật.</string>
     <string name="developer_options_layout_quiet_period">Thời gian yên tĩnh bố trí</string>
     <string name="developer_options_layout_quiet_period_summary">Chờ sau khi thay đổi bố cục trang cuối cùng trước khi kiểm tra xác nhận.</string>
     <string name="developer_options_required_failures">Kiểm tra thất bại bắt buộc</string>

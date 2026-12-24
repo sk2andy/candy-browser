@@ -1397,8 +1397,7 @@
     <string name="developer_options_copy_diagnostics_summary">Kopiuje raport działania bez naruszania prywatności: bez adresów, identyfikatorów kart i nazw profili.</string>
     <string name="developer_options_diagnostics_copied">Stan diagnostyczny skopiowany</string>
     <string name="developer_options_presentations_section">Prezentacje</string>
-    <string name="developer_options_experiments_section">Funkcje eksperymentalne</string>
-    <string name="developer_options_performance_section">Wydajność</string>
+        <string name="developer_options_performance_section">Wydajność</string>
     <string name="developer_options_scroll_dispatch_mode">Aktualizacje interfejsu przy przewijaniu</string>
     <string name="developer_options_scroll_dispatch_mode_summary">Tryb zoptymalizowany zaczyna od 60 Hz i schodzi do 30 lub 15 Hz tylko przy utrzymującym się obciążeniu głównego wątku. Tryby stałe nie dostosowują się.</string>
     <string name="developer_options_scroll_dispatch_optimized">Zoptymalizowane</string>
@@ -1445,6 +1444,7 @@
     <string name="developer_options_safe_area_summary">Dostosuj sposób, w jaki Candy potwierdza, że witryna nie może bezpiecznie używać przewijanego górnego odstępu.</string>
     <string name="developer_options_force_safe_area_fallback">Wymuszaj natywny awaryjny bezpieczny obszar</string>
     <string name="developer_options_force_safe_area_fallback_summary">Używa natywnych górnych odstępów na każdej stronie zamiast przewijanego odstępu dokumentu Candy.</string>
+    <string name="developer_options_force_safe_area_fallback_immersive_summary">Ta opcja jest niedostępna, gdy włączony jest pełny tryb immersyjny.</string>
     <string name="developer_options_layout_quiet_period">Czas spokoju układu</string>
     <string name="developer_options_layout_quiet_period_summary">Czekaj po ostatniej zmianie układu strony przed każdym sprawdzeniem potwierdzającym.</string>
     <string name="developer_options_required_failures">Wymagane nieudane sprawdzenia</string>

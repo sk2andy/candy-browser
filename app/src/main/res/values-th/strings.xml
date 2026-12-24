@@ -1349,8 +1349,7 @@
     <string name="developer_options_copy_diagnostics_summary">สําเนารายงานการทํางานที่ปลอดภัยต่อความเป็นส่วนตัว โดยไม่มีที่อยู่, ตัวระบุแท็บ, หรือชื่อโปรไฟล์</string>
     <string name="developer_options_diagnostics_copied">สถานะการวินิจฉัยสําเนา</string>
     <string name="developer_options_presentations_section">การนําเสนอ</string>
-    <string name="developer_options_experiments_section">ลักษณะการทดลอง</string>
-    <string name="developer_options_performance_section">ประสิทธิภาพ</string>
+        <string name="developer_options_performance_section">ประสิทธิภาพ</string>
     <string name="developer_options_scroll_dispatch_mode">คอนโทรลของบราว์เซอร์ โปรแกรมการอัพเดท</string>
     <string name="developer_options_scroll_dispatch_mode_summary">ปรับปรุงเริ่มต้นที่ 60 Hz และขั้นต่ําลง 30 หรือ 15 Hz เพียงแค่ระหว่างความดันเส้นหลักที่ยั่งยืน รูปแบบคงที่ไม่เคยปรับตัว</string>
     <string name="developer_options_scroll_dispatch_optimized">ปรับปรุง</string>
@@ -1394,6 +1393,7 @@
     <string name="developer_options_safe_area_summary">tune how Candy ยืนยันว่าเว็บไซต์ไม่สามารถใช้สกรอลได้อย่างปลอดภัย</string>
     <string name="developer_options_force_safe_area_fallback">พลังพื้นที่พื้นที่ปลอดภัย fallback</string>
     <string name="developer_options_force_safe_area_fallback_summary">ใช้การใส่เอกสารด้านบนในแต่ละหน้า แทนการใส่เอกสารที่สกรอลได้ Candys</string>
+    <string name="developer_options_force_safe_area_fallback_immersive_summary">ตัวเลือกนี้ไม่พร้อมใช้งานขณะเปิดโหมดเต็มหน้าจอแบบสมจริง</string>
     <string name="developer_options_layout_quiet_period">ระยะพักผ่อนการวางแผน</string>
     <string name="developer_options_layout_quiet_period_summary">รอหลังจากการเปลี่ยนแปลงการวางแผนหน้าครั้งสุดท้าย ก่อนตรวจสอบการยืนยันแต่ละครั้ง</string>
     <string name="developer_options_required_failures">การตรวจสอบที่ล้มเหลวที่จําเป็น</string>

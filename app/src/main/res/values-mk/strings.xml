@@ -1366,8 +1366,7 @@
     <string name="developer_options_copy_diagnostics_summary">Копира извештај за време на работење без адреси, идентификатори на картички или имиња на профили.</string>
     <string name="developer_options_diagnostics_copied">Дијагностички статус копиран</string>
     <string name="developer_options_presentations_section">Презентации</string>
-    <string name="developer_options_experiments_section">Експериментални карактеристики</string>
-    <string name="developer_options_performance_section">Перформанси</string>
+        <string name="developer_options_performance_section">Перформанси</string>
     <string name="developer_options_scroll_dispatch_mode">Контролата на прелистувачот прелистување на ажурирања</string>
     <string name="developer_options_scroll_dispatch_mode_summary">Оптимизирана почнува на 60 Hz и паѓа на 30 или 15 Hz само за време на одржан притисок на главната нишка. Фиксираните режими никогаш не се прилагодуваат.</string>
     <string name="developer_options_scroll_dispatch_optimized">Оптимизирана</string>
@@ -1412,6 +1411,7 @@
     <string name="developer_options_safe_area_summary">Прилагоди како Candy потврдува дека веб-страницата не може безбедно да го користи подвижното горно растојание.</string>
     <string name="developer_options_force_safe_area_fallback">Силовата локална резервна зона за безбедна зона</string>
     <string name="developer_options_force_safe_area_fallback_summary">Користи изворни горни растојанија на секоја страница наместо подвижното растојание на документот на Candy.</string>
+    <string name="developer_options_force_safe_area_fallback_immersive_summary">Оваа опција не е достапна додека е овозможен целосниот потопувачки режим.</string>
     <string name="developer_options_layout_quiet_period">Период на мирување на распоредот</string>
     <string name="developer_options_layout_quiet_period_summary">Чекајте после последната промена на распоредот на страницата пред секоја проверка на потврда.</string>
     <string name="developer_options_required_failures">Потребни неуспешни проверки</string>

@@ -1469,8 +1469,7 @@
     <string name="developer_options_copy_diagnostics_summary">Copies a privacy-safe runtime report without addresses, tab identifiers, or profile names.</string>
     <string name="developer_options_diagnostics_copied">Diagnostic status copied</string>
     <string name="developer_options_presentations_section">Presentations</string>
-    <string name="developer_options_experiments_section">Experimental features</string>
-    <string name="developer_options_performance_section">Performance</string>
+        <string name="developer_options_performance_section">Performance</string>
     <string name="developer_options_scroll_dispatch_mode">Browser chrome scroll updates</string>
     <string name="developer_options_scroll_dispatch_mode_summary">Optimized starts at 60 Hz and steps down to 30 or 15 Hz only during sustained main-thread pressure. Fixed modes never adapt.</string>
     <string name="developer_options_scroll_dispatch_optimized">Optimized</string>
@@ -1515,6 +1514,7 @@
     <string name="developer_options_safe_area_summary">Tune how Candy confirms that a website cannot safely use the scrollable top inset.</string>
     <string name="developer_options_force_safe_area_fallback">Force native safe-area fallback</string>
     <string name="developer_options_force_safe_area_fallback_summary">Uses native top insets on every page instead of Candy’s scrollable document inset.</string>
+    <string name="developer_options_force_safe_area_fallback_immersive_summary">This option is unavailable while Full immersive mode is enabled.</string>
     <string name="developer_options_layout_quiet_period">Layout quiet period</string>
     <string name="developer_options_layout_quiet_period_summary">Wait after the last page layout change before each confirmation check.</string>
     <string name="developer_options_required_failures">Required failed checks</string>

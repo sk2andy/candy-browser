@@ -1366,8 +1366,7 @@
     <string name="developer_options_copy_diagnostics_summary">Kopierer en personvernsikker kjøretidsrapport uten adresser, faneidentifikatorer eller profilnavn.</string>
     <string name="developer_options_diagnostics_copied">Diagnostisk status kopiert</string>
     <string name="developer_options_presentations_section">Presentasjoner</string>
-    <string name="developer_options_experiments_section">Eksperimentelle egenskaper</string>
-    <string name="developer_options_performance_section">Ytelse</string>
+        <string name="developer_options_performance_section">Ytelse</string>
     <string name="developer_options_scroll_dispatch_mode">Nettleser styrer rulleoppdateringer</string>
     <string name="developer_options_scroll_dispatch_mode_summary">Optimert begynner ved 60 Hz og går ned til 30 eller 15 Hz bare under et vedvarende trykk på storgangen. Faste moduser tilpasser seg aldri.</string>
     <string name="developer_options_scroll_dispatch_optimized">Optimert</string>
@@ -1412,6 +1411,7 @@
     <string name="developer_options_safe_area_summary">Låt hvordan Candy bekrefter at et nettsted ikke trygt kan bruke toppinngangen som kan rulles.</string>
     <string name="developer_options_force_safe_area_fallback">Tving tilbakekomst av det lokale sikkerhetsområdet</string>
     <string name="developer_options_force_safe_area_fallback_summary">Bruker de øverste innsetene på hver side i stedet for innsetet som kan rulles inn i Candy.</string>
+    <string name="developer_options_force_safe_area_fallback_immersive_summary">Dette alternativet er ikke tilgjengelig mens full immersiv modus er aktivert.</string>
     <string name="developer_options_layout_quiet_period">Setu- stille periode</string>
     <string name="developer_options_layout_quiet_period_summary">Vent etter at utformingen av siste side er endret før hver bekreftelseskontroll.</string>
     <string name="developer_options_required_failures">Nødvendige kontroller mislyktes</string>

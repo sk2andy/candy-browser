@@ -1366,8 +1366,7 @@
     <string name="developer_options_copy_diagnostics_summary">Kopéiert e Privatsphär-séchere Runtime-Bericht ouni Adressen, Tab-Identifikatoren oder Profilnamen.</string>
     <string name="developer_options_diagnostics_copied">Diagnosteschen Status kopéiert</string>
     <string name="developer_options_presentations_section">Presentatiounen</string>
-    <string name="developer_options_experiments_section">Experimentell Features</string>
-    <string name="developer_options_performance_section">Leeschtung</string>
+        <string name="developer_options_performance_section">Leeschtung</string>
     <string name="developer_options_scroll_dispatch_mode">Browser Kontrollen Scroll Aktualiséierungen</string>
     <string name="developer_options_scroll_dispatch_mode_summary">Optiméiert fänkt bei 60 Hz un a geet op 30 oder 15 Hz erof nëmmen während engem nohaltegen Haaptdrohdrock. Fixéiert Modi passen sech ni un.</string>
     <string name="developer_options_scroll_dispatch_optimized">Optiméiert</string>
@@ -1412,6 +1411,7 @@
     <string name="developer_options_safe_area_summary">Tuning how Candy bestätegt datt eng Websäit de scrollable Top Inset net sécher kann benotzen.</string>
     <string name="developer_options_force_safe_area_fallback">Force native Safe-Area Fallback</string>
     <string name="developer_options_force_safe_area_fallback_summary">Benotzt native Top Inseten op all Säit anstatt Candys scrollable Dokument Inset.</string>
+    <string name="developer_options_force_safe_area_fallback_immersive_summary">Dës Optioun ass net disponibel, wann de vollstänneg immersive Modus aktiv ass.</string>
     <string name="developer_options_layout_quiet_period">Layout roueg Period</string>
     <string name="developer_options_layout_quiet_period_summary">Waart no der leschter Säit Layout Ännerung virum all Bestätegungskontroll.</string>
     <string name="developer_options_required_failures">Ufuerderlech gescheitert Kontrollen</string>

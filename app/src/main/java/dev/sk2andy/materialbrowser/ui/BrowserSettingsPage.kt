@@ -285,9 +285,14 @@ internal fun BrowserSettingsPage(
                 SettingsSwitch(
                     title = stringResource(R.string.developer_options_force_safe_area_fallback),
                     subtitle = stringResource(
-                        R.string.developer_options_force_safe_area_fallback_summary,
+                        if (isFullImmersiveModeEnabled) {
+                            R.string.developer_options_force_safe_area_fallback_immersive_summary
+                        } else {
+                            R.string.developer_options_force_safe_area_fallback_summary
+                        },
                     ),
                     checked = isForceSafeAreaFallbackEnabled,
+                    enabled = !isFullImmersiveModeEnabled,
                     onCheckedChange = onForceSafeAreaFallbackEnabledChanged,
                     modifier = Modifier.testTag(BrowserSettingsTestTags.ForceSafeAreaFallback),
                 )

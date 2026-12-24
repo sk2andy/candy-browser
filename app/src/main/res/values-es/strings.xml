@@ -1360,8 +1360,7 @@
     <string name="developer_options_copy_diagnostics_summary">Copia un informe seguro para la privacidad sin direcciones, identificadores de pestañas ni nombres de perfiles.</string>
     <string name="developer_options_diagnostics_copied">Estado de diagnóstico copiado</string>
     <string name="developer_options_presentations_section">Presentaciones</string>
-    <string name="developer_options_experiments_section">Funciones experimentales</string>
-    <string name="developer_options_performance_section">Rendimiento</string>
+        <string name="developer_options_performance_section">Rendimiento</string>
     <string name="developer_options_scroll_dispatch_mode">Actualizaciones de desplazamiento de la barra del navegador</string>
     <string name="developer_options_scroll_dispatch_mode_summary">«Optimizado» empieza a 60 Hz y baja a 30 o 15 Hz solo cuando el hilo principal permanece saturado. Los modos fijos no se adaptan.</string>
     <string name="developer_options_scroll_dispatch_optimized">Optimizado</string>
@@ -1375,6 +1374,7 @@
     <string name="developer_options_show_release_notes_summary">Vuelve a abrir las notas incluidas con esta versión de la aplicación.</string>
     <string name="developer_options_force_safe_area_fallback">Forzar alternativa de área segura nativa</string>
     <string name="developer_options_force_safe_area_fallback_summary">Usa márgenes superiores nativos en todas las páginas en lugar del margen desplazable de Candy.</string>
+    <string name="developer_options_force_safe_area_fallback_immersive_summary">Esta opción no está disponible mientras el modo inmersivo completo esté activado.</string>
     <string name="developer_options_safe_area_section">Alternativa de área segura</string>
     <string name="developer_options_gecko_safe_area_section">De borde a borde</string>
     <string name="developer_options_gecko_safe_area_summary">Ajusta las correcciones CSS del área segura y las comprobaciones de cambios del DOM para Gecko y System WebView. Estos ajustes no cambian la alternativa nativa del área segura.</string>

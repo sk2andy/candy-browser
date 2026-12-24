@@ -1366,8 +1366,7 @@
     <string name="developer_options_copy_diagnostics_summary">Adresler, sekme tanımlayıcıları veya profil adları olmadan gizlilik güvenli bir çalıştırma raporu kopyalar.</string>
     <string name="developer_options_diagnostics_copied">Teşhis durumu kopyalandı.</string>
     <string name="developer_options_presentations_section">Sunumlar</string>
-    <string name="developer_options_experiments_section">Deneysel özellikler</string>
-    <string name="developer_options_performance_section">Performans</string>
+        <string name="developer_options_performance_section">Performans</string>
     <string name="developer_options_scroll_dispatch_mode">Tarayıcı denetimleri kaydırma güncellemeleri</string>
     <string name="developer_options_scroll_dispatch_mode_summary">Optimize edilmiş 60 Hz\'den başlar ve sadece devam eden ana iplik basıncı sırasında 30 veya 15 Hz\'ye iner. Sabit modlar asla uyum sağlamaz.</string>
     <string name="developer_options_scroll_dispatch_optimized">Optimize edilmiş</string>
@@ -1412,6 +1411,7 @@
     <string name="developer_options_safe_area_summary">Tune how Candy bir web sitesinin kaydırılabilir üst eklentiyi güvenli bir şekilde kullanamayacağını doğruluyor.</string>
     <string name="developer_options_force_safe_area_fallback">Güçlü yerel güvenli bölge yedekleme</string>
     <string name="developer_options_force_safe_area_fallback_summary">Her sayfada Candy\'ın kaydırılabilir belge yerleştirmesi yerine yerel üst yerleştirmeleri kullanır.</string>
+    <string name="developer_options_force_safe_area_fallback_immersive_summary">Tam sürükleyici mod etkin olduğunda bu seçenek kullanılamaz.</string>
     <string name="developer_options_layout_quiet_period">Düzenleme sessizliği</string>
     <string name="developer_options_layout_quiet_period_summary">Her onay kontrolünden önce son sayfa düzenini değiştirdikten sonra bekleyin.</string>
     <string name="developer_options_required_failures">Gerekli başarısız kontroller</string>

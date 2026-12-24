@@ -1400,8 +1400,7 @@
     <string name="developer_options_copy_diagnostics_summary">Копирует безопасный для конфиденциальности отчёт о работе без адресов, идентификаторов вкладок и имён профилей.</string>
     <string name="developer_options_diagnostics_copied">Состояние диагностики скопировано</string>
     <string name="developer_options_presentations_section">Показ возможностей</string>
-    <string name="developer_options_experiments_section">Экспериментальные функции</string>
-    <string name="developer_options_performance_section">Производительность</string>
+        <string name="developer_options_performance_section">Производительность</string>
     <string name="developer_options_scroll_dispatch_mode">Обновление панелей браузера при прокрутке</string>
     <string name="developer_options_scroll_dispatch_mode_summary">Оптимизированный режим начинает с 60 Гц и снижает частоту до 30 или 15 Гц только при длительной нагрузке на основной поток. Фиксированные режимы не адаптируются.</string>
     <string name="developer_options_scroll_dispatch_optimized">Оптимизированный</string>
@@ -1448,6 +1447,7 @@
     <string name="developer_options_safe_area_summary">Настройте, как Candy определяет, что сайт не может безопасно использовать прокручиваемый верхний отступ.</string>
     <string name="developer_options_force_safe_area_fallback">Принудительный нативный резервный режим безопасной области</string>
     <string name="developer_options_force_safe_area_fallback_summary">Использует нативные верхние отступы на каждой странице вместо прокручиваемого отступа документа Candy.</string>
+    <string name="developer_options_force_safe_area_fallback_immersive_summary">Этот параметр недоступен, пока включён полноэкранный иммерсивный режим.</string>
     <string name="developer_options_layout_quiet_period">Пауза после изменений вёрстки</string>
     <string name="developer_options_layout_quiet_period_summary">Время ожидания после последнего изменения вёрстки страницы перед каждой подтверждающей проверкой.</string>
     <string name="developer_options_required_failures">Необходимое число неудачных проверок</string>

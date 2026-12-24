@@ -7,6 +7,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -102,22 +103,27 @@ class BrowserSettingsScreenInstrumentedTest {
     }
 
     @Test
-    fun forceSafeAreaFallbackSwitchUpdatesSetting() {
-        var enabled by mutableStateOf(false)
+    fun forceSafeAreaFallbackSwitchIsDisabledOnlyDuringFullImmersiveMode() {
+        var immersiveModeEnabled by mutableStateOf(false)
+        var fallbackEnabled by mutableStateOf(false)
+        var callbackCount = 0
         composeRule.setContent {
             MaterialBrowserTheme {
                 BrowserSettingsPage(
                     section = BrowserSettingsSection.Websites,
                     pageTranslationProvider = PageTranslationProvider.Google,
-                    isFullImmersiveModeEnabled = false,
+                    isFullImmersiveModeEnabled = immersiveModeEnabled,
                     isStartupAnimationEnabled = true,
                     isScrollBarEnabled = false,
-                    isForceSafeAreaFallbackEnabled = enabled,
+                    isForceSafeAreaFallbackEnabled = fallbackEnabled,
                     isDefaultBrowser = false,
                     onFullImmersiveModeEnabledChanged = {},
                     onStartupAnimationEnabledChanged = {},
                     onScrollBarEnabledChanged = {},
-                    onForceSafeAreaFallbackEnabledChanged = { enabled = it },
+                    onForceSafeAreaFallbackEnabledChanged = {
+                        callbackCount++
+                        fallbackEnabled = it
+                    },
                     onPageTranslationProviderChanged = {},
                     onOpenDefaultBrowserSettings = {},
                     onBack = {},
@@ -125,11 +131,20 @@ class BrowserSettingsScreenInstrumentedTest {
             }
         }
 
-        composeRule.onNodeWithTag(BrowserSettingsTestTags.ForceSafeAreaFallback)
-            .performScrollTo()
-            .performClick()
+        val fallbackSwitch = composeRule.onNodeWithTag(BrowserSettingsTestTags.ForceSafeAreaFallback)
+        fallbackSwitch.performScrollTo().assertIsDisplayed().performClick()
+        assertTrue(fallbackEnabled)
+        assertEquals(1, callbackCount)
 
-        assertTrue(enabled)
+        composeRule.runOnIdle { immersiveModeEnabled = true }
+        fallbackSwitch.assertIsNotEnabled()
+        assertTrue(fallbackEnabled)
+        assertEquals("The disabled switch must not emit a change", 1, callbackCount)
+
+        composeRule.runOnIdle { immersiveModeEnabled = false }
+        fallbackSwitch.assertIsDisplayed().performClick()
+        assertFalse(fallbackEnabled)
+        assertEquals(2, callbackCount)
     }
 
     @Test

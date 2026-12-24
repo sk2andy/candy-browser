@@ -1366,8 +1366,7 @@
     <string name="developer_options_copy_diagnostics_summary">Kopieert een privacy-veilige runtime-rapport zonder adressen, tab-identifiers of profielnamen.</string>
     <string name="developer_options_diagnostics_copied">Diagnostische status gekopieerd</string>
     <string name="developer_options_presentations_section">Presentaties</string>
-    <string name="developer_options_experiments_section">Experimentele kenmerken</string>
-    <string name="developer_options_performance_section">Prestatie</string>
+        <string name="developer_options_performance_section">Prestatie</string>
     <string name="developer_options_scroll_dispatch_mode">Browser regelt scroll updates</string>
     <string name="developer_options_scroll_dispatch_mode_summary">Geoptimaliseerd begint bij 60 Hz en stapt naar 30 of 15 Hz alleen tijdens een aanhoudende druk van de hoofddoorsnede. Vaste modussen passen zich nooit aan.</string>
     <string name="developer_options_scroll_dispatch_optimized">Geoptimaliseerd</string>
@@ -1412,6 +1411,7 @@
     <string name="developer_options_safe_area_summary">Instel hoe Candy bevestigt dat een website niet veilig gebruik kan maken van de scrollable top inset.</string>
     <string name="developer_options_force_safe_area_fallback">Inheemse veilige ruimte terugval forceren</string>
     <string name="developer_options_force_safe_area_fallback_summary">Gebruikt native topinsets op elke pagina in plaats van Candy het scrollbare document inset.</string>
+    <string name="developer_options_force_safe_area_fallback_immersive_summary">Deze optie is niet beschikbaar zolang de volledige immersieve modus is ingeschakeld.</string>
     <string name="developer_options_layout_quiet_period">Indeling stilteperiode</string>
     <string name="developer_options_layout_quiet_period_summary">Wacht na de laatste lay-out van de pagina vóór elke bevestigingscontrole.</string>
     <string name="developer_options_required_failures">Vereist mislukte controles</string>

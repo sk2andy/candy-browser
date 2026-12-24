@@ -1349,8 +1349,7 @@
     <string name="developer_options_copy_diagnostics_summary">주소, 탭 식별자 또는 프로필 이름 없이 개인 정보 보호 안전 실행 시간 보고서를 복사합니다.</string>
     <string name="developer_options_diagnostics_copied">진단 상태 복사</string>
     <string name="developer_options_presentations_section">프레젠테이션</string>
-    <string name="developer_options_experiments_section">실험적 특징</string>
-    <string name="developer_options_performance_section">성능</string>
+        <string name="developer_options_performance_section">성능</string>
     <string name="developer_options_scroll_dispatch_mode">브라우저 컨트롤 스크롤 업데이트</string>
     <string name="developer_options_scroll_dispatch_mode_summary">최적화 된 것은 60 Hz에서 시작되며 지속적인 주선 가닥 압력 중에서만 30 또는 15 Hz로 내려갑니다. 고정된 모드는 결코 적응하지 않습니다.</string>
     <string name="developer_options_scroll_dispatch_optimized">최적화</string>
@@ -1394,6 +1393,7 @@
     <string name="developer_options_safe_area_summary">Candy을 어떻게 조정하면 웹 사이트가 스크롤 가능한 상단 삽입을 안전하게 사용할 수 없다는 것을 확인합니다.</string>
     <string name="developer_options_force_safe_area_fallback">포스 네이티브 안전 영역 재발</string>
     <string name="developer_options_force_safe_area_fallback_summary">Candy의 스크롤 가능한 문서 삽입 대신 모든 페이지에 네이티브 상단 삽입을 사용합니다.</string>
+    <string name="developer_options_force_safe_area_fallback_immersive_summary">전체 몰입 모드가 켜져 있는 동안에는 이 옵션을 사용할 수 없습니다.</string>
     <string name="developer_options_layout_quiet_period">레이아웃 조용한 기간</string>
     <string name="developer_options_layout_quiet_period_summary">확인 확인 전에 마지막 페이지 레이아웃 변경 후에 기다립니다.</string>
     <string name="developer_options_required_failures">요구되는 실패한 검사</string>
