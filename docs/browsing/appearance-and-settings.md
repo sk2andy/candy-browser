@@ -63,9 +63,9 @@ collection after a committed or cancelled gesture.
 | Appearance | System, light, dark, AMOLED | System |
 | Android app icon | Classic; Outline light/dark; Cookie, Lemon, and Donut in regular and Maxed sizes; Cotton Candy regular and Freeform; Jelly Beans | Classic |
 | Animations | Off, on | On |
-| Force native safe-area fallback | Off, on | Off |
 | Force dark mode on websites | Off, on | Off |
 | Website font size | 50–200% in 5% steps | 100% |
+| Force native safe-area fallback | Off, on | Off |
 | Color palette | Material You, Candy, neutral | Material You |
 | Address-bar color | Theme, dimmed, graphite, black, custom RGB hex | Theme |
 | Surfaces | Clear, frosted | Clear |
