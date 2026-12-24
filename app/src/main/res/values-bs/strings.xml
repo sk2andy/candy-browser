@@ -1382,7 +1382,7 @@
     <string name="developer_options_copy_diagnostics_summary">Kopira izveštaj o vršenju bez adrese, identifikacije kartice ili imena profila.</string>
     <string name="developer_options_diagnostics_copied">Kopiranje dijagnostičkog statusa</string>
     <string name="developer_options_presentations_section">Predstava</string>
-        <string name="developer_options_performance_section">Performanse</string>
+    <string name="developer_options_performance_section">Performanse</string>
     <string name="developer_options_scroll_dispatch_mode">Kontrole pretraživača pomeraju ažuriranja</string>
     <string name="developer_options_scroll_dispatch_mode_summary">Optimizovana počinje na 60 Hz i spušta se na 30 ili 15 Hz samo tokom održivog pritiska glavne nitke. Fiksni načini se nikada ne prilagođavaju.</string>
     <string name="developer_options_scroll_dispatch_optimized">Optimizovano</string>

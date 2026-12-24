@@ -15,6 +15,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTouchInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import dev.sk2andy.materialbrowser.R
@@ -138,11 +139,15 @@ class BrowserSettingsScreenInstrumentedTest {
 
         composeRule.runOnIdle { immersiveModeEnabled = true }
         fallbackSwitch.assertIsNotEnabled()
+        fallbackSwitch.performTouchInput {
+            down(center)
+            up()
+        }
         assertTrue(fallbackEnabled)
         assertEquals("The disabled switch must not emit a change", 1, callbackCount)
 
         composeRule.runOnIdle { immersiveModeEnabled = false }
-        fallbackSwitch.assertIsDisplayed().performClick()
+        fallbackSwitch.assertIsDisplayed().assertIsEnabled().performClick()
         assertFalse(fallbackEnabled)
         assertEquals(2, callbackCount)
     }

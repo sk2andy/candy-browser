@@ -1397,7 +1397,7 @@
     <string name="developer_options_copy_diagnostics_summary">Kopiuje raport działania bez naruszania prywatności: bez adresów, identyfikatorów kart i nazw profili.</string>
     <string name="developer_options_diagnostics_copied">Stan diagnostyczny skopiowany</string>
     <string name="developer_options_presentations_section">Prezentacje</string>
-        <string name="developer_options_performance_section">Wydajność</string>
+    <string name="developer_options_performance_section">Wydajność</string>
     <string name="developer_options_scroll_dispatch_mode">Aktualizacje interfejsu przy przewijaniu</string>
     <string name="developer_options_scroll_dispatch_mode_summary">Tryb zoptymalizowany zaczyna od 60 Hz i schodzi do 30 lub 15 Hz tylko przy utrzymującym się obciążeniu głównego wątku. Tryby stałe nie dostosowują się.</string>
     <string name="developer_options_scroll_dispatch_optimized">Zoptymalizowane</string>

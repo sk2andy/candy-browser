@@ -1469,7 +1469,7 @@
     <string name="developer_options_copy_diagnostics_summary">Copies a privacy-safe runtime report without addresses, tab identifiers, or profile names.</string>
     <string name="developer_options_diagnostics_copied">Diagnostic status copied</string>
     <string name="developer_options_presentations_section">Presentations</string>
-        <string name="developer_options_performance_section">Performance</string>
+    <string name="developer_options_performance_section">Performance</string>
     <string name="developer_options_scroll_dispatch_mode">Browser chrome scroll updates</string>
     <string name="developer_options_scroll_dispatch_mode_summary">Optimized starts at 60 Hz and steps down to 30 or 15 Hz only during sustained main-thread pressure. Fixed modes never adapt.</string>
     <string name="developer_options_scroll_dispatch_optimized">Optimized</string>

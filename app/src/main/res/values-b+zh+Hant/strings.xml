@@ -1349,7 +1349,7 @@
     <string name="developer_options_copy_diagnostics_summary">複製一個隱私安全的執行時間報告,沒有地址,標籤識別符號或個人資料名稱.</string>
     <string name="developer_options_diagnostics_copied">診斷狀態複製</string>
     <string name="developer_options_presentations_section">演講</string>
-        <string name="developer_options_performance_section">效能</string>
+    <string name="developer_options_performance_section">效能</string>
     <string name="developer_options_scroll_dispatch_mode">瀏覽器控制元件滾動更新</string>
     <string name="developer_options_scroll_dispatch_mode_summary">最佳化從60 Hz開始,只有在持續的主線壓力下降到30或15 Hz. 固定模式永遠不會適應.</string>
     <string name="developer_options_scroll_dispatch_optimized">最佳化</string>

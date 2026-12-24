@@ -1366,7 +1366,7 @@
     <string name="developer_options_copy_diagnostics_summary">Kopéiert e Privatsphär-séchere Runtime-Bericht ouni Adressen, Tab-Identifikatoren oder Profilnamen.</string>
     <string name="developer_options_diagnostics_copied">Diagnosteschen Status kopéiert</string>
     <string name="developer_options_presentations_section">Presentatiounen</string>
-        <string name="developer_options_performance_section">Leeschtung</string>
+    <string name="developer_options_performance_section">Leeschtung</string>
     <string name="developer_options_scroll_dispatch_mode">Browser Kontrollen Scroll Aktualiséierungen</string>
     <string name="developer_options_scroll_dispatch_mode_summary">Optiméiert fänkt bei 60 Hz un a geet op 30 oder 15 Hz erof nëmmen während engem nohaltegen Haaptdrohdrock. Fixéiert Modi passen sech ni un.</string>
     <string name="developer_options_scroll_dispatch_optimized">Optiméiert</string>

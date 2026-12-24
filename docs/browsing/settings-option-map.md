@@ -208,7 +208,9 @@ Source: `app/src/main/java/dev/sk2andy/materialbrowser/ui/BrowserSettingsPage.kt
 - Import bookmark HTML
 - Device search
 - Personal link rules
-
+- Full immersive mode
+- Draggable scroll bar
+- Page translation provider
 - Open links in apps
 - Preview links from other apps
 - Default profile for previews

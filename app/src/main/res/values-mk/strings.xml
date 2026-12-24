@@ -1366,7 +1366,7 @@
     <string name="developer_options_copy_diagnostics_summary">Копира извештај за време на работење без адреси, идентификатори на картички или имиња на профили.</string>
     <string name="developer_options_diagnostics_copied">Дијагностички статус копиран</string>
     <string name="developer_options_presentations_section">Презентации</string>
-        <string name="developer_options_performance_section">Перформанси</string>
+    <string name="developer_options_performance_section">Перформанси</string>
     <string name="developer_options_scroll_dispatch_mode">Контролата на прелистувачот прелистување на ажурирања</string>
     <string name="developer_options_scroll_dispatch_mode_summary">Оптимизирана почнува на 60 Hz и паѓа на 30 или 15 Hz само за време на одржан притисок на главната нишка. Фиксираните режими никогаш не се прилагодуваат.</string>
     <string name="developer_options_scroll_dispatch_optimized">Оптимизирана</string>

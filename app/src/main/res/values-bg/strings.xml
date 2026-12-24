@@ -1366,7 +1366,7 @@
     <string name="developer_options_copy_diagnostics_summary">Копира доклад за време на изпълнение, безопасен за поверителността, без адреси, идентификатори на раздели или имена на профили.</string>
     <string name="developer_options_diagnostics_copied">Диагностичен статус копиран</string>
     <string name="developer_options_presentations_section">Презентации</string>
-        <string name="developer_options_performance_section">Производителност</string>
+    <string name="developer_options_performance_section">Производителност</string>
     <string name="developer_options_scroll_dispatch_mode">Контроли на браузъра Прокрутка на актуализации</string>
     <string name="developer_options_scroll_dispatch_mode_summary">Оптимизирано започва от 60 Hz и намалява до 30 или 15 Hz само при устойчиво налягане на основната нишка. Фиксираните режими никога не се адаптират.</string>
     <string name="developer_options_scroll_dispatch_optimized">Оптимизирано</string>

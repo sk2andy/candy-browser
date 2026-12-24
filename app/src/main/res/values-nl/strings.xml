@@ -1366,7 +1366,7 @@
     <string name="developer_options_copy_diagnostics_summary">Kopieert een privacy-veilige runtime-rapport zonder adressen, tab-identifiers of profielnamen.</string>
     <string name="developer_options_diagnostics_copied">Diagnostische status gekopieerd</string>
     <string name="developer_options_presentations_section">Presentaties</string>
-        <string name="developer_options_performance_section">Prestatie</string>
+    <string name="developer_options_performance_section">Prestatie</string>
     <string name="developer_options_scroll_dispatch_mode">Browser regelt scroll updates</string>
     <string name="developer_options_scroll_dispatch_mode_summary">Geoptimaliseerd begint bij 60 Hz en stapt naar 30 of 15 Hz alleen tijdens een aanhoudende druk van de hoofddoorsnede. Vaste modussen passen zich nooit aan.</string>
     <string name="developer_options_scroll_dispatch_optimized">Geoptimaliseerd</string>

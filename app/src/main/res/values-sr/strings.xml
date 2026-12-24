@@ -1382,7 +1382,7 @@
     <string name="developer_options_copy_diagnostics_summary">Копира извештај о трајању безбедног за приватност без адреса, идентификатора таблица или имена профила.</string>
     <string name="developer_options_diagnostics_copied">Дијагностички статус копиран</string>
     <string name="developer_options_presentations_section">Презентације</string>
-        <string name="developer_options_performance_section">Перформансе</string>
+    <string name="developer_options_performance_section">Перформансе</string>
     <string name="developer_options_scroll_dispatch_mode">Контроле претраживача прелитање ажурирања</string>
     <string name="developer_options_scroll_dispatch_mode_summary">Оптимизовано почиње на 60 Хц и опада на 30 или 15 Хц само током трајног притиска главне нитке. Фиксирани режими се никада не прилагођавају.</string>
     <string name="developer_options_scroll_dispatch_optimized">Оптимизовано</string>

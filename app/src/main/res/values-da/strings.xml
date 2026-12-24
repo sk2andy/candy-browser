@@ -1366,7 +1366,7 @@
     <string name="developer_options_copy_diagnostics_summary">Kopierer en privatlivets fred-sikker køretid rapport uden adresser, fane identifikatorer, eller profilnavne.</string>
     <string name="developer_options_diagnostics_copied">Diagnostisk status kopieret</string>
     <string name="developer_options_presentations_section">Præsentationer</string>
-        <string name="developer_options_performance_section">Resultater</string>
+    <string name="developer_options_performance_section">Resultater</string>
     <string name="developer_options_scroll_dispatch_mode">Browser styrer rulleopdateringer</string>
     <string name="developer_options_scroll_dispatch_mode_summary">Optimeret starter ved 60 Hz og træder ned til 30 eller 15 Hz kun under vedvarende main-thread tryk. Faste tilstande aldrig tilpasse sig.</string>
     <string name="developer_options_scroll_dispatch_optimized">Optimeret</string>

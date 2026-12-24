@@ -1382,7 +1382,7 @@
     <string name="developer_options_copy_diagnostics_summary">Copiează un raport de executare în condiții de confidențialitate fără adrese, identificatori de fila sau nume de profil.</string>
     <string name="developer_options_diagnostics_copied">Statutul diagnosticului copiat</string>
     <string name="developer_options_presentations_section">Prezentări</string>
-        <string name="developer_options_performance_section">Performanță</string>
+    <string name="developer_options_performance_section">Performanță</string>
     <string name="developer_options_scroll_dispatch_mode">Controlul browserului Scroll updates</string>
     <string name="developer_options_scroll_dispatch_mode_summary">Optimizat începe la 60 Hz și scade la 30 sau 15 Hz numai în timpul presiunii susținute a firului principal. Modurile fixe nu se adaptează niciodată.</string>
     <string name="developer_options_scroll_dispatch_optimized">Optimizat</string>

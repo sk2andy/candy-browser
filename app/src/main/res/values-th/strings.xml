@@ -1349,7 +1349,7 @@
     <string name="developer_options_copy_diagnostics_summary">สําเนารายงานการทํางานที่ปลอดภัยต่อความเป็นส่วนตัว โดยไม่มีที่อยู่, ตัวระบุแท็บ, หรือชื่อโปรไฟล์</string>
     <string name="developer_options_diagnostics_copied">สถานะการวินิจฉัยสําเนา</string>
     <string name="developer_options_presentations_section">การนําเสนอ</string>
-        <string name="developer_options_performance_section">ประสิทธิภาพ</string>
+    <string name="developer_options_performance_section">ประสิทธิภาพ</string>
     <string name="developer_options_scroll_dispatch_mode">คอนโทรลของบราว์เซอร์ โปรแกรมการอัพเดท</string>
     <string name="developer_options_scroll_dispatch_mode_summary">ปรับปรุงเริ่มต้นที่ 60 Hz และขั้นต่ําลง 30 หรือ 15 Hz เพียงแค่ระหว่างความดันเส้นหลักที่ยั่งยืน รูปแบบคงที่ไม่เคยปรับตัว</string>
     <string name="developer_options_scroll_dispatch_optimized">ปรับปรุง</string>

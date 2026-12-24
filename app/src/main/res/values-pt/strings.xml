@@ -1360,7 +1360,7 @@
     <string name="developer_options_copy_diagnostics_summary">Copia um relatório seguro para a privacidade sem endereços, identificadores de separadores ou nomes de perfis.</string>
     <string name="developer_options_diagnostics_copied">Estado de diagnóstico copiado</string>
     <string name="developer_options_presentations_section">Apresentações</string>
-        <string name="developer_options_performance_section">Desempenho</string>
+    <string name="developer_options_performance_section">Desempenho</string>
     <string name="developer_options_scroll_dispatch_mode">Atualizações de deslocamento da barra do navegador</string>
     <string name="developer_options_scroll_dispatch_mode_summary">«Otimizado» começa a 60 Hz e só desce para 30 ou 15 Hz durante carga prolongada na thread principal. Os modos fixos não se adaptam.</string>
     <string name="developer_options_scroll_dispatch_optimized">Otimizado</string>

@@ -1366,7 +1366,7 @@
     <string name="developer_options_copy_diagnostics_summary">Kopierar en integritetssäker runtime rapport utan adresser, flik identifierare, eller profilnamn.</string>
     <string name="developer_options_diagnostics_copied">Diagnostisk status kopierad</string>
     <string name="developer_options_presentations_section">Presentationer</string>
-        <string name="developer_options_performance_section">Prestanda</string>
+    <string name="developer_options_performance_section">Prestanda</string>
     <string name="developer_options_scroll_dispatch_mode">Webbläsaren kontrollerar uppdateringar av scroll</string>
     <string name="developer_options_scroll_dispatch_mode_summary">Optimerad börjar vid 60 Hz och trappar ner till 30 eller 15 Hz endast under hållbart huvudträngtryck. Fasta lägen anpassas aldrig.</string>
     <string name="developer_options_scroll_dispatch_optimized">Optimerad</string>

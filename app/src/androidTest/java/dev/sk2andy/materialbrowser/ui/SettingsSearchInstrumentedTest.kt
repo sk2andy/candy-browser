@@ -70,6 +70,7 @@ class SettingsSearchInstrumentedTest {
         BrowserSessionStore(context).apply {
             saveStartupAnimationEnabled(false)
             saveScrollBarEnabled(false)
+            saveFullImmersiveModeEnabled(false)
             saveDeveloperOptionsUnlocked(false)
             saveDeveloperSettings(loadDeveloperSettings().copy(forceSafeAreaFallback = false))
         }
@@ -236,7 +237,7 @@ class SettingsSearchInstrumentedTest {
         result.performSemanticsAction(SemanticsActions.OnClick) { it() }
         advanceRoute()
         val fallbackSwitch = composeRule.onNodeWithTag(BrowserSettingsTestTags.ForceSafeAreaFallback)
-        fallbackSwitch.performScrollTo().assertIsDisplayed()
+        fallbackSwitch.performScrollTo().assertIsDisplayed().assertIsEnabled()
         fallbackSwitch.performSemanticsAction(SemanticsActions.OnClick) { it() }
 
         assertTrue(store.loadDeveloperSettings().forceSafeAreaFallback)

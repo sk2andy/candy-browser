@@ -1366,7 +1366,7 @@
     <string name="developer_options_copy_diagnostics_summary">Kopjon një raport të sigurisë së privatësisë pa adresa, identifikatorët e skedarëve ose emrat e profilit.</string>
     <string name="developer_options_diagnostics_copied">Kopja e statusit të diagnozës</string>
     <string name="developer_options_presentations_section">Prezantime</string>
-        <string name="developer_options_performance_section">Performanca</string>
+    <string name="developer_options_performance_section">Performanca</string>
     <string name="developer_options_scroll_dispatch_mode">Kontrollet e shfletuesit shfletojnë përditësimet</string>
     <string name="developer_options_scroll_dispatch_mode_summary">Optimizimi fillon në 60 Hz dhe bie në 30 ose 15 Hz vetëm gjatë presionit të qëndrueshëm të fijeve kryesore. Modet e fiksuara nuk përshtaten kurrë.</string>
     <string name="developer_options_scroll_dispatch_optimized">Optimizuar</string>

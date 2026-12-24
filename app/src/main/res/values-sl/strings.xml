@@ -1398,7 +1398,7 @@
     <string name="developer_options_copy_diagnostics_summary">Kopira poročilo o zagonu, ki je varno za zasebnost, brez naslovov, identifikatorjev za zavihke ali imen profilov.</string>
     <string name="developer_options_diagnostics_copied">Kopiranje diagnostičnega stanja</string>
     <string name="developer_options_presentations_section">Predstavitve</string>
-        <string name="developer_options_performance_section">Zmogljivost</string>
+    <string name="developer_options_performance_section">Zmogljivost</string>
     <string name="developer_options_scroll_dispatch_mode">Kontroli brskalnika Premaknite posodobitve</string>
     <string name="developer_options_scroll_dispatch_mode_summary">Optimiziran se začne pri 60 Hz in se zmanjša na 30 ali 15 Hz le med vzdržnim pritiskom glavne nitke. Stalni načini se ne prilagajajo.</string>
     <string name="developer_options_scroll_dispatch_optimized">Optimizirano</string>

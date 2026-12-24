@@ -1366,7 +1366,7 @@
     <string name="developer_options_copy_diagnostics_summary">Αντιγράφει μια αναφορά χρόνου προστασίας απορρήτου χωρίς διευθύνσεις, αναγνωριστικά καρτέλας ή ονόματα προφίλ.</string>
     <string name="developer_options_diagnostics_copied">Αντιγραφή διαγνωστικής κατάστασης</string>
     <string name="developer_options_presentations_section">Παρουσιάσεις</string>
-        <string name="developer_options_performance_section">Επιδόσεις</string>
+    <string name="developer_options_performance_section">Επιδόσεις</string>
     <string name="developer_options_scroll_dispatch_mode">Ενημερώσεις περιήγησης</string>
     <string name="developer_options_scroll_dispatch_mode_summary">Βελτιστοποιημένη έναρξη στα 60 Hz και βήματα προς τα κάτω στα 30 ή 15 Hz μόνο κατά τη διάρκεια της σταθερής πίεσης του κύριου νήματος. Οι σταθερές λειτουργίες δεν προσαρμόζονται ποτέ.</string>
     <string name="developer_options_scroll_dispatch_optimized">Βελτιστοποιημένο</string>

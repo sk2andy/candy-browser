@@ -1366,7 +1366,7 @@
     <string name="developer_options_copy_diagnostics_summary">Kopierer en personvernsikker kjøretidsrapport uten adresser, faneidentifikatorer eller profilnavn.</string>
     <string name="developer_options_diagnostics_copied">Diagnostisk status kopiert</string>
     <string name="developer_options_presentations_section">Presentasjoner</string>
-        <string name="developer_options_performance_section">Ytelse</string>
+    <string name="developer_options_performance_section">Ytelse</string>
     <string name="developer_options_scroll_dispatch_mode">Nettleser styrer rulleoppdateringer</string>
     <string name="developer_options_scroll_dispatch_mode_summary">Optimert begynner ved 60 Hz og går ned til 30 eller 15 Hz bare under et vedvarende trykk på storgangen. Faste moduser tilpasser seg aldri.</string>
     <string name="developer_options_scroll_dispatch_optimized">Optimert</string>

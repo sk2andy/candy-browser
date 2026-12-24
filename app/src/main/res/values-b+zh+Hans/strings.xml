@@ -1349,7 +1349,7 @@
     <string name="developer_options_copy_diagnostics_summary">复制一个隐私安全的运行时间报告,没有地址,标签标识符或个人资料名称.</string>
     <string name="developer_options_diagnostics_copied">诊断状态复制</string>
     <string name="developer_options_presentations_section">演讲</string>
-        <string name="developer_options_performance_section">性能</string>
+    <string name="developer_options_performance_section">性能</string>
     <string name="developer_options_scroll_dispatch_mode">浏览器控件滚动更新</string>
     <string name="developer_options_scroll_dispatch_mode_summary">优化从60 Hz开始,只有在持续的主线压力下降到30或15 Hz. 固定模式永远不会适应.</string>
     <string name="developer_options_scroll_dispatch_optimized">优化</string>

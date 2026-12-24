@@ -1349,7 +1349,7 @@
     <string name="developer_options_copy_diagnostics_summary">Sao chép báo cáo thời gian chạy bảo mật mà không có địa chỉ, ID tab hoặc tên hồ sơ.</string>
     <string name="developer_options_diagnostics_copied">Tình trạng chẩn đoán sao chép</string>
     <string name="developer_options_presentations_section">Các bài thuyết trình</string>
-        <string name="developer_options_performance_section">Hiệu năng</string>
+    <string name="developer_options_performance_section">Hiệu năng</string>
     <string name="developer_options_scroll_dispatch_mode">Điều khiển trình duyệt di chuyển cập nhật</string>
     <string name="developer_options_scroll_dispatch_mode_summary">Tối ưu hóa bắt đầu ở 60 Hz và giảm xuống 30 hoặc 15 Hz chỉ trong áp suất đường dây chính bền vững. Chế độ cố định không bao giờ thích nghi.</string>
     <string name="developer_options_scroll_dispatch_optimized">Tối ưu hóa</string>

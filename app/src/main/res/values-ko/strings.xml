@@ -1349,7 +1349,7 @@
     <string name="developer_options_copy_diagnostics_summary">주소, 탭 식별자 또는 프로필 이름 없이 개인 정보 보호 안전 실행 시간 보고서를 복사합니다.</string>
     <string name="developer_options_diagnostics_copied">진단 상태 복사</string>
     <string name="developer_options_presentations_section">프레젠테이션</string>
-        <string name="developer_options_performance_section">성능</string>
+    <string name="developer_options_performance_section">성능</string>
     <string name="developer_options_scroll_dispatch_mode">브라우저 컨트롤 스크롤 업데이트</string>
     <string name="developer_options_scroll_dispatch_mode_summary">최적화 된 것은 60 Hz에서 시작되며 지속적인 주선 가닥 압력 중에서만 30 또는 15 Hz로 내려갑니다. 고정된 모드는 결코 적응하지 않습니다.</string>
     <string name="developer_options_scroll_dispatch_optimized">최적화</string>

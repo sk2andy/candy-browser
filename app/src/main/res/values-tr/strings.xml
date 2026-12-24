@@ -1366,7 +1366,7 @@
     <string name="developer_options_copy_diagnostics_summary">Adresler, sekme tanımlayıcıları veya profil adları olmadan gizlilik güvenli bir çalıştırma raporu kopyalar.</string>
     <string name="developer_options_diagnostics_copied">Teşhis durumu kopyalandı.</string>
     <string name="developer_options_presentations_section">Sunumlar</string>
-        <string name="developer_options_performance_section">Performans</string>
+    <string name="developer_options_performance_section">Performans</string>
     <string name="developer_options_scroll_dispatch_mode">Tarayıcı denetimleri kaydırma güncellemeleri</string>
     <string name="developer_options_scroll_dispatch_mode_summary">Optimize edilmiş 60 Hz\'den başlar ve sadece devam eden ana iplik basıncı sırasında 30 veya 15 Hz\'ye iner. Sabit modlar asla uyum sağlamaz.</string>
     <string name="developer_options_scroll_dispatch_optimized">Optimize edilmiş</string>
