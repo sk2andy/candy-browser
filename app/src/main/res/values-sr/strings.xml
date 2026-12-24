@@ -1383,7 +1383,6 @@
     <string name="developer_options_copy_diagnostics_summary">Копира извештај о трајању безбедног за приватност без адреса, идентификатора таблица или имена профила.</string>
     <string name="developer_options_diagnostics_copied">Дијагностички статус копиран</string>
     <string name="developer_options_presentations_section">Презентације</string>
-    <string name="developer_options_experiments_section">Експерименталне карактеристике</string>
     <string name="developer_options_performance_section">Перформансе</string>
     <string name="developer_options_scroll_dispatch_mode">Контроле претраживача прелитање ажурирања</string>
     <string name="developer_options_scroll_dispatch_mode_summary">Оптимизовано почиње на 60 Хц и опада на 30 или 15 Хц само током трајног притиска главне нитке. Фиксирани режими се никада не прилагођавају.</string>
@@ -1430,6 +1429,7 @@
     <string name="developer_options_safe_area_summary">Подеси како Candy потврђује да веб-сајт не може безбедно да користи помични горњи одмак.</string>
     <string name="developer_options_force_safe_area_fallback">Форс-нативан резервни део безбедне зоне</string>
     <string name="developer_options_force_safe_area_fallback_summary">Користи изворне горње размаке на свакој страници уместо помичног Candy размака документа.</string>
+    <string name="developer_options_force_safe_area_fallback_immersive_summary">Ова опција није доступна док је укључен потпуно имерзивни режим.</string>
     <string name="developer_options_layout_quiet_period">Период мировања распореда</string>
     <string name="developer_options_layout_quiet_period_summary">Чекајте после последње промене распореда странице пре сваке проверке потврде.</string>
     <string name="developer_options_required_failures">Потребне неуспјешне проверке</string>

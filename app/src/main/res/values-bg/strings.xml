@@ -1367,7 +1367,6 @@
     <string name="developer_options_copy_diagnostics_summary">Копира доклад за време на изпълнение, безопасен за поверителността, без адреси, идентификатори на раздели или имена на профили.</string>
     <string name="developer_options_diagnostics_copied">Диагностичен статус копиран</string>
     <string name="developer_options_presentations_section">Презентации</string>
-    <string name="developer_options_experiments_section">Експериментални характеристики</string>
     <string name="developer_options_performance_section">Производителност</string>
     <string name="developer_options_scroll_dispatch_mode">Контроли на браузъра Прокрутка на актуализации</string>
     <string name="developer_options_scroll_dispatch_mode_summary">Оптимизирано започва от 60 Hz и намалява до 30 или 15 Hz само при устойчиво налягане на основната нишка. Фиксираните режими никога не се адаптират.</string>
@@ -1413,6 +1412,7 @@
     <string name="developer_options_safe_area_summary">Настройва как Candy потвърждава, че сайтът не може безопасно да използва превъртащия се горен отстъп.</string>
     <string name="developer_options_force_safe_area_fallback">Застрахователно действие на силите в безопасна зона</string>
     <string name="developer_options_force_safe_area_fallback_summary">Използва вградените горни отстъпи на всяка страница вместо превъртащия се отстъп на документа на Candy.</string>
+    <string name="developer_options_force_safe_area_fallback_immersive_summary">Тази опция не е налична, докато е включен пълният потапящ режим.</string>
     <string name="developer_options_layout_quiet_period">Период на покой на оформлението</string>
     <string name="developer_options_layout_quiet_period_summary">Изчакайте след последната промяна в оформлението на страницата преди всяка проверка за потвърждение.</string>
     <string name="developer_options_required_failures">Необходими неуспешни проверки</string>

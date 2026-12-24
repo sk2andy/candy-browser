@@ -687,6 +687,7 @@ internal fun SettingsScreen(
                     onHomePageSettingsChanged = onHomePageSettingsChanged,
                     onEditNewTabWallpaper = onEditNewTabWallpaper,
                     isScrollBarEnabled = isScrollBarEnabled,
+                    isForceSafeAreaFallbackEnabled = developerSettings.forceSafeAreaFallback,
                     isDefaultBrowser = isDefaultBrowser,
                     onBrowserEngineKindChanged = onBrowserEngineKindChanged,
                     onExternalLinkPreviewEnabledChanged =
@@ -707,6 +708,11 @@ internal fun SettingsScreen(
                     onOpenHomeOnStartupEnabledChanged =
                         onOpenHomeOnStartupEnabledChanged,
                     onScrollBarEnabledChanged = onScrollBarEnabledChanged,
+                    onForceSafeAreaFallbackEnabledChanged = { enabled ->
+                        onDeveloperSettingsChanged(
+                            developerSettings.copy(forceSafeAreaFallback = enabled),
+                        )
+                    },
                     onPageTranslationProviderChanged = onPageTranslationProviderChanged,
                     onOpenDefaultBrowserSettings = onOpenDefaultBrowserSettings,
                     onBack = { onDestinationChanged(settingsParent(currentDestination)) },

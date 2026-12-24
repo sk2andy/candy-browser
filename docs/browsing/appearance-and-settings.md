@@ -49,7 +49,7 @@ collection after a committed or cancelled gesture.
 | Address-bar actions | Persisted ordered action layout plus drag-editor navigation under Gestures | `data/AddressBarActionLayout.kt`, `ui/AddressBarActionEditor.kt`, `BrowserSessionStore` |
 | Address-pill swipe mode | Persisted opt-in under Gestures; vertical swipes on the page expand downward and compact upward, including pages without scrolling. Disabled mode retains page-scroll behavior. | `BrowserSessionStore`, `BrowserController`, `ui/TabSettingsPage`, `ui/BrowserViewport` |
 | Page scroll bar | Persisted opt-in, engine-neutral scroll metrics and draggable auto-hide overlay | `BrowserSessionStore`, browser-engine session ports, `ui/BrowserScrollBar` |
-| Developer options | Persisted hidden unlock, bounded safe-area fallback tuning, insecure-HTTP autofill override, process-local input diagnostics, privacy-safe runtime report, [opt-in app logging and export](app-logging.md), and presentation replay actions | `DeveloperSettings`, `BrowserSessionStore`, `AppLogging`, `BrowserInputDiagnostics`, `DeveloperDiagnosticsReport`, `BrowserController`, `MainActivity`, `ui/DeveloperOptionsSettingsPage` |
+| Developer options | Persisted hidden unlock, bounded safe-area diagnostic tuning, insecure-HTTP autofill override, process-local input diagnostics, privacy-safe runtime report, [opt-in app logging and export](app-logging.md), and presentation replay actions | `DeveloperSettings`, `BrowserSessionStore`, `AppLogging`, `BrowserInputDiagnostics`, `DeveloperDiagnosticsReport`, `BrowserController`, `MainActivity`, `ui/DeveloperOptionsSettingsPage` |
 | System bars | Status/navigation icon contrast for forced light and dark modes | `AppearanceSystemBars.kt` |
 | Toppings | Local editor/import plus explicit GitHub catalog discovery; browser runtime and remote state stay controller-owned | `ui/UserscriptManagementScreen.kt`, `ui/ToppingCatalogScreen.kt` |
 | App data archive | SAF launch and confirmation stay in the activity and History & browser data page; bounded ZIP policy and cold-process restore stay in focused data/transfer owners | `MainActivity.kt`, `ui/ProtectionSettingsPage.kt`, `data/AppDataArchive*`, `AppDataTransferActivity.kt` |
@@ -65,6 +65,7 @@ collection after a committed or cancelled gesture.
 | Animations | Off, on | On |
 | Force dark mode on websites | Off, on | Off |
 | Website font size | 50–200% in 5% steps | 100% |
+| Force native safe-area fallback | Off, on | Off |
 | Color palette | Material You, Candy, neutral | Material You |
 | Address-bar color | Theme, dimmed, graphite, black, custom RGB hex | Theme |
 | Surfaces | Clear, frosted | Clear |
@@ -86,7 +87,6 @@ collection after a committed or cancelled gesture.
 | Candy Player double-tap forward | Discrete slider: 5, 10, 15, 20, 30 or 60 seconds | 10 seconds |
 | Developer safe-area layout quiet | 100–800 ms in 50-ms steps | 400 ms |
 | Developer safe-area failed checks | 2–5 | 3 |
-| Force native safe-area fallback | Off, on | Off |
 | Gecko inset addition for negative CSS `top` | Off, on | Off |
 | Touch and input diagnostics | Off, on for current process | Off |
 
@@ -259,9 +259,12 @@ Frosted keeps three persisted controls together in its surface group. They remai
 - Shape tokens affect browser chrome and controls; geometry owned by gesture or transition rules stays unchanged.
 - Each top-level settings destination has a distinct leading icon on the settings home page.
 - Developer options stay hidden until **About & legal** is long-pressed once. The global unlock
-  persists across restarts. Its safe-area controls are bounded before persistence, apply live to
-  Gecko and System WebView without reloading, and reset any pending fallback confirmation chain.
-  The native-fallback override updates document policy before redispatching window insets so pages
+  persists across restarts. Its safe-area diagnostic controls tune the confirmation thresholds,
+  apply live to Gecko and System WebView without reloading, and reset any pending fallback
+  confirmation chain. Resetting those diagnostic values preserves the separate native-fallback
+  preference. That preference lives in Browser → Web pages, remains searchable while Developer
+  options are locked, and is disabled while Full immersive mode is enabled without clearing its
+  saved value. The override updates document policy before redispatching window insets so pages
   never retain both Candy's scrollable inset and a native top margin.
 - Gecko edge-to-edge leaves negative CSS `top` values unchanged by default. The persisted
   **Add inset to negative top values** developer switch restores inset addition for fixed and
@@ -271,8 +274,6 @@ Frosted keeps three persisted controls together in its surface group. They remai
 - Touch and input diagnostics are process-local and automatically return off after process restart.
   The copied diagnostic report contains build, engine and aggregate runtime state, but no page URL,
   tab identifier or profile name.
-- The experimental-features section exposes only functional experiments; currently this is the
-  global native safe-area fallback.
 - Developer presentation actions show gesture onboarding or the bundled release notes again without
   resetting either completion store. Settings closes before the requested presentation opens.
   On the welcome screen, the Skip button has a fixed row above the scrolling content.

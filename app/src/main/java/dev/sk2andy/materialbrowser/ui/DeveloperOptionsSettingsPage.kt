@@ -48,7 +48,6 @@ internal object DeveloperOptionsTestTags {
     const val BrowserChromeScrollDispatchMode = "developer_options_scroll_dispatch_mode"
     const val LayoutQuietPeriod = "developer_options_layout_quiet_period"
     const val RequiredFailures = "developer_options_required_failures"
-    const val ForceSafeAreaFallback = "developer_options_force_safe_area_fallback"
     const val HttpPasswordAutofill = "developer_options_http_password_autofill"
     const val InputDiagnostics = "developer_options_input_diagnostics"
     const val AppLogging = "developer_options_app_logging"
@@ -283,21 +282,6 @@ internal fun DeveloperOptionsSettingsPage(
                 summary = stringResource(R.string.developer_options_show_release_notes_summary),
                 onClick = onShowReleaseNotes,
                 modifier = Modifier.testTag(DeveloperOptionsTestTags.ShowReleaseNotes),
-            )
-        }
-        Spacer(Modifier.height(18.dp))
-        SettingsSectionTitle(stringResource(R.string.developer_options_experiments_section))
-        SettingsPreferenceGroup {
-            SettingsSwitch(
-                title = stringResource(R.string.developer_options_force_safe_area_fallback),
-                subtitle = stringResource(
-                    R.string.developer_options_force_safe_area_fallback_summary,
-                ),
-                checked = settings.forceSafeAreaFallback,
-                onCheckedChange = { enabled ->
-                    onSettingsChanged(settings.copy(forceSafeAreaFallback = enabled))
-                },
-                modifier = Modifier.testTag(DeveloperOptionsTestTags.ForceSafeAreaFallback),
             )
         }
         Spacer(Modifier.height(18.dp))
@@ -630,14 +614,12 @@ private val DeveloperSettings.hasDefaultSafeAreaSettings: Boolean
         safeAreaLayoutQuietPeriodMillis ==
         DeveloperSettings.DEFAULT_SAFE_AREA_LAYOUT_QUIET_PERIOD_MILLIS &&
             safeAreaRequiredFailureCount ==
-            DeveloperSettings.DEFAULT_SAFE_AREA_REQUIRED_FAILURE_COUNT &&
-            !forceSafeAreaFallback
+            DeveloperSettings.DEFAULT_SAFE_AREA_REQUIRED_FAILURE_COUNT
 
 private fun DeveloperSettings.withDefaultSafeAreaSettings(): DeveloperSettings = copy(
     safeAreaLayoutQuietPeriodMillis =
         DeveloperSettings.DEFAULT_SAFE_AREA_LAYOUT_QUIET_PERIOD_MILLIS,
     safeAreaRequiredFailureCount = DeveloperSettings.DEFAULT_SAFE_AREA_REQUIRED_FAILURE_COUNT,
-    forceSafeAreaFallback = false,
 )
 
 @Composable

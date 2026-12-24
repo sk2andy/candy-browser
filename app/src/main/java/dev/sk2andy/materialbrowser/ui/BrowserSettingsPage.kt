@@ -48,6 +48,7 @@ internal object BrowserSettingsTestTags {
     const val OpenHomeOnStartup = "browser_settings_open_home_on_startup"
     const val NewTabWallpaper = "browser_settings_new_tab_wallpaper"
     const val ScrollBar = "browser_settings_scroll_bar"
+    const val ForceSafeAreaFallback = "browser_settings_force_safe_area_fallback"
     const val TranslationProvider = "browser_settings_translation_provider"
     const val ExternalLinkPreview = "browser_settings_external_link_preview"
     const val ExternalLinkPreviewProfile = "browser_settings_external_link_preview_profile"
@@ -80,6 +81,7 @@ internal fun BrowserSettingsPage(
     onHomePageSettingsChanged: (HomePageSettings) -> Unit = {},
     onEditNewTabWallpaper: (() -> Unit)? = null,
     isScrollBarEnabled: Boolean,
+    isForceSafeAreaFallbackEnabled: Boolean = false,
     isDefaultBrowser: Boolean,
     onBrowserEngineKindChanged: (AndroidBrowserEngineKind) -> Unit = {},
     onExternalLinkPreviewEnabledChanged: (Boolean) -> Unit = {},
@@ -92,6 +94,7 @@ internal fun BrowserSettingsPage(
     onImportFavoriteBookmarks: () -> Unit = {},
     onOpenHomeOnStartupEnabledChanged: (Boolean) -> Unit = {},
     onScrollBarEnabledChanged: (Boolean) -> Unit,
+    onForceSafeAreaFallbackEnabledChanged: (Boolean) -> Unit = {},
     onPageTranslationProviderChanged: (PageTranslationProvider) -> Unit,
     onOpenDefaultBrowserSettings: () -> Unit,
     onBack: () -> Unit,
@@ -277,6 +280,21 @@ internal fun BrowserSettingsPage(
                     checked = isScrollBarEnabled,
                     onCheckedChange = onScrollBarEnabledChanged,
                     modifier = Modifier.testTag(BrowserSettingsTestTags.ScrollBar),
+                )
+                SettingsPreferenceDivider()
+                SettingsSwitch(
+                    title = stringResource(R.string.developer_options_force_safe_area_fallback),
+                    subtitle = stringResource(
+                        if (isFullImmersiveModeEnabled) {
+                            R.string.developer_options_force_safe_area_fallback_immersive_summary
+                        } else {
+                            R.string.developer_options_force_safe_area_fallback_summary
+                        },
+                    ),
+                    checked = isForceSafeAreaFallbackEnabled,
+                    enabled = !isFullImmersiveModeEnabled,
+                    onCheckedChange = onForceSafeAreaFallbackEnabledChanged,
+                    modifier = Modifier.testTag(BrowserSettingsTestTags.ForceSafeAreaFallback),
                 )
                 if (section == BrowserSettingsSection.Websites) {
                     SettingsPreferenceDivider()

@@ -70,7 +70,8 @@ internal fun BrowserSubpageLinks(onDestinationChanged: (SettingsDestination) -> 
             title = stringResource(R.string.settings_browser_group_websites),
             subtitle = stringResource(R.string.device_search_title) + " · " +
                 stringResource(R.string.link_routing_title) + " · " +
-                stringResource(R.string.settings_translation_provider),
+                stringResource(R.string.settings_translation_provider) + " · " +
+                stringResource(R.string.developer_options_force_safe_area_fallback),
             onClick = { onDestinationChanged(SettingsDestination.BrowserWebsites) },
         )
         SettingsPreferenceDivider()

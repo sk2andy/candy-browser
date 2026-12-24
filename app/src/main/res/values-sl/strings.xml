@@ -1399,7 +1399,6 @@
     <string name="developer_options_copy_diagnostics_summary">Kopira poročilo o zagonu, ki je varno za zasebnost, brez naslovov, identifikatorjev za zavihke ali imen profilov.</string>
     <string name="developer_options_diagnostics_copied">Kopiranje diagnostičnega stanja</string>
     <string name="developer_options_presentations_section">Predstavitve</string>
-    <string name="developer_options_experiments_section">Poskusne značilnosti</string>
     <string name="developer_options_performance_section">Zmogljivost</string>
     <string name="developer_options_scroll_dispatch_mode">Kontroli brskalnika Premaknite posodobitve</string>
     <string name="developer_options_scroll_dispatch_mode_summary">Optimiziran se začne pri 60 Hz in se zmanjša na 30 ali 15 Hz le med vzdržnim pritiskom glavne nitke. Stalni načini se ne prilagajajo.</string>
@@ -1447,6 +1446,7 @@
     <string name="developer_options_safe_area_summary">Nastavi, kako Candy potrjuje, da spletno mesto ne more varno uporabiti pomičnega zgornjega odmika.</string>
     <string name="developer_options_force_safe_area_fallback">Zaščita za varno območje v sili</string>
     <string name="developer_options_force_safe_area_fallback_summary">Na vsaki strani uporablja izvorne zgornje odmike namesto pomičnega odmika dokumenta Candy.</string>
+    <string name="developer_options_force_safe_area_fallback_immersive_summary">Ta možnost ni na voljo, ko je vklopljen polni poglobljeni način.</string>
     <string name="developer_options_layout_quiet_period">Obdobje mirovanja postavitve</string>
     <string name="developer_options_layout_quiet_period_summary">Počakajte, da se pred vsakim potrditvenim pregledom spremeni postavitev zadnje strani.</string>
     <string name="developer_options_required_failures">Zahtevani neuspešni pregledi</string>

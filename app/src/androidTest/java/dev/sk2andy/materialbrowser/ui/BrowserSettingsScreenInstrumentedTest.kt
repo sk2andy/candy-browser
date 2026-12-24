@@ -7,6 +7,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -14,6 +15,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTouchInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import dev.sk2andy.materialbrowser.R
@@ -99,6 +101,55 @@ class BrowserSettingsScreenInstrumentedTest {
             .performScrollTo().performClick()
 
         assertTrue(enabled)
+    }
+
+    @Test
+    fun forceSafeAreaFallbackSwitchIsDisabledOnlyDuringFullImmersiveMode() {
+        var immersiveModeEnabled by mutableStateOf(false)
+        var fallbackEnabled by mutableStateOf(false)
+        var callbackCount = 0
+        composeRule.setContent {
+            MaterialBrowserTheme {
+                BrowserSettingsPage(
+                    section = BrowserSettingsSection.Websites,
+                    pageTranslationProvider = PageTranslationProvider.Google,
+                    isFullImmersiveModeEnabled = immersiveModeEnabled,
+                    isStartupAnimationEnabled = true,
+                    isScrollBarEnabled = false,
+                    isForceSafeAreaFallbackEnabled = fallbackEnabled,
+                    isDefaultBrowser = false,
+                    onFullImmersiveModeEnabledChanged = {},
+                    onStartupAnimationEnabledChanged = {},
+                    onScrollBarEnabledChanged = {},
+                    onForceSafeAreaFallbackEnabledChanged = {
+                        callbackCount++
+                        fallbackEnabled = it
+                    },
+                    onPageTranslationProviderChanged = {},
+                    onOpenDefaultBrowserSettings = {},
+                    onBack = {},
+                )
+            }
+        }
+
+        val fallbackSwitch = composeRule.onNodeWithTag(BrowserSettingsTestTags.ForceSafeAreaFallback)
+        fallbackSwitch.performScrollTo().assertIsDisplayed().performClick()
+        assertTrue(fallbackEnabled)
+        assertEquals(1, callbackCount)
+
+        composeRule.runOnIdle { immersiveModeEnabled = true }
+        fallbackSwitch.assertIsNotEnabled()
+        fallbackSwitch.performTouchInput {
+            down(center)
+            up()
+        }
+        assertTrue(fallbackEnabled)
+        assertEquals("The disabled switch must not emit a change", 1, callbackCount)
+
+        composeRule.runOnIdle { immersiveModeEnabled = false }
+        fallbackSwitch.assertIsDisplayed().assertIsEnabled().performClick()
+        assertFalse(fallbackEnabled)
+        assertEquals(2, callbackCount)
     }
 
     @Test

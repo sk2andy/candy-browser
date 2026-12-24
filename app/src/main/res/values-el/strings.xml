@@ -1367,7 +1367,6 @@
     <string name="developer_options_copy_diagnostics_summary">Αντιγράφει μια αναφορά χρόνου προστασίας απορρήτου χωρίς διευθύνσεις, αναγνωριστικά καρτέλας ή ονόματα προφίλ.</string>
     <string name="developer_options_diagnostics_copied">Αντιγραφή διαγνωστικής κατάστασης</string>
     <string name="developer_options_presentations_section">Παρουσιάσεις</string>
-    <string name="developer_options_experiments_section">Πειραματικά χαρακτηριστικά</string>
     <string name="developer_options_performance_section">Επιδόσεις</string>
     <string name="developer_options_scroll_dispatch_mode">Ενημερώσεις περιήγησης</string>
     <string name="developer_options_scroll_dispatch_mode_summary">Βελτιστοποιημένη έναρξη στα 60 Hz και βήματα προς τα κάτω στα 30 ή 15 Hz μόνο κατά τη διάρκεια της σταθερής πίεσης του κύριου νήματος. Οι σταθερές λειτουργίες δεν προσαρμόζονται ποτέ.</string>
@@ -1413,6 +1412,7 @@
     <string name="developer_options_safe_area_summary">Συντονίστε πώς Candy επιβεβαιώνει ότι ένας ιστότοπος δεν μπορεί να χρησιμοποιήσει με ασφάλεια το περιστρεφόμενο επάνω σύνολο.</string>
     <string name="developer_options_force_safe_area_fallback">Δύναμη εγγενούς υποχώρησης ασφαλούς περιοχής</string>
     <string name="developer_options_force_safe_area_fallback_summary">Χρησιμοποιεί εγγενή επάνω περιθώρια σε κάθε σελίδα αντί για το κυλιόμενο περιθώριο εγγράφου του Candy.</string>
+    <string name="developer_options_force_safe_area_fallback_immersive_summary">Αυτή η επιλογή δεν είναι διαθέσιμη όσο είναι ενεργή η πλήρης καθηλωτική λειτουργία.</string>
     <string name="developer_options_layout_quiet_period">Διάταξη αθόρυβη περίοδος</string>
     <string name="developer_options_layout_quiet_period_summary">Περιμένετε μετά την αλλαγή διάταξης τελευταίας σελίδας πριν από κάθε έλεγχο επιβεβαίωσης.</string>
     <string name="developer_options_required_failures">Απαιτούμενοι αποτυχημένοι έλεγχοι</string>

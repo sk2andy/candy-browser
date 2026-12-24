@@ -1367,7 +1367,6 @@
     <string name="developer_options_copy_diagnostics_summary">Kopjon një raport të sigurisë së privatësisë pa adresa, identifikatorët e skedarëve ose emrat e profilit.</string>
     <string name="developer_options_diagnostics_copied">Kopja e statusit të diagnozës</string>
     <string name="developer_options_presentations_section">Prezantime</string>
-    <string name="developer_options_experiments_section">Karakteristika eksperimentale</string>
     <string name="developer_options_performance_section">Performanca</string>
     <string name="developer_options_scroll_dispatch_mode">Kontrollet e shfletuesit shfletojnë përditësimet</string>
     <string name="developer_options_scroll_dispatch_mode_summary">Optimizimi fillon në 60 Hz dhe bie në 30 ose 15 Hz vetëm gjatë presionit të qëndrueshëm të fijeve kryesore. Modet e fiksuara nuk përshtaten kurrë.</string>
@@ -1413,6 +1412,7 @@
     <string name="developer_options_safe_area_summary">Përshtat mënyrën si Candy konfirmon se një faqe nuk mund ta përdorë në mënyrë të sigurt hapësirën e sipërme të lëvizshme.</string>
     <string name="developer_options_force_safe_area_fallback">Refuzimi i zonës së sigurt me forcë</string>
     <string name="developer_options_force_safe_area_fallback_summary">Përdor hapësirat e sipërme vendase në çdo faqe në vend të hapësirës së lëvizshme të dokumentit të Candy.</string>
+    <string name="developer_options_force_safe_area_fallback_immersive_summary">Ky opsion nuk është i disponueshëm kur është aktivizuar modaliteti plotësisht gjithëpërfshirës.</string>
     <string name="developer_options_layout_quiet_period">Periudha e qetësisë së paraqitjes</string>
     <string name="developer_options_layout_quiet_period_summary">Prisni pas ndryshimit të fundit të paraqitjes së faqes para se të kontrolloni çdo konfirmim.</string>
     <string name="developer_options_required_failures">Kontrollet e dështuara të kërkuara</string>

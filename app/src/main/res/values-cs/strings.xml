@@ -1398,7 +1398,6 @@
     <string name="developer_options_copy_diagnostics_summary">Kopíruje běhovou zprávu chránící soukromí bez adres, identifikátorů panelů či názvů profilů.</string>
     <string name="developer_options_diagnostics_copied">Diagnostický stav zkopírován</string>
     <string name="developer_options_presentations_section">Prezentace</string>
-    <string name="developer_options_experiments_section">Experimentální funkce</string>
     <string name="developer_options_performance_section">Výkon</string>
     <string name="developer_options_scroll_dispatch_mode">Aktualizace ovládání prohlížeče při posouvání</string>
     <string name="developer_options_scroll_dispatch_mode_summary">Optimalizovaný režim začíná na 60 Hz a sníží frekvenci na 30 nebo 15 Hz pouze při dlouhodobém zatížení hlavního vlákna. Pevné režimy se nepřizpůsobují.</string>
@@ -1446,6 +1445,7 @@
     <string name="developer_options_safe_area_summary">Ladění způsobu, kterým Candy potvrzuje, že web nemůže bezpečně použít posouvatelný horní okraj.</string>
     <string name="developer_options_force_safe_area_fallback">Vynutit nativní záložní bezpečnou oblast</string>
     <string name="developer_options_force_safe_area_fallback_summary">Na každé stránce používá nativní horní okraje místo posouvatelného okraje dokumentu Candy.</string>
+    <string name="developer_options_force_safe_area_fallback_immersive_summary">Tato možnost není dostupná, když je zapnutý úplný imerzivní režim.</string>
     <string name="developer_options_layout_quiet_period">Doba klidu rozložení</string>
     <string name="developer_options_layout_quiet_period_summary">Před každou potvrzovací kontrolou čekat po poslední změně rozložení stránky.</string>
     <string name="developer_options_required_failures">Požadované neúspěšné kontroly</string>

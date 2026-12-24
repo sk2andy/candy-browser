@@ -391,6 +391,11 @@ internal fun settingsSearchDefinitions(
             descriptionRes = R.string.settings_scroll_bar_subtitle,
         )
         setting(
+            id = "developer_options_force_safe_area_fallback",
+            titleRes = R.string.developer_options_force_safe_area_fallback,
+            descriptionRes = R.string.developer_options_force_safe_area_fallback_summary,
+        )
+        setting(
             id = "settings_translation_provider",
             titleRes = R.string.settings_translation_provider,
             descriptionRes = R.string.settings_translation_provider_summary,
@@ -887,11 +892,6 @@ internal fun settingsSearchDefinitions(
                 descriptionRes = R.string.developer_options_show_release_notes_summary,
             )
             setting(
-                id = "developer_options_force_safe_area_fallback",
-                titleRes = R.string.developer_options_force_safe_area_fallback,
-                descriptionRes = R.string.developer_options_force_safe_area_fallback_summary,
-            )
-            setting(
                 id = "developer_options_scroll_dispatch_mode",
                 titleRes = R.string.developer_options_scroll_dispatch_mode,
                 descriptionRes = R.string.developer_options_scroll_dispatch_mode_summary,
@@ -1047,7 +1047,8 @@ internal fun settingsSearchDefinitions(
         "settings_startup_animation_title", "settings_startup_address_focus_title",
         "settings_open_home_on_startup_title", "action_customize_new_tab_wallpaper" -> SettingsDestination.BrowserStartup
         "settings_favorite_launch_animation_title", "settings_favorite_animation_speed_title", "settings_favorite_bookmark_import_title" -> SettingsDestination.BrowserFavorites
-        "settings_full_immersive_mode_title", "settings_scroll_bar_title", "device_search_title" -> SettingsDestination.BrowserWebsites
+        "settings_full_immersive_mode_title", "settings_scroll_bar_title", "device_search_title",
+        "developer_options_force_safe_area_fallback" -> SettingsDestination.BrowserWebsites
         "settings_translation_provider" -> SettingsDestination.Translations
         "settings_external_app_links_title" -> SettingsDestination.ExternalAppLinks
         else -> definition.destination

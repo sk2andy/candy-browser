@@ -1383,7 +1383,6 @@
     <string name="developer_options_copy_diagnostics_summary">Copiează un raport de executare în condiții de confidențialitate fără adrese, identificatori de fila sau nume de profil.</string>
     <string name="developer_options_diagnostics_copied">Statutul diagnosticului copiat</string>
     <string name="developer_options_presentations_section">Prezentări</string>
-    <string name="developer_options_experiments_section">Caracteristici experimentale</string>
     <string name="developer_options_performance_section">Performanță</string>
     <string name="developer_options_scroll_dispatch_mode">Controlul browserului Scroll updates</string>
     <string name="developer_options_scroll_dispatch_mode_summary">Optimizat începe la 60 Hz și scade la 30 sau 15 Hz numai în timpul presiunii susținute a firului principal. Modurile fixe nu se adaptează niciodată.</string>
@@ -1430,6 +1429,7 @@
     <string name="developer_options_safe_area_summary">Reglează modul în care Candy confirmă că un site nu poate folosi în siguranță marginea superioară derulabilă.</string>
     <string name="developer_options_force_safe_area_fallback">Forța nativă de rezervă a zonei sigure</string>
     <string name="developer_options_force_safe_area_fallback_summary">Folosește marginile superioare native pe fiecare pagină în locul marginii derulabile a documentului Candy.</string>
+    <string name="developer_options_force_safe_area_fallback_immersive_summary">Această opțiune nu este disponibilă cât timp modul complet imersiv este activat.</string>
     <string name="developer_options_layout_quiet_period">Perioada de stabilitate a aspectului</string>
     <string name="developer_options_layout_quiet_period_summary">Așteptați după ultima schimbare a layout-ului paginii înainte de fiecare verificare de confirmare.</string>
     <string name="developer_options_required_failures">Verificări nereușite necesare</string>

@@ -1361,7 +1361,6 @@
     <string name="developer_options_copy_diagnostics_summary">Copie un rapport respectueux de la vie privée, sans adresse, identifiant d’onglet ni nom de profil.</string>
     <string name="developer_options_diagnostics_copied">État du diagnostic copié</string>
     <string name="developer_options_presentations_section">Présentations</string>
-    <string name="developer_options_experiments_section">Fonctionnalités expérimentales</string>
     <string name="developer_options_performance_section">Performances</string>
     <string name="developer_options_scroll_dispatch_mode">Actualisation au défilement de la barre du navigateur</string>
     <string name="developer_options_scroll_dispatch_mode_summary">« Optimisé » démarre à 60 Hz et ne descend à 30 ou 15 Hz qu’en cas de charge prolongée du thread principal. Les modes fixes ne s’adaptent pas.</string>
@@ -1376,6 +1375,7 @@
     <string name="developer_options_show_release_notes_summary">Rouvre les notes fournies avec cette version de l’application.</string>
     <string name="developer_options_force_safe_area_fallback">Forcer le repli natif de la zone sûre</string>
     <string name="developer_options_force_safe_area_fallback_summary">Utilise les marges supérieures natives sur chaque page au lieu de la marge de document défilable de Candy.</string>
+    <string name="developer_options_force_safe_area_fallback_immersive_summary">Cette option n’est pas disponible lorsque le mode immersif complet est activé.</string>
     <string name="developer_options_safe_area_section">Repli de la zone sûre</string>
     <string name="developer_options_gecko_safe_area_section">Bord à bord</string>
     <string name="developer_options_gecko_safe_area_summary">Ajustez les corrections CSS de la zone sûre et les vérifications des mutations du DOM pour Gecko et System WebView. Ces réglages ne modifient pas le repli natif de la zone sûre.</string>

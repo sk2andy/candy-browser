@@ -1350,7 +1350,6 @@
     <string name="developer_options_copy_diagnostics_summary">複製一個隱私安全的執行時間報告,沒有地址,標籤識別符號或個人資料名稱.</string>
     <string name="developer_options_diagnostics_copied">診斷狀態複製</string>
     <string name="developer_options_presentations_section">演講</string>
-    <string name="developer_options_experiments_section">實驗特徵</string>
     <string name="developer_options_performance_section">效能</string>
     <string name="developer_options_scroll_dispatch_mode">瀏覽器控制元件滾動更新</string>
     <string name="developer_options_scroll_dispatch_mode_summary">最佳化從60 Hz開始,只有在持續的主線壓力下降到30或15 Hz. 固定模式永遠不會適應.</string>
@@ -1395,6 +1394,7 @@
     <string name="developer_options_safe_area_summary">調整如何 Candy 確認一個網站不能安全地使用可滾動頂部插入.</string>
     <string name="developer_options_force_safe_area_fallback">強制本地安全區域後備</string>
     <string name="developer_options_force_safe_area_fallback_summary">在每個頁面上使用原生頂部插入,而不是Candy的可滾動文件插入.</string>
+    <string name="developer_options_force_safe_area_fallback_immersive_summary">全沉浸模式啟用時，此選項無法使用。</string>
     <string name="developer_options_layout_quiet_period">佈局安靜時期</string>
     <string name="developer_options_layout_quiet_period_summary">在每次確認檢查之前等待最後一個頁面佈局更改.</string>
     <string name="developer_options_required_failures">要求失敗的檢查</string>

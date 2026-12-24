@@ -1367,7 +1367,6 @@
     <string name="developer_options_copy_diagnostics_summary">Kopierar en integritetssäker runtime rapport utan adresser, flik identifierare, eller profilnamn.</string>
     <string name="developer_options_diagnostics_copied">Diagnostisk status kopierad</string>
     <string name="developer_options_presentations_section">Presentationer</string>
-    <string name="developer_options_experiments_section">Experimentella egenskaper</string>
     <string name="developer_options_performance_section">Prestanda</string>
     <string name="developer_options_scroll_dispatch_mode">Webbläsaren kontrollerar uppdateringar av scroll</string>
     <string name="developer_options_scroll_dispatch_mode_summary">Optimerad börjar vid 60 Hz och trappar ner till 30 eller 15 Hz endast under hållbart huvudträngtryck. Fasta lägen anpassas aldrig.</string>
@@ -1413,6 +1412,7 @@
     <string name="developer_options_safe_area_summary">Tune how Candy bekräftar att en webbplats inte säkert kan använda den rullbara toppinställningen.</string>
     <string name="developer_options_force_safe_area_fallback">Tvinga inhemsk reserv av säkerhetsområde</string>
     <string name="developer_options_force_safe_area_fallback_summary">Använder infödda inset på varje sida istället för Candy srollable dokument inset.</string>
+    <string name="developer_options_force_safe_area_fallback_immersive_summary">Det här alternativet är inte tillgängligt när fullständigt immersivt läge är aktiverat.</string>
     <string name="developer_options_layout_quiet_period">Planering av lugn period</string>
     <string name="developer_options_layout_quiet_period_summary">Vänta efter att den sista sidans layout ändras innan varje bekräftelsekontroll.</string>
     <string name="developer_options_required_failures">Obligatoriska misslyckade kontroller</string>
