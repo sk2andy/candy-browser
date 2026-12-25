@@ -109,6 +109,7 @@ internal data class GeckoPrivacyPolicy(
     val inlineMediaPlayerCaptionsLabel: String = "Subtitles",
     val inlineMediaPlayerCaptionsOffLabel: String = "Off",
     val cssSafeAreaTopInsetPx: Int = 0,
+    val nativeTopHeaderAppearanceEnabled: Boolean = false,
     val geckoSafeAreaSettings: GeckoSafeAreaSettings = GeckoSafeAreaSettings(),
     val safeAreaLayoutQuietPeriodMillis: Int =
         DeveloperSettings.DEFAULT_SAFE_AREA_LAYOUT_QUIET_PERIOD_MILLIS,
@@ -292,6 +293,7 @@ internal fun GeckoPrivacyPolicy.toMessage(token: String, revision: Long): JSONOb
     .put("inlineMediaPlayerCaptionsLabel", inlineMediaPlayerCaptionsLabel)
     .put("inlineMediaPlayerCaptionsOffLabel", inlineMediaPlayerCaptionsOffLabel)
     .put("cssSafeAreaTopInsetPx", cssSafeAreaTopInsetPx)
+    .put("nativeTopHeaderAppearanceEnabled", nativeTopHeaderAppearanceEnabled)
     .put("geckoSafeAreaEnabled", geckoSafeAreaSettings.enabled)
     .put("addInsetToNegativeTop", geckoSafeAreaSettings.addInsetToNegativeTop)
     .put("recheckAddedElements", geckoSafeAreaSettings.recheckAddedElements)

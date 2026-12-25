@@ -10,6 +10,11 @@ internal class WebContentSafeAreaSession {
         protectedHosts[host] = appearance ?: protectedHosts[host]
     }
 
+    fun updateAppearance(tab: BrowserTab, url: String?, appearance: WebContentStatusBarAppearance?) {
+        val host = key(tab, url) ?: return
+        if (protectedHosts.containsKey(host)) protectedHosts[host] = appearance
+    }
+
     fun contains(tab: BrowserTab, url: String?): Boolean =
         key(tab, url)?.let(protectedHosts::containsKey) == true
 

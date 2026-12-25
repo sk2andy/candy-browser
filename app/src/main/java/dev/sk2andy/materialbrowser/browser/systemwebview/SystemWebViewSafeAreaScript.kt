@@ -54,6 +54,7 @@ internal object SystemWebViewSafeAreaScript {
             .put("enabled", settings.enabled)
             .put("cssSafeAreaTopInsetPx", topInsetPx.coerceAtLeast(0))
             .put("nativeTopInsetPx", nativeTopInsetPx.coerceAtLeast(0))
+            .put("nativeTopHeaderAppearanceEnabled", policy.nativeTopHeaderAppearanceEnabled)
             .put("navigationGeneration", policy.navigationGeneration)
             .put("revision", revision)
             .put("addInsetToNegativeTop", settings.addInsetToNegativeTop)

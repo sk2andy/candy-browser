@@ -44,6 +44,22 @@ class WebContentSafeAreaSessionTest {
     }
 
     @Test
+    fun `appearance updates do not grant native protection and can clear stale colors`() {
+        val session = WebContentSafeAreaSession()
+        val appearance = WebContentStatusBarAppearance(0xFF182028.toInt(), useDarkIcons = false)
+        val url = "https://example.com/"
+        session.updateAppearance(regular, url, appearance)
+        assertFalse(session.contains(regular, url))
+        session.remember(regular, url, appearance)
+        session.updateAppearance(regular, url, null)
+        assertTrue(session.contains(regular, url))
+        assertNull(session.appearance(regular, url))
+        session.updateAppearance(regular, url, appearance)
+        assertEquals(appearance, session.appearance(regular, url))
+        assertNull(session.appearance(regular.copy(isIncognito = true), url))
+    }
+
+    @Test
     fun `private and other profile hosts remain separate and private state is cleared`() {
         val session = WebContentSafeAreaSession()
         val privateTab = regular.copy(id = "private", isIncognito = true)

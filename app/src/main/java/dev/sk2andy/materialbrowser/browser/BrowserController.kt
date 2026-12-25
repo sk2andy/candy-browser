@@ -1072,7 +1072,7 @@ class BrowserController(
         get() {
             if (developerSettings.forceSafeAreaFallback) return null
             val current = webContentTopBarStates[selectedTabId]
-            val state = if (current?.statusBarAppearance != null || selectedWebContentStatusBarBackdrop != null) {
+            val state = if (current?.appearanceReported == true || selectedWebContentStatusBarBackdrop != null) {
                 current
             } else {
                 // A remembered native margin disables CSS discovery, including its initial color report.
@@ -15368,6 +15368,7 @@ class BrowserController(
             safeAreaRequiredFailureCount = developerSettings.safeAreaRequiredFailureCount,
         )
         val zoomPolicy = policy.copy(
+            nativeTopHeaderAppearanceEnabled = nativeTopHeaderAppearanceEnabled(tab, pageUrl),
             forcePageZooming = PrivacyRequestSanitizer.webHost(pageUrl)
                 ?.let { host -> isPageZoomingForced(tab, host) } == true,
         )
@@ -15384,6 +15385,14 @@ class BrowserController(
             )
         }
     }
+
+    private fun nativeTopHeaderAppearanceEnabled(tab: BrowserTab, pageUrl: String): Boolean =
+        developerSettings.geckoSafeAreaSettings.enabled &&
+            !developerSettings.forceSafeAreaFallback && !usesNativeSafeArea(tab.id) &&
+            tab.id !in browserEngineContentFullscreenTabIds && currentSafeAreaTopInsetPx() > 0 &&
+            tabs.any { it.id == tab.id } &&
+            (webContentTopBarStates.containsKey(tab.id) ||
+                webContentSafeAreaSession.contains(tab, pageUrl))
 
     private fun geckoCssSafeAreaTopInsetPx(tab: BrowserTab, pageUrl: String): Int =
         if (
@@ -15492,8 +15501,18 @@ class BrowserController(
             val appearance = WebContentStatusBarAppearanceRules.fromReportedColor(
                 event.statusBarBackdropThemeColor,
             )
-            if (appearance == null) webContentStatusBarBackdrops.remove(tabId)
-            else webContentStatusBarBackdrops[tabId] = appearance
+            val tab = tabs.firstOrNull { it.id == tabId } ?: return
+            val pageUrl = pageUrls[tabId] ?: tab.url
+            if (nativeTopHeaderAppearanceEnabled(tab, pageUrl)) {
+                // The existing native margin stays owned by the same document. Only repaint.
+                webContentTopBarStates[tabId] = WebContentTopBarState(appearance, appearanceReported = true)
+                webContentSafeAreaSession.updateAppearance(tab, pageUrl, appearance)
+                webContentStatusBarBackdrops.remove(tabId)
+            } else if (appearance == null) {
+                webContentStatusBarBackdrops.remove(tabId)
+            } else {
+                webContentStatusBarBackdrops[tabId] = appearance
+            }
             return
         }
         event.safeAreaFallbackNavigationGeneration?.let { navigationGeneration ->

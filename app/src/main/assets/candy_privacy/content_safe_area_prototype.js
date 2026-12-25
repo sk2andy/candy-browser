@@ -89,6 +89,9 @@
   let cssTurn = true;
   let nativeFallbackRequested = false;
   let nativeFallbackThemeColor = null;
+  let nativeAppearanceAnchor = null;
+  let nativeAppearanceRevision = null;
+  const nativeAppearanceTargets = new Set();
   let statusBarBackdropHeaderConfirmed = false;
   let statusBarBackdropHeader = null;
   let reportedStatusBarBackdropColor = null;
@@ -525,7 +528,7 @@
           !globalThis.matchMedia) continue;
       const query = globalThis.matchMedia(media);
       const changed = () => {
-        if (!statusBarBackdropHeaderConfirmed) return;
+        if (!statusBarBackdropHeaderConfirmed && !configuration?.nativeTopHeaderAppearanceEnabled) return;
         statusBarBackdropPending = true;
         schedule();
       };
@@ -638,6 +641,12 @@
   function requestNativeTopFallback(element, style) {
     nativeFallbackRequested = true;
     nativeFallbackThemeColor = headerThemeColor(element, style);
+    for (let current = element, depth = 0; current && depth < 8; current = composedParent(current), depth++) {
+      if (current.matches?.(semanticHeaderSelector)) {
+        nativeAppearanceAnchor = current;
+        break;
+      }
+    }
     document.documentElement.setAttribute("data-candy-browser-native-top-header", "true");
     globalThis.CandyContentTopInset?.fallbackToNative?.(
       configuration.navigationGeneration,
@@ -697,7 +706,74 @@
     }
   }
 
+  function observeNativeAppearanceTargets() {
+    const targets = new Set([document.documentElement || document, document.body, document.head].filter(Boolean));
+    // Observe only the actual top-paint anchor and its bounded ancestor chain;
+    // unrelated feed items, interactions and scrolling are not palette triggers.
+    for (let current = nativeAppearanceAnchor, depth = 0; current && depth < 8;
+        current = composedParent(current), depth++) {
+      if (current.isConnected) targets.add(current);
+    }
+    if (targets.size === nativeAppearanceTargets.size &&
+        [...targets].every((target) => nativeAppearanceTargets.has(target))) return;
+    observer?.disconnect();
+    nativeAppearanceTargets.clear();
+    for (const target of targets) {
+      nativeAppearanceTargets.add(target);
+      if (target === document.head) {
+        observer?.observe(target, { attributes: true, childList: true, characterData: true, subtree: true,
+          attributeFilter: ["content", "name", "media", "href", "rel", "disabled"] });
+      } else {
+        observer?.observe(target, { attributes: true, childList: true });
+      }
+    }
+  }
+
+  function queueNativeAppearance() {
+    if (!configuration?.nativeTopHeaderAppearanceEnabled || configuration.safeAreaEnabled) return;
+    statusBarBackdropPending = true;
+    schedule(configuration.mutationDebounceMillis);
+  }
+
+  function reportNativeHeaderAppearance() {
+    if (!document.body || document.readyState === "loading") return;
+    watchThemeColorMedia();
+    const colorScheme = "(prefers-color-scheme: dark)";
+    if (globalThis.matchMedia && !themeMediaWatchers.has(colorScheme)) {
+      const query = globalThis.matchMedia(colorScheme);
+      query.addEventListener?.("change", queueNativeAppearance);
+      themeMediaWatchers.set(colorScheme, { query, changed: queueNativeAppearance });
+    }
+    let color = activeThemeColor();
+    const formerAnchor = nativeAppearanceAnchor;
+    if (!formerAnchor?.isConnected || (!color && !visibleNativeAppearanceAnchor(formerAnchor))) {
+      const width = Math.max(1, globalThis.innerWidth || document.documentElement.clientWidth || 1);
+      nativeAppearanceAnchor = document.elementFromPoint?.(width / 2, 1) || document.body;
+    }
+    observeNativeAppearanceTargets();
+    for (let current = nativeAppearanceAnchor, depth = 0; !color && current && depth < 8;
+        current = composedParent(current), depth++) {
+      color = normalizedOpaqueColor(getComputedStyle(current).backgroundColor);
+    }
+    color ||= normalizedOpaqueColor(getComputedStyle(document.body).backgroundColor) ||
+      normalizedOpaqueColor(getComputedStyle(document.documentElement).backgroundColor);
+    const revision = `${configuration.navigationGeneration}:${configuration.revision}`;
+    // A clear is meaningful too, including on the first report of a remembered host.
+    publishStatusBarBackdrop(color, configuration, nativeAppearanceRevision !== revision);
+    nativeAppearanceRevision = revision;
+  }
+
+  function visibleNativeAppearanceAnchor(element) {
+    const style = getComputedStyle(element);
+    return style.display !== "none" && style.visibility !== "hidden" &&
+      style.visibility !== "collapse" && !(Number.parseFloat(style.opacity) <= 0.01);
+  }
+
   function reportStatusBarBackdrop() {
+    if (configuration?.nativeTopHeaderAppearanceEnabled && !configuration.safeAreaEnabled) {
+      reportNativeHeaderAppearance();
+      return;
+    }
     if (nativeFallbackRequested || !configuration?.safeAreaEnabled) return;
     if (statusBarBackdropHeaderConfirmed && !statusBarBackdropHeader?.isConnected) {
       statusBarBackdropHeaderConfirmed = false;
@@ -2595,6 +2671,21 @@
   }
 
   function mutations(records) {
+    if (configuration?.nativeTopHeaderAppearanceEnabled && !configuration.safeAreaEnabled) {
+      if (records.slice(0, 64).some((record) => {
+        if (isOwnSource(record.target)) return false;
+        if (record.type === "attributes") return nativeAppearanceTargets.has(record.target) ||
+          ["meta", "link", "style"].includes(record.target?.localName);
+        if (record.type === "characterData") return record.target?.parentElement?.localName === "style";
+        return record.type === "childList" && (!nativeAppearanceAnchor?.isConnected ||
+          record.target === document.head || record.target === document.documentElement ||
+          ["style", "link", "meta"].includes(record.target?.localName) ||
+          [...Array.prototype.slice.call(record.addedNodes || [], 0, 8),
+            ...Array.prototype.slice.call(record.removedNodes || [], 0, 8)]
+            .some((node) => ["style", "link", "meta", "head", "body"].includes(node.localName)));
+      })) queueNativeAppearance();
+      return;
+    }
     for (const record of records) {
       if (record.type === "attributes" && record.target?.localName === "link" &&
           ["rel", "disabled", "media", "href"].includes(record.attributeName)) {
@@ -2882,7 +2973,13 @@
   }
 
   function observe(beforePaint = false) {
-    if ((!configuration?.active && !configuration?.cover) || observer) return;
+    if (observer) return;
+    if (configuration?.nativeTopHeaderAppearanceEnabled && !configuration.safeAreaEnabled) {
+      observer = new MutationObserver(mutations);
+      observeNativeAppearanceTargets();
+      return;
+    }
+    if (!configuration?.active && !configuration?.cover) return;
     // At document start, let the parser run until the first frame instead of observing every node.
     if (!beforePaint && !document.documentElement && globalThis.requestAnimationFrame) {
       globalThis.requestAnimationFrame(() => {
@@ -2940,6 +3037,8 @@
       coverCheckedInset = nextInset;
     }
     const next = { safeAreaEnabled: incoming.ready === true && incoming.enabled === true && nextInset > 0,
+      nativeTopHeaderAppearanceEnabled: incoming.ready === true && incoming.enabled === true &&
+        incoming.nativeTopHeaderAppearanceEnabled === true && nextInset === 0,
       active: incoming.ready === true && incoming.enabled === true && nextInset > 0 &&
       (!cover || coverNeedsProtection), cover,
       navigationGeneration: nextNavigationGeneration,
@@ -2964,7 +3063,9 @@
           typeof document.createRange === "function" && typeof document.elementFromPoint === "function" &&
           (protectedBody !== document.body || refreshBodyAtReady)))) protectBody();
       if (checkContent || recheckCover) queueFallbackCheck();
-      if (revisionChanged) {
+      if (next.nativeTopHeaderAppearanceEnabled && (revisionChanged || checkContent)) {
+        queueNativeAppearance();
+      } else if (revisionChanged) {
         if (nativeFallbackRequested) {
           globalThis.CandyContentTopInset?.fallbackToNative?.(
             next.navigationGeneration, next.revision, nativeFallbackThemeColor, true);
@@ -3021,6 +3122,11 @@
     viewportOverlayCandidates = [];
     observer?.disconnect();
     observer = null;
+    nativeAppearanceTargets.clear();
+    nativeAppearanceRevision = null;
+    if (!next.nativeTopHeaderAppearanceEnabled || configuration?.navigationGeneration !== next.navigationGeneration) {
+      nativeAppearanceAnchor = null;
+    }
     // Remove protection before any fresh computed-style read for the next inset.
     const transitions = snapshotInsetTransitions();
     layer?.remove();
@@ -3100,6 +3206,7 @@
     watchBodyProtection();
     startSelectorScan();
     observe();
+    if (next.nativeTopHeaderAppearanceEnabled) queueNativeAppearance();
     if (next.safeAreaEnabled && document.body) {
       seedSideDrawers();
       for (const header of topBannerHeaders) queueViewportOverlayCandidate(header);
@@ -3340,7 +3447,10 @@
 
   globalThis.__candyConfigureCssSafeArea = configure;
   document.addEventListener("visibilitychange", () => {
-    if (!document.hidden && bodyProtectionResizeObserver) watchBodyProtection();
+    if (!document.hidden) {
+      if (bodyProtectionResizeObserver) watchBodyProtection();
+      queueNativeAppearance();
+    }
   });
   document.addEventListener("fullscreenchange", fullscreenChanged);
   document.addEventListener("DOMContentLoaded", () => {
@@ -3384,6 +3494,7 @@
   }, true);
   document.addEventListener("drop", interaction, true);
   document.addEventListener("load", (event) => {
+    if (isStyleSheetLink(event.target)) queueNativeAppearance();
     if (event.target?.localName === "link" &&
         (event.target.getAttribute("rel") || "").toLowerCase().split(/\s+/).includes("stylesheet")) {
       queueKnownHeaderTopChecks();

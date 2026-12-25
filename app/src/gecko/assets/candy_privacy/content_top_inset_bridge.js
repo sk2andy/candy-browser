@@ -10,6 +10,7 @@ const state = {
   performanceDiagnosticsEnabled: false,
   domDiagnosticsEnabled: false,
   cssSafeAreaTopInsetPx: 0,
+  nativeTopHeaderAppearanceEnabled: false,
   enabled: false,
   addInsetToNegativeTop: false,
   recheckAddedElements: false,
@@ -222,6 +223,7 @@ function applyPolicy(policy) {
   state.domDiagnosticsEnabled = policy.domDiagnosticsEnabled === true;
   state.cssSafeAreaTopInsetPx = Number.isSafeInteger(policy.cssSafeAreaTopInsetPx) ?
     Math.max(0, policy.cssSafeAreaTopInsetPx) : 0;
+  state.nativeTopHeaderAppearanceEnabled = policy.nativeTopHeaderAppearanceEnabled === true;
   state.enabled = policy.geckoSafeAreaEnabled === true;
   state.addInsetToNegativeTop = policy.addInsetToNegativeTop === true;
   state.recheckAddedElements = policy.recheckAddedElements === true;

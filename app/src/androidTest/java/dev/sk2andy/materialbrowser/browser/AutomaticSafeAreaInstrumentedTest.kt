@@ -386,6 +386,147 @@ class AutomaticSafeAreaInstrumentedTest {
         }
     }
 
+    @Test
+    fun systemWebViewRefreshesNativeStatusBarAfterWebsiteThemeChanges() {
+        assertNativeStatusBarThemeChanges(AndroidBrowserEngineKind.SystemWebView)
+    }
+
+    @Test
+    fun geckoRefreshesNativeStatusBarAfterWebsiteThemeChanges() {
+        assertNativeStatusBarThemeChanges(AndroidBrowserEngineKind.GeckoView)
+    }
+
+    private fun assertNativeStatusBarThemeChanges(engine: AndroidBrowserEngineKind) {
+        assertTrue(store.saveAndroidBrowserEngineKind(engine))
+        EdgeToEdgeSiteFixtureServer { path ->
+            if (path.contains("standalone")) STANDALONE_THEME_PAGE else NATIVE_THEME_PAGE
+        }.use { server ->
+            val tab = BrowserTab(
+                id = "native-theme-fixture",
+                lastAccessedAt = System.currentTimeMillis(),
+                url = server.fixtureUrl("/theme"),
+            )
+            val control = BrowserTab(
+                id = "standalone-theme-fixture",
+                lastAccessedAt = System.currentTimeMillis(),
+                url = server.fixtureUrl("/standalone").replace("127.0.0.1", "localhost"),
+            )
+            assertTrue(store.saveTabsImmediately(listOf(tab, control), tab.id))
+            ActivityScenario.launch<MainActivity>(
+                Intent(context, MainActivity::class.java).setAction(TEST_ACTIVITY_ACTION),
+            ).use { scenario ->
+                awaitPage(scenario, "ThemeLight")
+                awaitTopMargin(scenario, engine, expectedPresent = true)
+                awaitStatusBarTheme(scenario, engine, Color.WHITE, "initial")
+                val device = UiDevice.getInstance(InstrumentationRegistry.getInstrumentation())
+                val safeTop = safeTopPx(scenario)
+                val x = 70
+                val y = safeTop + 40
+                assertTrue(device.click(x, y))
+                awaitPage(scenario, "ThemeDark")
+                awaitStatusBarTheme(scenario, engine, Color.rgb(0x18, 0x20, 0x28), "dark")
+                awaitTopMargin(scenario, engine, expectedPresent = true)
+
+                // Control the other paint route with an independently colored, cover-aware header.
+                scenario.onActivity { it.browserControllerForTesting().selectTab(control.id) }
+                awaitPage(scenario, "ControlLight")
+                awaitTopMargin(scenario, engine, expectedPresent = false)
+                awaitStatusBarTheme(scenario, engine, Color.WHITE, "standalone-light")
+                assertTrue(device.click(x, y))
+                awaitPage(scenario, "ControlDark")
+                awaitStatusBarTheme(scenario, engine, Color.rgb(0x30, 0x40, 0x50), "standalone-dark")
+                awaitTopMargin(scenario, engine, expectedPresent = false)
+                scenario.onActivity { activity ->
+                    assertEquals(null, activity.browserControllerForTesting().selectedWebContentTopBarState)
+                    activity.browserControllerForTesting().selectTab(tab.id)
+                }
+                awaitPage(scenario, "ThemeDark")
+                awaitTopMargin(scenario, engine, expectedPresent = true)
+                awaitStatusBarTheme(scenario, engine, Color.rgb(0x18, 0x20, 0x28), "tab-return")
+
+                assertTrue(device.click(x, y))
+                awaitPage(scenario, "ThemeLight")
+                awaitStatusBarTheme(scenario, engine, Color.WHITE, "light")
+                awaitTopMargin(scenario, engine, expectedPresent = true)
+                // The meta tag is now absent: this change is purely CSS, via a root attribute.
+                assertTrue(device.click(x, y))
+                awaitPage(scenario, "ThemeDark")
+                awaitStatusBarTheme(scenario, engine, Color.rgb(0x18, 0x20, 0x28), "css-only-dark")
+                awaitTopMargin(scenario, engine, expectedPresent = true)
+                scenario.onActivity { it.browserControllerForTesting().reload() }
+                awaitPage(scenario, "ThemeLight")
+                awaitTopMargin(scenario, engine, expectedPresent = true)
+                awaitStatusBarTheme(scenario, engine, Color.WHITE, "reload-light")
+            }
+        }
+    }
+
+    private fun awaitStatusBarTheme(
+        scenario: ActivityScenario<MainActivity>,
+        engine: AndroidBrowserEngineKind,
+        color: Int,
+        phase: String,
+    ) {
+        val expected = WebContentStatusBarAppearance(color, useDarkIcons = color == Color.WHITE)
+        val deadline = SystemClock.elapsedRealtime() + 8_000L
+        var actual: WebContentStatusBarAppearance? = null
+        var darkIcons = false
+        var overlayHeight = 0
+        var pixel = Color.TRANSPARENT
+        var lowerPixel = Color.TRANSPARENT
+        var visibleIconPixels = 0
+        var matched = false
+        val safeTop = safeTopPx(scenario)
+        while (SystemClock.elapsedRealtime() < deadline) {
+            scenario.onActivity { activity ->
+                val controller = activity.browserControllerForTesting()
+                actual = controller.selectedWebContentTopBarState?.statusBarAppearance
+                    ?: controller.selectedWebContentStatusBarBackdrop
+                darkIcons = WindowCompat.getInsetsController(activity.window, activity.window.decorView)
+                    .isAppearanceLightStatusBars
+                overlayHeight = activity.window.decorView.findViewWithTag<View>(
+                    dev.sk2andy.materialbrowser.ui.StatusBarStaticOverlayTestTags.Overlay,
+                )?.height ?: 0
+            }
+            val screenshot = InstrumentationRegistry.getInstrumentation().uiAutomation.takeScreenshot()
+            try {
+                pixel = screenshot.getPixel(screenshot.width / 4, safeTop / 2)
+                lowerPixel = screenshot.getPixel(screenshot.width / 4, safeTop - 2)
+                visibleIconPixels = statusBarContrastingIconPixels(screenshot, safeTop, expected.useDarkIcons)
+                // Android's appearance flag changes before the compositor finishes animating the icons.
+                // Require the rendered right-hand indicators to contrast as well as the native flag.
+                matched = actual == expected && darkIcons == expected.useDarkIcons &&
+                    pixel == color && lowerPixel == color && overlayHeight == safeTop && visibleIconPixels >= 30
+                if (matched || SystemClock.elapsedRealtime() + 300L >= deadline) {
+                    val file = java.io.File(context.getExternalFilesDir(null), "theme-${engine.name}-$phase.png")
+                    file.outputStream().use { screenshot.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
+                }
+            } finally {
+                screenshot.recycle()
+            }
+            if (matched) return
+            SystemClock.sleep(150L)
+        }
+        throw AssertionError("$engine $phase expected $expected; actual=$actual, darkIcons=$darkIcons, overlayHeight=$overlayHeight/$safeTop, pixel=${pixel.toUInt().toString(16)}, lowerPixel=${lowerPixel.toUInt().toString(16)}, contrastingIconPixels=$visibleIconPixels")
+    }
+
+    private fun statusBarContrastingIconPixels(
+        screenshot: android.graphics.Bitmap,
+        safeTop: Int,
+        darkIcons: Boolean,
+    ): Int {
+        val left = screenshot.width * 80 / 100
+        val width = screenshot.width * 97 / 100 - left
+        val pixels = IntArray(width * safeTop)
+        screenshot.getPixels(pixels, 0, width, left, 0, width, safeTop)
+        return pixels.count { pixel ->
+            val red = Color.red(pixel)
+            val green = Color.green(pixel)
+            val blue = Color.blue(pixel)
+            if (darkIcons) maxOf(red, green, blue) < 120 else minOf(red, green, blue) > 200
+        }
+    }
+
     private fun assertFixedControlsAfterCssProtection(engine: AndroidBrowserEngineKind) {
         assertTrue(store.saveAndroidBrowserEngineKind(engine))
         EdgeToEdgeSiteFixtureServer { target ->
@@ -1010,6 +1151,52 @@ class AutomaticSafeAreaInstrumentedTest {
                 const title = '$title|' + top;
                 if (document.title !== title) document.title = title;
               }, 100);
+            </script>
+        """.trimIndent()
+
+        val NATIVE_THEME_PAGE = """
+            <!doctype html><meta name="viewport" content="width=device-width,initial-scale=1">
+            <title>ThemeLight</title><meta name="theme-color" content="#ffffff">
+            <style>
+              html,body{margin:0;min-height:100vh;background:#fff;color:#182028}
+              html.dark,html.dark body{background:#182028;color:#fff}
+              header{position:fixed;top:0!important;left:0;right:0;height:64px;background:#fff;color:inherit}
+              html.dark header{background:#182028}
+              button{position:fixed;top:0!important;left:0;width:100px;height:50px}
+              main{margin:78px 12px}
+            </style>
+            <header><button style="top:0 !important">Theme</button></header><main>Website theme test</main>
+            <script>
+              document.querySelector('button').onclick = () => {
+                const dark = document.documentElement.classList.toggle('dark');
+                const theme = document.querySelector('meta[name=theme-color]');
+                if (theme) {
+                  if (dark) theme.content = '#182028';
+                  else theme.remove();
+                }
+                document.title = dark ? 'ThemeDark' : 'ThemeLight';
+              };
+            </script>
+        """.trimIndent()
+
+        val STANDALONE_THEME_PAGE = """
+            <!doctype html><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+            <title>ControlLight</title><meta name="theme-color" content="#ffffff">
+            <style>
+              html,body{margin:0;min-height:100vh;background:#fff;color:#304050}
+              html.dark,html.dark body{background:#304050;color:#fff}
+              header{position:fixed;top:var(--candy-safe-area-inset-top, env(safe-area-inset-top));left:0;right:0;height:64px;background:#fff;color:inherit}
+              html.dark header{background:#304050}
+              button{width:100px;height:50px}
+              main{margin:96px 12px}
+            </style>
+            <header><button>Theme</button></header><main>Standalone theme test</main>
+            <script>
+              document.querySelector('button').onclick = () => {
+                const dark = document.documentElement.classList.toggle('dark');
+                document.querySelector('meta[name=theme-color]').content = dark ? '#304050' : '#ffffff';
+                document.title = dark ? 'ControlDark' : 'ControlLight';
+              };
             </script>
         """.trimIndent()
 

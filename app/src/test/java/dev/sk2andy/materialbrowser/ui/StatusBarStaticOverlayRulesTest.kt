@@ -24,6 +24,22 @@ class StatusBarStaticOverlayRulesTest {
     }
 
     @Test
+    fun `solid palette can cover a taller cutout band without changing ordinary overlay`() {
+        assertEquals(
+            StatusBarStaticOverlayGeometry(statusBarHeightPx = 135, overlayHeightPx = 151),
+            StatusBarStaticOverlayRules.geometry(statusBarHeightPx = 75, density = 2f, solidSafeTopPx = 135),
+        )
+        assertEquals(
+            StatusBarStaticOverlayGeometry(statusBarHeightPx = 75, overlayHeightPx = 91),
+            StatusBarStaticOverlayRules.geometry(statusBarHeightPx = 75, density = 2f),
+        )
+        assertEquals(
+            StatusBarStaticOverlayGeometry(),
+            StatusBarStaticOverlayRules.geometry(statusBarHeightPx = 0, density = 2f, solidSafeTopPx = 135),
+        )
+    }
+
+    @Test
     fun `invalid density creates no overlay`() {
         assertEquals(
             StatusBarStaticOverlayGeometry(),

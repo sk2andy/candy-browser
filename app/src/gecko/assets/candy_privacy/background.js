@@ -422,6 +422,7 @@ function contentPolicy(policy) {
     topInsetPx: Number.isSafeInteger(policy?.topInsetPx) ? Math.max(0, policy.topInsetPx) : 0,
     cssSafeAreaTopInsetPx: Number.isSafeInteger(policy?.cssSafeAreaTopInsetPx) ?
       Math.max(0, policy.cssSafeAreaTopInsetPx) : 0,
+    nativeTopHeaderAppearanceEnabled: policy?.nativeTopHeaderAppearanceEnabled === true,
     geckoSafeAreaEnabled: policy?.geckoSafeAreaEnabled === true,
     addInsetToNegativeTop: policy?.addInsetToNegativeTop === true,
     recheckAddedElements: policy?.recheckAddedElements === true,

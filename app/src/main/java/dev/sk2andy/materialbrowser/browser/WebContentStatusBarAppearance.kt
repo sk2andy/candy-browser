@@ -9,6 +9,7 @@ internal data class WebContentStatusBarAppearance(
 
 internal data class WebContentTopBarState(
     val statusBarAppearance: WebContentStatusBarAppearance?,
+    val appearanceReported: Boolean = statusBarAppearance != null,
 )
 
 internal object WebContentStatusBarAppearanceRules {

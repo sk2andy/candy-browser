@@ -1761,6 +1761,74 @@ test('revision-only updates replay native header fallback without rebuilding its
   assert.equal(f.writes(), writes);
 });
 
+test('native header fallback refreshes its palette after CSS geometry is disabled', () => {
+  const f = fixture({ themeColor: '#ffffff', inspectVisibleContent: true });
+  const header = f.element('sticky', '0px', 'header');
+  header.rect = { top: 0, left: 0, width: 800, height: 56, right: 800, bottom: 56 };
+  header.computed.backgroundColor = 'rgb(255, 255, 255)';
+  unsafeHeaderControl(f, header);
+  f.start();
+  assert.deepEqual(f.fallbacks, [[1, 1, '#ffffff', true]]);
+  f.configure({ cssSafeAreaTopInsetPx: 0, nativeTopHeaderAppearanceEnabled: true, revision: 2 });
+  f.flush();
+  f.theme.setAttribute('content', '#182028');
+  f.mutate(f.theme, 'content');
+  f.flush();
+  assert.deepEqual(f.backdrops.at(-1), [1, 2, '#182028']);
+  assert.equal(f.diagnostics().active, false);
+  f.theme.setAttribute('content', 'transparent');
+  header.computed.backgroundColor = 'rgb(255, 255, 255)';
+  f.mutate(f.theme, 'content');
+  f.mutate(header, 'class');
+  f.flush();
+  assert.deepEqual(f.backdrops.at(-1), [1, 2, '#ffffff']);
+  const reports = f.backdrops.length;
+  f.mutate(header, 'class');
+  f.flush();
+  assert.equal(f.backdrops.length, reports, 'Unchanged appearance must not report again');
+  assert.equal(f.fallbacks.length, 1, 'Repaint must not request another geometry fallback');
+});
+
+test('remembered native margin reports its current page palette without geometry rediscovery', () => {
+  const f = fixture({ themeColor: '#ffffff' });
+  f.config.cssSafeAreaTopInsetPx = 0;
+  f.config.nativeTopHeaderAppearanceEnabled = true;
+  f.start();
+  assert.deepEqual(f.backdrops, [[1, 1, '#ffffff']]);
+  assert.deepEqual(f.fallbacks, []);
+  assert.equal(f.diagnostics().active, false);
+  const writes = f.ruleWrites();
+  const rectReads = f.reads.rect;
+  f.configure({ revision: 2 });
+  f.flush();
+  assert.deepEqual(f.backdrops.at(-1), [1, 2, '#ffffff']);
+  assert.equal(f.ruleWrites(), writes);
+  assert.equal(f.reads.rect, rectReads, 'Delivery revision must not rediscover geometry');
+  f.theme.setAttribute('content', 'transparent');
+  f.body.computed.backgroundColor = 'rgb(24, 32, 40)';
+  f.mutate(f.body, 'data-theme');
+  f.flush();
+  assert.deepEqual(f.backdrops.at(-1), [1, 2, '#182028']);
+  const reports = f.backdrops.length;
+  const reads = { ...f.reads };
+  const unrelated = f.element('static', 'auto');
+  f.mutate(unrelated, 'class');
+  f.flush();
+  f.event('scroll');
+  f.flush();
+  assert.equal(f.backdrops.length, reports);
+  assert.deepEqual(f.reads, reads, 'Unrelated mutations and scrolling do not measure styles or layout');
+  assert.equal(f.timers.size, 0, 'No recurring color or layout checks');
+  // Current generation gets its own fresh palette, including an explicit clear.
+  f.body.computed.backgroundColor = 'transparent';
+  f.configure({ navigationGeneration: 2, revision: 3 });
+  f.flush();
+  assert.deepEqual(f.backdrops.at(-1), [2, 3, null]);
+  f.configure({ nativeTopHeaderAppearanceEnabled: false, revision: 4 });
+  f.flush();
+  assert.equal(f.timers.size, 0);
+});
+
 test('revision-only updates replay backdrop color and clear with current freshness', () => {
   const f = fixture({ viewportContent: 'viewport-fit=cover', themeColor: '#ff4500' });
   const header = f.element('sticky', '32px', 'header');

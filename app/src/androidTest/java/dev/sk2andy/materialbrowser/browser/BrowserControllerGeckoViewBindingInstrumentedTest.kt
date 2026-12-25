@@ -2813,6 +2813,8 @@ class BrowserControllerGeckoViewBindingInstrumentedTest {
                 ),
             )
             assertEquals(0, session.privacyPolicies.last().cssSafeAreaTopInsetPx)
+            assertTrue(session.privacyPolicies.last().nativeTopHeaderAppearanceEnabled)
+            session.privacyPolicies.clear()
             browserController.dispatchSelectedGeckoPrivacyEventForTesting(
                 GeckoPrivacyEvent(
                     requestUrl = "",
@@ -2826,11 +2828,13 @@ class BrowserControllerGeckoViewBindingInstrumentedTest {
                 ),
             )
 
-            session.privacyPolicies.clear()
+            assertEquals(0xFFFF4500.toInt(), browserController.selectedWebContentTopBarState?.statusBarAppearance?.colorArgb)
+            assertEquals(emptyList<GeckoPrivacyPolicy>(), session.privacyPolicies)
+            assertEquals(96, browserController.previewTopInsetPx(tabId))
             engineEvent(BrowserEngineEventType.StateChanged, homeUrl)
 
             assertEquals(
-                0xFF123456.toInt(),
+                0xFFFF4500.toInt(),
                 browserController.selectedWebContentTopBarState?.statusBarAppearance?.colorArgb,
             )
             assertEquals(null, browserController.selectedWebContentStatusBarBackdrop)
@@ -2849,7 +2853,21 @@ class BrowserControllerGeckoViewBindingInstrumentedTest {
                 ),
             )
             assertEquals(null, browserController.selectedWebContentStatusBarBackdrop)
+            assertEquals(0xFFFF4500.toInt(), browserController.selectedWebContentTopBarState?.statusBarAppearance?.colorArgb)
 
+            browserController.dispatchSelectedGeckoPrivacyEventForTesting(
+                GeckoPrivacyEvent(
+                    requestUrl = "",
+                    pageUrl = homeUrl,
+                    ruleId = null,
+                    wasBlocked = false,
+                    isBuiltIn = true,
+                    isCompatibilityObservation = false,
+                    statusBarBackdropNavigationGeneration = 2,
+                ),
+            )
+            assertEquals(WebContentTopBarState(null, appearanceReported = true), browserController.selectedWebContentTopBarState)
+            assertEquals(96, browserController.previewTopInsetPx(tabId))
             session.privacyPolicies.clear()
             engineEvent(BrowserEngineEventType.StateChanged, homeUrl, title = "Reddit")
             assertEquals(emptyList<GeckoPrivacyPolicy>(), session.privacyPolicies)

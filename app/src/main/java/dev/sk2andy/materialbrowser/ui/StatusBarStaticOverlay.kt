@@ -175,11 +175,14 @@ internal object StatusBarStaticOverlayRules {
     fun geometry(
         statusBarHeightPx: Int,
         density: Float,
+        solidSafeTopPx: Int = 0,
     ): StatusBarStaticOverlayGeometry {
-        val safeStatusBarHeight = statusBarHeightPx.coerceAtLeast(0)
-        if (safeStatusBarHeight == 0 || !density.isFinite() || density <= 0f) {
+        if (statusBarHeightPx <= 0 || !density.isFinite() || density <= 0f) {
             return StatusBarStaticOverlayGeometry()
         }
+        // The solid website palette must cover the whole safe top band, which
+        // can exceed the nominal status bar height on a display-cutout device.
+        val safeStatusBarHeight = maxOf(statusBarHeightPx, solidSafeTopPx)
         val fadeHeightPx = (STATUS_BAR_TRANSPARENT_BUFFER_DP * density).roundToInt()
         return StatusBarStaticOverlayGeometry(
             statusBarHeightPx = safeStatusBarHeight,

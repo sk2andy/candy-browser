@@ -434,6 +434,23 @@ test('Gecko CSS configuration is bounded, hot-applied and independent of the dor
   assert.equal(harness.CandyContentTopInset.cssSafeAreaConfiguration().enabled, false);
 });
 
+test('native header appearance policy crosses both Gecko bridges only on explicit true', () => {
+  const source = readFileSync(new URL('../app/src/gecko/assets/candy_privacy/background.js', import.meta.url), 'utf8');
+  const contentPolicy = source.split('function contentPolicy(policy) {')[1].split('function publishContentPolicy')[0];
+  const background = vm.createContext({});
+  vm.runInContext(`function contentPolicy(policy) {${contentPolicy}`, background);
+  const harness = bridgeHarness(performanceFixture().api);
+  let revision = 0;
+  for (const value of [undefined, 'true', 1, true, false]) {
+    const policy = background.contentPolicy({ revision: ++revision, nativeTopHeaderAppearanceEnabled: value,
+      cssSafeAreaTopInsetPx: 0, geckoSafeAreaEnabled: true });
+    harness.applyPolicy(policy);
+    const config = harness.CandyContentTopInset.cssSafeAreaConfiguration();
+    assert.equal(config.nativeTopHeaderAppearanceEnabled, value === true);
+    assert.equal(config.cssSafeAreaTopInsetPx, 0);
+  }
+});
+
 test('negative top inset addition crosses background and bridge only on explicit true', () => {
   const source = readFileSync(new URL(
     '../app/src/gecko/assets/candy_privacy/background.js', import.meta.url,

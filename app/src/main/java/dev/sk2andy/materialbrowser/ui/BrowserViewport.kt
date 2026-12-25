@@ -811,11 +811,12 @@ private fun ActiveBrowserEngineView(
             sdkInt = Build.VERSION.SDK_INT,
         ) == BrowserBackdropBlurMode.ViewHierarchyCapture
     val density = LocalDensity.current
+    val refreshIndicatorTopInsetPx = WindowInsets.safeDrawing.getTop(density)
     val statusBarGeometry = StatusBarStaticOverlayRules.geometry(
         statusBarHeightPx = WindowInsets.statusBars.getTop(density),
         density = density.density,
+        solidSafeTopPx = if (solidStatusBarOverlay) refreshIndicatorTopInsetPx else 0,
     )
-    val refreshIndicatorTopInsetPx = WindowInsets.safeDrawing.getTop(density)
     val selectedTabId = controller.selectedTabId
     val engineViewRevision = controller.engineViewRevision
     var pullRefreshRequested by remember(selectedTabId) { mutableStateOf(false) }
