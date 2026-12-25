@@ -877,7 +877,9 @@
     <string name="capsule_open_full_candy">Volledig Candy</string>
     <string name="capsule_settings_title">Site Capsules</string>
     <string name="capsule_settings_empty">Nog geen Site Capsules opgeslagen. Voeg er één toe van het menu van een geladen website.</string>
-    <string name="capsule_settings_launcher_note">Candy kan bekende sneltoetsen updaten of uitschakelen, maar de opstarters rapporteren niet betrouwbaar wanneer u een aangesloten pictogram verwijdert.</string>
+    <string name="capsule_settings_launcher_note">Gebruik het startschermpictogram om bestaande Site Capsules opnieuw toe te voegen, ook na wisselen van launcher.</string>
+    <string name="capsule_repin_action">Opnieuw toevoegen</string>
+    <string name="capsule_repin_unavailable">Deze Site Capsule is niet meer beschikbaar.</string>
     <string name="capsule_delete_title">Verwijderen Site Capsule?</string>
     <string name="capsule_delete_message">De Candy configuratie zal worden verwijderd en de sneltoets wordt uitgeschakeld. Een starter mag een uitgeschakeld pictogram behouden totdat u het verwijdert.</string>
     <string name="capsule_delete_dedicated_message">Alleen het Capsule verwijderen, of ook het toegewijde Candy profiel? Gescheiden cookies en sitegegevens worden alleen verwijderd wanneer eigen opslag is ingeschakeld.</string>

@@ -863,7 +863,9 @@
     <string name="capsule_open_full_candy">완전 Candy</string>
     <string name="capsule_settings_title">Site Capsules</string>
     <string name="capsule_settings_empty">아직 저장된 Site Capsules가 없습니다. 로드된 웹사이트의 메뉴에서 하나를 추가합니다.</string>
-    <string name="capsule_settings_launcher_note">Candy는 알려진 바로가기를 업데이트하거나 비활성화할 수 있지만, 런처는 고정 아이콘을 제거했는지 확실히 알려주지 않습니다.</string>
+    <string name="capsule_settings_launcher_note">홈 화면 아이콘을 사용해 런처를 변경한 후에도 기존 사이트 캡슐을 다시 추가할 수 있습니다.</string>
+    <string name="capsule_repin_action">다시 추가</string>
+    <string name="capsule_repin_unavailable">이 사이트 캡슐은 더 이상 사용할 수 없습니다.</string>
     <string name="capsule_delete_title">삭제 Site Capsule?</string>
     <string name="capsule_delete_message">Candy 설정이 삭제되고 바로가기가 비활성화됩니다. 직접 제거할 때까지 런처에 비활성화된 아이콘이 남을 수 있습니다.</string>
     <string name="capsule_delete_dedicated_message">Capsule만 삭제하거나 전용 Candy 프로필도 삭제하세요? 별도의 쿠키와 사이트 데이터는 자체 저장 기능이 활성화되었을 때만 삭제됩니다.</string>

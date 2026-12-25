@@ -248,6 +248,7 @@ internal fun SettingsScreen(
     onDiscoverFeeds: () -> Unit = {},
     onPrivacyXRay: () -> Unit,
     onPermissionRadar: () -> Unit,
+    onRepinCapsule: (SiteCapsule) -> Unit,
     onEditCapsule: (SiteCapsule) -> Unit,
     onDeleteCapsule: (SiteCapsule) -> Unit,
     onToggleUserScript: (id: String, enabled: Boolean, onResult: (String?) -> Unit) -> Unit,
@@ -797,6 +798,7 @@ internal fun SettingsScreen(
 
                 SettingsDestination.SiteCapsules -> SiteCapsulesSettingsPage(
                     siteCapsules = siteCapsules,
+                    onRepinCapsule = onRepinCapsule,
                     onEditCapsule = onEditCapsule,
                     onDeleteCapsule = onDeleteCapsule,
                     onBack = { onDestinationChanged(settingsParent(currentDestination)) },

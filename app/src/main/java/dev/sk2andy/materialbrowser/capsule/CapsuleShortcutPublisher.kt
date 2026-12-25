@@ -11,6 +11,13 @@ import androidx.core.graphics.drawable.IconCompat
 import dev.sk2andy.materialbrowser.MainActivity
 import dev.sk2andy.materialbrowser.SiteCapsuleLauncherActivity
 
+internal enum class CapsulePinResult {
+    Requested,
+    Unsupported,
+    Failed,
+    Unavailable,
+}
+
 class CapsuleShortcutPublisher(private val context: Context) {
     fun isPinningSupported(): Boolean = ShortcutManagerCompat.isRequestPinShortcutSupported(context)
 

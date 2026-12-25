@@ -929,7 +929,9 @@
     <string name="capsule_open_full_candy">Candy complet</string>
     <string name="capsule_settings_title">Site Capsules</string>
     <string name="capsule_settings_empty">Aucune Site Capsule. Ajoutez-en une depuis le menu ⋮ d’un site chargé.</string>
-    <string name="capsule_settings_launcher_note">Candy peut mettre à jour ou désactiver les raccourcis connus, mais les lanceurs ne signalent pas fiablement leur suppression.</string>
+    <string name="capsule_settings_launcher_note">Utilisez l’icône de l’écran d’accueil pour ajouter à nouveau des Site Capsules existantes, même après un changement de lanceur.</string>
+    <string name="capsule_repin_action">Ajouter à nouveau</string>
+    <string name="capsule_repin_unavailable">Cette Site Capsule n’est plus disponible.</string>
     <string name="capsule_delete_title">Supprimer la Site Capsule ?</string>
     <string name="capsule_delete_message">La configuration sera supprimée et le raccourci désactivé. Le lanceur peut garder une icône désactivée.</string>
     <string name="capsule_delete_dedicated_message">Supprimer seulement la Capsule ou aussi son profil Candy dédié ? Les cookies et données de site séparés ne sont supprimés que si le stockage propre était activé.</string>

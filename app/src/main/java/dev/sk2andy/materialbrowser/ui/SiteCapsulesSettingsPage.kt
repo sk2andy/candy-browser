@@ -9,25 +9,32 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.PlainTooltip
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TooltipBox
+import androidx.compose.material3.TooltipDefaults
+import androidx.compose.material3.rememberTooltipState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.sk2andy.materialbrowser.R
 import dev.sk2andy.materialbrowser.browser.AddressResolver
 import dev.sk2andy.materialbrowser.capsule.SiteCapsule
-import dev.sk2andy.materialbrowser.ui.theme.browserChromeColor
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun SiteCapsulesSettingsPage(
     siteCapsules: List<SiteCapsule>,
+    onRepinCapsule: (SiteCapsule) -> Unit,
     onEditCapsule: (SiteCapsule) -> Unit,
     onDeleteCapsule: (SiteCapsule) -> Unit,
     onBack: () -> Unit,
@@ -79,6 +86,20 @@ internal fun SiteCapsulesSettingsPage(
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
+                            }
+                            val repinLabel = stringResource(R.string.capsule_repin_action)
+                            TooltipBox(
+                                positionProvider = TooltipDefaults.rememberTooltipPositionProvider(),
+                                tooltip = { PlainTooltip { Text(repinLabel) } },
+                                state = rememberTooltipState(),
+                            ) {
+                                IconButton(onClick = { onRepinCapsule(capsule) }) {
+                                    Icon(
+                                        painter = painterResource(R.drawable.ic_symbol_add_to_home_screen),
+                                        contentDescription = repinLabel,
+                                        tint = MaterialTheme.colorScheme.primary,
+                                    )
+                                }
                             }
                             IconButton(onClick = { onEditCapsule(capsule) }) {
                                 Icon(

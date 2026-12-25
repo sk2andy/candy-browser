@@ -929,7 +929,9 @@
     <string name="capsule_open_full_candy">Candy completo</string>
     <string name="capsule_settings_title">Site Capsules</string>
     <string name="capsule_settings_empty">Ainda não existem Site Capsules. Adiciona uma no menu ⋮ de um site carregado.</string>
-    <string name="capsule_settings_launcher_note">O Candy pode atualizar ou desativar atalhos conhecidos, mas os iniciadores não comunicam de forma fiável quando removes um ícone.</string>
+    <string name="capsule_settings_launcher_note">Use o ícone do ecrã inicial para voltar a adicionar Site Capsules existentes, mesmo após mudar de lançador.</string>
+    <string name="capsule_repin_action">Adicionar novamente</string>
+    <string name="capsule_repin_unavailable">Esta Site Capsule já não está disponível.</string>
     <string name="capsule_delete_title">Eliminar Site Capsule?</string>
     <string name="capsule_delete_message">A configuração será eliminada e o atalho desativado. O iniciador pode manter um ícone desativado.</string>
     <string name="capsule_delete_dedicated_message">Eliminar apenas a Capsule ou também o perfil Candy dedicado? Cookies e dados de sites separados só são eliminados se o armazenamento próprio estava ativo.</string>

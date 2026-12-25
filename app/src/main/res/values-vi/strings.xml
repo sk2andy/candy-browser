@@ -863,7 +863,9 @@
     <string name="capsule_open_full_candy">đầy đủ Candy</string>
     <string name="capsule_settings_title">Site Capsules</string>
     <string name="capsule_settings_empty">Chưa lưu Site Capsules Thêm một từ một trang web tải  của  menu.</string>
-    <string name="capsule_settings_launcher_note">Candy có thể cập nhật hoặc tắt lối tắt đã biết, nhưng trình khởi chạy không thông báo chính xác khi bạn xóa biểu tượng đã ghim.</string>
+    <string name="capsule_settings_launcher_note">Dùng biểu tượng màn hình chính để thêm lại các Site Capsule hiện có, ngay cả sau khi đổi trình khởi chạy.</string>
+    <string name="capsule_repin_action">Thêm lại</string>
+    <string name="capsule_repin_unavailable">Site Capsule này không còn khả dụng.</string>
     <string name="capsule_delete_title">Xóa Site Capsule?</string>
     <string name="capsule_delete_message">Cấu hình Candy sẽ bị xóa và lối tắt bị tắt. Trình khởi chạy có thể giữ biểu tượng bị tắt cho đến khi bạn tự xóa.</string>
     <string name="capsule_delete_dedicated_message">Chỉ xóa Capsule, hoặc cũng là hồ sơ Candy dành riêng của nó? Các cookie riêng biệt và dữ liệu trang web chỉ bị xóa khi lưu trữ riêng được kích hoạt.</string>

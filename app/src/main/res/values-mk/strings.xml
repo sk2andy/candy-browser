@@ -877,7 +877,9 @@
     <string name="capsule_open_full_candy">Целосен Candy</string>
     <string name="capsule_settings_title">Site Capsules</string>
     <string name="capsule_settings_empty">Сè уште нема зачувани Site Capsules. Додајте една од менито ⋮ на вчитана веб-страница.</string>
-    <string name="capsule_settings_launcher_note">Candy може да ги ажурира или оневозможи познатите кратенки, но стартувачите не известуваат сигурно кога ќе отстраните прикачена икона.</string>
+    <string name="capsule_settings_launcher_note">Користете ја иконата за почетниот екран за повторно додавање на постојните Site Capsules, дури и по промена на стартерот.</string>
+    <string name="capsule_repin_action">Додај повторно</string>
+    <string name="capsule_repin_unavailable">Оваа Site Capsule повеќе не е достапна.</string>
     <string name="capsule_delete_title">Избришете Site Capsule?</string>
     <string name="capsule_delete_message">Конфигурацијата Candy ќе биде избришана и нејзиниот пречен пат ќе биде оневозможен. Лансерот може да ја задржи деактивираната икона додека не ја отстраните.</string>
     <string name="capsule_delete_dedicated_message">Избришете само профилот Capsule, или и неговиот посветен Candy профил? Одделни колачиња и податоци за локацијата се бришат само кога е вклучено сопствено складирање.</string>

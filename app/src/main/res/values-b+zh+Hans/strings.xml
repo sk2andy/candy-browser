@@ -863,7 +863,9 @@
     <string name="capsule_open_full_candy">完全的 Candy</string>
     <string name="capsule_settings_title">Site Capsules</string>
     <string name="capsule_settings_empty">没有 Site Capsules 保存. 添加一个从已加载的网站的菜单.</string>
-    <string name="capsule_settings_launcher_note">Candy 可以更新或停用已知快捷方式，但启动器无法可靠报告你何时移除了固定图标。</string>
+    <string name="capsule_settings_launcher_note">使用主屏幕图标重新添加现有站点胶囊，即使切换了启动器也可以。</string>
+    <string name="capsule_repin_action">重新添加</string>
+    <string name="capsule_repin_unavailable">此站点胶囊已不可用。</string>
     <string name="capsule_delete_title">删除 Site Capsule?</string>
     <string name="capsule_delete_message">将删除 Candy 配置并停用其快捷方式。启动器可能保留已停用的图标，直到你手动移除。</string>
     <string name="capsule_delete_dedicated_message">仅删除Capsule,还删除其专用 Candy 配置文件? 单独的cookie和网站数据只有在启用自主存储时才会被删除.</string>

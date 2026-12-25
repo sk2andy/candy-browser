@@ -877,7 +877,9 @@
     <string name="capsule_open_full_candy">Πλήρης Candy</string>
     <string name="capsule_settings_title">Site Capsules</string>
     <string name="capsule_settings_empty">Δεν έχουν αποθηκευτεί ακόμα Site Capsules. Προσθέστε μία από το μενού ⋮ μιας φορτωμένης ιστοσελίδας.</string>
-    <string name="capsule_settings_launcher_note">Candy μπορεί να ενημερώσει ή να απενεργοποιήσει γνωστές συντομεύσεις, αλλά οι εκτοξευτές δεν αναφέρουν αξιόπιστα όταν αφαιρείτε ένα καρφιτσωμένο εικονίδιο.</string>
+    <string name="capsule_settings_launcher_note">Χρησιμοποιήστε το εικονίδιο της αρχικής οθόνης για να προσθέσετε ξανά υπάρχουσες Site Capsules, ακόμη και μετά την αλλαγή εκκινητή.</string>
+    <string name="capsule_repin_action">Προσθήκη ξανά</string>
+    <string name="capsule_repin_unavailable">Αυτή η Site Capsule δεν είναι πλέον διαθέσιμη.</string>
     <string name="capsule_delete_title">Διαγραφή Site Capsule;</string>
     <string name="capsule_delete_message">Η διάταξη Candy θα διαγραφεί και η συντόμευσή της θα απενεργοποιηθεί. Ένας εκτοξευτής μπορεί να κρατήσει ένα απενεργοποιημένο εικονίδιο μέχρι να το αφαιρέσετε.</string>
     <string name="capsule_delete_dedicated_message">Διαγράψτε μόνο το Capsule ή και το ειδικό Candy προφίλ του; Τα ξεχωριστά cookies και τα δεδομένα της ιστοσελίδας διαγράφονται μόνο όταν η αποθήκευση ήταν ενεργοποιημένη.</string>

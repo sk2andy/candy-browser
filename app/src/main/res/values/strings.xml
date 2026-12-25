@@ -966,7 +966,9 @@
     <string name="capsule_open_full_candy">Full Candy</string>
     <string name="capsule_settings_title">Site Capsules</string>
     <string name="capsule_settings_empty">No Site Capsules saved yet. Add one from a loaded website’s ⋮ menu.</string>
-    <string name="capsule_settings_launcher_note">Candy can update or disable known shortcuts, but launchers do not reliably report when you remove a pinned icon.</string>
+    <string name="capsule_settings_launcher_note">Use the home-screen icon to add existing Site Capsules again, even after switching launchers.</string>
+    <string name="capsule_repin_action">Add again</string>
+    <string name="capsule_repin_unavailable">This Site Capsule is no longer available.</string>
     <string name="capsule_delete_title">Delete Site Capsule?</string>
     <string name="capsule_delete_message">The Candy configuration will be deleted and its shortcut disabled. A launcher may keep a disabled icon until you remove it.</string>
     <string name="capsule_delete_dedicated_message">Delete only the Capsule, or also its dedicated Candy profile? Separate cookies and site data are deleted only when Own storage was enabled.</string>

@@ -925,7 +925,9 @@
     <string name="capsule_open_full_candy">Volles Candy</string>
     <string name="capsule_settings_title">Site Capsules</string>
     <string name="capsule_settings_empty">Noch keine Site Capsules gespeichert. Füge eine über das ⋮-Menü einer geladenen Website hinzu.</string>
-    <string name="capsule_settings_launcher_note">Candy kann bekannte Verknüpfungen aktualisieren oder deaktivieren; Launcher melden entfernte Pins aber nicht verlässlich.</string>
+    <string name="capsule_settings_launcher_note">Über das Homescreen-Symbol kannst du vorhandene Site Capsules erneut hinzufügen, auch nach einem Launcher-Wechsel.</string>
+    <string name="capsule_repin_action">Erneut hinzufügen</string>
+    <string name="capsule_repin_unavailable">Diese Site Capsule ist nicht mehr verfügbar.</string>
     <string name="capsule_delete_title">Site Capsule löschen?</string>
     <string name="capsule_delete_message">Die Candy-Konfiguration wird gelöscht und ihre Verknüpfung deaktiviert. Im Launcher kann ein deaktiviertes Icon bleiben, bis du es entfernst.</string>
     <string name="capsule_delete_dedicated_message">Nur die Capsule oder auch ihr dediziertes Candy-Profil löschen? Separate Cookies und Website-Daten werden nur bei aktiviertem „Eigener Speicher“ entfernt.</string>

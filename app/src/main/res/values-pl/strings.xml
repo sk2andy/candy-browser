@@ -902,7 +902,9 @@
     <string name="capsule_open_full_candy">Pełne Candy</string>
     <string name="capsule_settings_title">Site Capsules</string>
     <string name="capsule_settings_empty">Nie zapisano jeszcze Site Capsules. Dodaj jedną z menu ⋮ wczytanej witryny.</string>
-    <string name="capsule_settings_launcher_note">Candy może aktualizować i wyłączać znane skróty, ale programy uruchamiające nie zgłaszają wiarygodnie usunięcia przypiętej ikony.</string>
+    <string name="capsule_settings_launcher_note">Użyj ikony ekranu głównego, aby ponownie dodać istniejące Site Capsules, także po zmianie programu uruchamiającego.</string>
+    <string name="capsule_repin_action">Dodaj ponownie</string>
+    <string name="capsule_repin_unavailable">Ta Site Capsule nie jest już dostępna.</string>
     <string name="capsule_delete_title">Usunąć Site Capsule?</string>
     <string name="capsule_delete_message">Konfiguracja Candy zostanie usunięta, a skrót wyłączony. Program uruchamiający może zachować wyłączoną ikonę do czasu jej usunięcia.</string>
     <string name="capsule_delete_dedicated_message">Usunąć tylko Capsule czy także jej dedykowany profil Candy? Osobne pliki cookie i dane witryn zostaną usunięte tylko wtedy, gdy włączono osobną pamięć.</string>

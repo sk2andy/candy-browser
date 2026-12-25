@@ -863,7 +863,9 @@
     <string name="capsule_open_full_candy">完全的 Candy</string>
     <string name="capsule_settings_title">Site Capsules</string>
     <string name="capsule_settings_empty">沒有 Site Capsules 儲存. 新增一個從已載入的網站的選單.</string>
-    <string name="capsule_settings_launcher_note">Candy 可以更新或停用已知捷徑，但啟動器無法可靠報告你何時移除了固定圖示。</string>
+    <string name="capsule_settings_launcher_note">使用主畫面圖示重新新增現有網站膠囊，即使切換啟動器也可以。</string>
+    <string name="capsule_repin_action">重新新增</string>
+    <string name="capsule_repin_unavailable">此網站膠囊已無法使用。</string>
     <string name="capsule_delete_title">刪除 Site Capsule?</string>
     <string name="capsule_delete_message">將刪除 Candy 配置並停用其捷徑。啟動器可能保留已停用的圖示，直到你手動移除。</string>
     <string name="capsule_delete_dedicated_message">僅刪除Capsule,還刪除其專用 Candy 設定檔? 單獨的cookie和網站資料只有在啟用自主儲存時才會被刪除.</string>

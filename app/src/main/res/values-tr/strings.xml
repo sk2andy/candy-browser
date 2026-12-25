@@ -877,7 +877,9 @@
     <string name="capsule_open_full_candy">Tam Candy</string>
     <string name="capsule_settings_title">Site Capsules</string>
     <string name="capsule_settings_empty">Henüz Site Capsules kaydedilmedi. Yüklenen bir sitenin ⋮ menüsünden ekleyebilirsiniz.</string>
-    <string name="capsule_settings_launcher_note">Candy bilinen kısayolları güncelleyebilir veya devre dışı bırakabilir, ancak sabitlenmiş bir simge kaldırıldığında başlatıcılar güvenilir bir şekilde rapor vermez.</string>
+    <string name="capsule_settings_launcher_note">Başlatıcıyı değiştirdikten sonra bile mevcut Site Capsules öğelerini yeniden eklemek için ana ekran simgesini kullanın.</string>
+    <string name="capsule_repin_action">Yeniden ekle</string>
+    <string name="capsule_repin_unavailable">Bu Site Capsule artık kullanılamıyor.</string>
     <string name="capsule_delete_title">Silmek Site Capsule?</string>
     <string name="capsule_delete_message">Candy yapılandırması silinecek ve kısayolu devre dışı bırakılacak. Bir fırlatıcı, kaldırıncaya kadar devre dışı bırakılmış bir simgeyi tutabilir.</string>
     <string name="capsule_delete_dedicated_message">Sadece Capsule veya özel Candy profilini de silmek ister misiniz? Ayrı çerezler ve site verileri yalnızca Kendi depolama etkinleştirildiğinde silinir.</string>

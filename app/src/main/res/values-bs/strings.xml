@@ -890,7 +890,9 @@
     <string name="capsule_open_full_candy">Puni Candy</string>
     <string name="capsule_settings_title">Site Capsules</string>
     <string name="capsule_settings_empty">Još nema sačuvanih Site Capsules. Dodajte jednu iz menija ⋮ učitane web-stranice.</string>
-    <string name="capsule_settings_launcher_note">Candy može ažurirati ili onemogućiti poznate prečice, ali pokretači ne prijavljuju pouzdano uklanjanje prikačene ikone.</string>
+    <string name="capsule_settings_launcher_note">Pomoću ikone početnog ekrana ponovo dodajte postojeće Site Capsules, čak i nakon promjene pokretača.</string>
+    <string name="capsule_repin_action">Dodaj ponovo</string>
+    <string name="capsule_repin_unavailable">Ova Site Capsule više nije dostupna.</string>
     <string name="capsule_delete_title">Izbrišite Site Capsule?</string>
     <string name="capsule_delete_message">Candy konfiguracija će biti izbrisana i njena prečica onemogućena. Lanser može zadržati onemogućenu ikonu dok je ne uklonite.</string>
     <string name="capsule_delete_dedicated_message">Izbrišite samo Capsule, ili i njegov posvećeni Candy profil? Odvojeni kolačići i podaci o lokaciji brišu se samo kada je omogućeno sopstveno skladištenje.</string>

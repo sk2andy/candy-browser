@@ -41,6 +41,7 @@ import dev.sk2andy.materialbrowser.browser.userscript.ToppingCatalogRules
 import dev.sk2andy.materialbrowser.browser.userscript.ToppingVerifier
 import dev.sk2andy.materialbrowser.browser.userscript.UserScriptParser
 import dev.sk2andy.materialbrowser.browser.userscript.UserScriptRunAt
+import dev.sk2andy.materialbrowser.capsule.CapsulePinResult
 import dev.sk2andy.materialbrowser.capsule.SiteCapsule
 import dev.sk2andy.materialbrowser.data.ToppingCatalogRefreshResult
 import dev.sk2andy.materialbrowser.data.AppLanguagePreferences
@@ -416,6 +417,15 @@ internal fun BrowserSettingsOverlay(
             onOpenDefaultBrowserSettings = controller::openDefaultBrowserSettings,
             onPrivacyXRay = onOpenPrivacyXRay,
             onPermissionRadar = onOpenPermissionRadar,
+            onRepinCapsule = { capsule ->
+                val message = when (controller.requestSiteCapsulePin(capsule.id)) {
+                    CapsulePinResult.Requested -> null // The launcher owns confirmation and placement.
+                    CapsulePinResult.Unsupported -> R.string.capsule_pinning_unsupported
+                    CapsulePinResult.Failed -> R.string.capsule_pin_failed
+                    CapsulePinResult.Unavailable -> R.string.capsule_repin_unavailable
+                }
+                message?.let { Toast.makeText(context, resources.getString(it), Toast.LENGTH_SHORT).show() }
+            },
             onEditCapsule = onEditCapsule,
             onDeleteCapsule = onDeleteCapsule,
             onToggleUserScript = { id, enabled, onResult ->

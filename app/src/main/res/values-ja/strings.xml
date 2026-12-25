@@ -863,7 +863,9 @@
     <string name="capsule_open_full_candy">完全 Candy</string>
     <string name="capsule_settings_title">Site Capsules</string>
     <string name="capsule_settings_empty">Site Capsules はまだ保存されていません. ダウンロードしたウェブサイトのメニューから1つ追加します.</string>
-    <string name="capsule_settings_launcher_note">Candy は既知のショートカットを更新または無効にできます。ただし、固定したアイコンが削除されたことをランチャーが確実に通知するわけではありません。</string>
+    <string name="capsule_settings_launcher_note">ホーム画面アイコンから、ランチャーを切り替えた後でも既存のサイトカプセルを再追加できます。</string>
+    <string name="capsule_repin_action">再追加</string>
+    <string name="capsule_repin_unavailable">このサイトカプセルはもう利用できません。</string>
     <string name="capsule_delete_title">Site Capsuleを削除する?</string>
     <string name="capsule_delete_message">Candy の設定が削除され、ショートカットが無効になります。無効なアイコンは、手動で削除するまでランチャーに残る場合があります。</string>
     <string name="capsule_delete_dedicated_message">Capsuleだけ削除するか,その専用 Candy プロファイルも削除しますか? 個々のクッキーとサイトデータは,独自のストレージが有効になったときにのみ削除されます.</string>

@@ -890,7 +890,9 @@
     <string name="capsule_open_full_candy">Candy complet</string>
     <string name="capsule_settings_title">Site Capsules</string>
     <string name="capsule_settings_empty">Nu există încă Site Capsules salvate. Adăugați una din meniul ⋮ al unui site încărcat.</string>
-    <string name="capsule_settings_launcher_note">Candy poate actualiza sau dezactiva scurtăturile cunoscute, dar lansatoarele nu raportează sigur când eliminați o pictogramă fixată.</string>
+    <string name="capsule_settings_launcher_note">Folosește pictograma ecranului de pornire pentru a adăuga din nou Site Capsules existente, chiar și după schimbarea lansatorului.</string>
+    <string name="capsule_repin_action">Adaugă din nou</string>
+    <string name="capsule_repin_unavailable">Această Site Capsule nu mai este disponibilă.</string>
     <string name="capsule_delete_title">Să şterg Site Capsule?</string>
     <string name="capsule_delete_message">Configurația Candy va fi ștearsă și scurtătura sa dezactivată. Un lansator poate păstra o pictogramă dezactivată până când o înlăturaţi.</string>
     <string name="capsule_delete_dedicated_message">Se șterge numai profilul Capsule, sau se șterge și profilul său dedicat Candy? Cookie-urile separate și datele site-ului sunt șterse numai atunci când stocarea proprie a fost activată.</string>

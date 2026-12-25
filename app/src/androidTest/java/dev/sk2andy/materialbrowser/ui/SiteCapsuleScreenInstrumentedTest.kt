@@ -102,7 +102,7 @@ class SiteCapsuleScreenInstrumentedTest {
     }
 
     @Test
-    fun settingsListShowsExplicitEditActionForExistingCapsule() {
+    fun settingsListShowsRepinEditAndDeleteActionsForExistingCapsule() {
         val capsule = SiteCapsule(
             id = "04a74ad8-7533-460c-bfbf-a135968940d5",
             name = "Example Capsule",
@@ -111,18 +111,27 @@ class SiteCapsuleScreenInstrumentedTest {
             createdAtMillis = 1L,
             updatedAtMillis = 2L,
         )
+        val repinned = AtomicReference<SiteCapsule?>()
         val edited = AtomicReference<SiteCapsule?>()
         val deleted = AtomicReference<SiteCapsule?>()
         composeRule.setContent {
             MaterialTheme {
                 SiteCapsulesSettingsPage(
                     siteCapsules = listOf(capsule),
+                    onRepinCapsule = repinned::set,
                     onEditCapsule = edited::set,
                     onDeleteCapsule = deleted::set,
                     onBack = {},
                 )
             }
         }
+
+        composeRule.onNodeWithContentDescription(
+            composeRule.activity.getString(R.string.capsule_repin_action),
+        ).assertIsDisplayed().performClick()
+        assertEquals(capsule, repinned.get())
+        assertNull(edited.get())
+        assertNull(deleted.get())
 
         composeRule.onNodeWithContentDescription(
             composeRule.activity.getString(R.string.capsule_edit_title),
@@ -132,7 +141,8 @@ class SiteCapsuleScreenInstrumentedTest {
         assertNull(deleted.get())
         composeRule.onNodeWithContentDescription(
             composeRule.activity.getString(R.string.capsule_delete_title),
-        ).assertIsDisplayed()
+        ).assertIsDisplayed().performClick()
+        assertEquals(capsule, deleted.get())
     }
 
     @Test

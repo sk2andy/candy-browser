@@ -890,7 +890,9 @@
     <string name="capsule_open_full_candy">Пун Candy</string>
     <string name="capsule_settings_title">Site Capsules</string>
     <string name="capsule_settings_empty">Још нема сачуваних Site Capsules. Додајте једну из менија ⋮ учитаног веб-сајта.</string>
-    <string name="capsule_settings_launcher_note">Candy може да ажурира или онемогући познате пречице, али покретачи не пријављују поуздано уклањање закачене иконе.</string>
+    <string name="capsule_settings_launcher_note">Користите икону почетног екрана да поново додате постојеће Site Capsules, чак и након промене покретача.</string>
+    <string name="capsule_repin_action">Додај поново</string>
+    <string name="capsule_repin_unavailable">Ова Site Capsule више није доступна.</string>
     <string name="capsule_delete_title">Избрисати Site Capsule?</string>
     <string name="capsule_delete_message">Конфигурација Candy ће бити избрисана и њена пречица ће бити онемогућене. Пуцач може задржати онемогућану икону док је не уклоните.</string>
     <string name="capsule_delete_dedicated_message">Избришете само Capsule, или и његов посвећени Candy профил? Одвојени колачићи и подаци о локацији бришу се само када је омогућено власничко чување.</string>

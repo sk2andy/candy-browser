@@ -877,7 +877,9 @@
     <string name="capsule_open_full_candy">Fullständig Candy</string>
     <string name="capsule_settings_title">Site Capsules</string>
     <string name="capsule_settings_empty">Ingen Site Capsules räddad ännu. Lägg till en från en laddad hemsidas meny.</string>
-    <string name="capsule_settings_launcher_note">Candy kan uppdatera eller inaktivera kända genvägar, men startraketer rapporterar inte på ett tillförlitligt sätt när du tar bort en fästikon.</string>
+    <string name="capsule_settings_launcher_note">Använd hemskärmsikonen för att lägga till befintliga Site Capsules igen, även efter byte av startprogram.</string>
+    <string name="capsule_repin_action">Lägg till igen</string>
+    <string name="capsule_repin_unavailable">Denna Site Capsule är inte längre tillgänglig.</string>
     <string name="capsule_delete_title">Ta bort Site Capsule?</string>
     <string name="capsule_delete_message">Inställningen Candy kommer att tas bort och dess genväg inaktiverad. En startare kan behålla en inaktiverad ikon tills du tar bort den.</string>
     <string name="capsule_delete_dedicated_message">Stryk endast Capsule, eller även dess dedikerade Candy profil? Separata cookies och platsdata raderas endast när egen lagring var aktiverad.</string>

@@ -877,7 +877,9 @@
     <string name="capsule_open_full_candy">Full Candy</string>
     <string name="capsule_settings_title">Site Capsules</string>
     <string name="capsule_settings_empty">Ingen Site Capsules lagret ennå. Legg til en fra en innlastet nettsides - meny.</string>
-    <string name="capsule_settings_launcher_note">Candy kan oppdatere eller slå av kjente snarveier, men oppstartere rapporterer ikke på en pålitelig måte når du fjerner et festet ikon.</string>
+    <string name="capsule_settings_launcher_note">Bruk startskjermikonet for å legge til eksisterende Site Capsules på nytt, også etter bytte av launcher.</string>
+    <string name="capsule_repin_action">Legg til på nytt</string>
+    <string name="capsule_repin_unavailable">Denne Site Capsule er ikke lenger tilgjengelig.</string>
     <string name="capsule_delete_title">Slett Site Capsule?</string>
     <string name="capsule_delete_message">Candy - oppsettet vil bli slettet og snarveien bli slått av. En oppstarter kan beholde et ikon som er slått av til du fjerner det.</string>
     <string name="capsule_delete_dedicated_message">Stryk bare Capsule, eller også den særskilte profilen Candy? Atskilte informasjonskapsler og stedsdata slettes bare når eget lagringssted er slått på.</string>

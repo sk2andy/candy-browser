@@ -877,7 +877,9 @@
     <string name="capsule_open_full_candy">Пълният Candy</string>
     <string name="capsule_settings_title">Site Capsules</string>
     <string name="capsule_settings_empty">Все още няма запазени Site Capsules. Добавете една от менюто ⋮ на зареден сайт.</string>
-    <string name="capsule_settings_launcher_note">Candy може да обновява или деактивира познатите преки пътища, но стартерите не съобщават надеждно кога премахнете закачена икона.</string>
+    <string name="capsule_settings_launcher_note">Използвайте иконата за началния екран, за да добавите отново съществуващи Site Capsules, дори след смяна на стартовия панел.</string>
+    <string name="capsule_repin_action">Добавяне отново</string>
+    <string name="capsule_repin_unavailable">Тази Site Capsule вече не е налична.</string>
     <string name="capsule_delete_title">Да изтрием Site Capsule?</string>
     <string name="capsule_delete_message">Конфигурацията Candy ще бъде изтрита и нейният пряк път ще бъде деактивиран. Изстрелвачът може да запази деактивирана икона, докато не я премахнете.</string>
     <string name="capsule_delete_dedicated_message">Да се изтрие само профилът Capsule, или и неговият специален Candy профил? Отделни бисквитки и данни за сайта се изтриват само когато е включено собствено съхранение.</string>

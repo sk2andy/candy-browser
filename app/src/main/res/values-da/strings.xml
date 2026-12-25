@@ -877,7 +877,9 @@
     <string name="capsule_open_full_candy">Fuld Candy</string>
     <string name="capsule_settings_title">Site Capsules</string>
     <string name="capsule_settings_empty">Ingen Site Capsules frelst endnu. Tilføj en fra en indlæst hjemmesides menu.</string>
-    <string name="capsule_settings_launcher_note">Candy kan opdatere eller deaktivere kendte genveje, men opstartere ikke pålideligt rapportere, når du fjerner en fastgjort ikon.</string>
+    <string name="capsule_settings_launcher_note">Brug startskærmsikonet til at tilføje eksisterende Site Capsules igen, også efter skift af launcher.</string>
+    <string name="capsule_repin_action">Tilføj igen</string>
+    <string name="capsule_repin_unavailable">Denne Site Capsule er ikke længere tilgængelig.</string>
     <string name="capsule_delete_title">Slet Site Capsule?</string>
     <string name="capsule_delete_message">Indstillingen Candy vil blive slettet og dens genvej deaktiveret. En opstarter kan holde et deaktiveret ikon indtil du fjerner det.</string>
     <string name="capsule_delete_dedicated_message">Slet kun Capsule, eller også dens dedikerede Candy profil? Separate cookies og webstedsdata slettes kun, når egen lagring blev aktiveret.</string>

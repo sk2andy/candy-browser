@@ -903,7 +903,9 @@
     <string name="capsule_open_full_candy">Celoten Candy</string>
     <string name="capsule_settings_title">Site Capsules</string>
     <string name="capsule_settings_empty">Site Capsules še niso shranjene. Dodajte eno iz menija ⋮ naloženega spletnega mesta.</string>
-    <string name="capsule_settings_launcher_note">Candy lahko posodobi ali onemogoči znane bližnjice, vendar zaganjalniki ne sporočajo zanesljivo, ko odstranite pripeto ikono.</string>
+    <string name="capsule_settings_launcher_note">Z ikono začetnega zaslona znova dodajte obstoječe Site Capsules, tudi po zamenjavi zaganjalnika.</string>
+    <string name="capsule_repin_action">Dodaj znova</string>
+    <string name="capsule_repin_unavailable">Ta Site Capsule ni več na voljo.</string>
     <string name="capsule_delete_title">Izbriši Site Capsule?</string>
     <string name="capsule_delete_message">Konfiguracija Candy bo izbrisana in njen bližnjica onemogočena. Izstrelilnik lahko obdrži onemogočeno ikono, dokler je ne odstranite.</string>
     <string name="capsule_delete_dedicated_message">Izbrišite samo profil Capsule, ali tudi njegov namenski profil Candy? Ločeni piškotki in podatki o mestu se izbrišejo le, če je bilo omogočeno lastno shranjevanje.</string>

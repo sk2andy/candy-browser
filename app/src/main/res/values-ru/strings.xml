@@ -905,7 +905,9 @@
     <string name="capsule_open_full_candy">Полная версия Candy</string>
     <string name="capsule_settings_title">Site Capsules</string>
     <string name="capsule_settings_empty">Сохранённых Site Capsules пока нет. Добавьте одну через меню ⋮ на загруженном сайте.</string>
-    <string name="capsule_settings_launcher_note">Candy может обновлять или отключать известные ярлыки, но лаунчеры не всегда сообщают об удалении закреплённого значка.</string>
+    <string name="capsule_settings_launcher_note">Используйте значок главного экрана, чтобы снова добавить существующие Site Capsules, даже после смены лаунчера.</string>
+    <string name="capsule_repin_action">Добавить снова</string>
+    <string name="capsule_repin_unavailable">Эта Site Capsule больше недоступна.</string>
     <string name="capsule_delete_title">Удалить Site Capsule?</string>
     <string name="capsule_delete_message">Конфигурация Candy будет удалена, а её ярлык отключён. Лаунчер может сохранять отключённый значок, пока вы его не удалите.</string>
     <string name="capsule_delete_dedicated_message">Удалить только Capsule или также её отдельный профиль Candy? Отдельные файлы cookie и данные сайтов удаляются только при включённом отдельном хранилище.</string>

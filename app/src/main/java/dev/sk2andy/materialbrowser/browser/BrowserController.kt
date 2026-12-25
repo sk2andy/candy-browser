@@ -96,6 +96,7 @@ import dev.sk2andy.materialbrowser.capsule.CapsuleIntentRules
 import dev.sk2andy.materialbrowser.capsule.CapsuleLaunchResolution
 import dev.sk2andy.materialbrowser.capsule.CapsuleNavigationDecision
 import dev.sk2andy.materialbrowser.capsule.CapsuleNavigationRules
+import dev.sk2andy.materialbrowser.capsule.CapsulePinResult
 import dev.sk2andy.materialbrowser.capsule.CapsuleShortcutPublisher
 import dev.sk2andy.materialbrowser.capsule.SiteCapsule
 import dev.sk2andy.materialbrowser.capsule.SiteCapsuleDraft
@@ -6458,6 +6459,31 @@ class BrowserController(
                 CapsuleSaveResult.UpdateFailed
             }
         }
+    }
+
+    /** A deliberate re-pin targets the current launcher, not the combined pinned-shortcut inventory. */
+    internal fun requestSiteCapsulePin(capsuleId: String): CapsulePinResult {
+        val capsule = siteCapsules.firstOrNull { it.id == capsuleId } ?: return CapsulePinResult.Unavailable
+        if (capsule.profileId in lockedProfileIds || profiles.none { it.id == capsule.profileId } ||
+            isSyncedProfile(capsule.profileId)
+        ) return CapsulePinResult.Unavailable
+        return runCatching {
+            if (!capsuleShortcuts.isPinningSupported()) {
+                CapsulePinResult.Unsupported
+            } else {
+                val icon = siteCapsuleIconStore.load(capsule.id) ?: CapsuleIconRenderer.render(
+                    name = capsule.name,
+                    iconEmoji = capsule.iconEmoji,
+                    iconColor = capsule.iconColor,
+                    favicon = null,
+                )
+                if (capsuleShortcuts.requestPin(capsule, icon)) {
+                    CapsulePinResult.Requested
+                } else {
+                    CapsulePinResult.Failed
+                }
+            }
+        }.getOrDefault(CapsulePinResult.Failed)
     }
 
     fun deleteSiteCapsule(capsuleId: String, deleteDedicatedProfileConfirmed: Boolean): Boolean {

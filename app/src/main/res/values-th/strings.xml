@@ -863,7 +863,9 @@
     <string name="capsule_open_full_candy">เต็ม Candy</string>
     <string name="capsule_settings_title">Site Capsules</string>
     <string name="capsule_settings_empty">ยังไม่มี Site Capsules ที่บันทึกไว้ เพิ่มหนึ่งจากเมนูของเว็บไซต์ที่โหลด</string>
-    <string name="capsule_settings_launcher_note">Candy สามารถอัปเดตหรือปิดทางลัดที่รู้จัก แต่ลอนเชอร์ไม่ได้รายงานอย่างแน่นอนเมื่อคุณลบไอคอนที่ปักหมุด</string>
+    <string name="capsule_settings_launcher_note">ใช้ไอคอนหน้าจอหลักเพื่อเพิ่ม Site Capsules ที่มีอยู่อีกครั้ง แม้หลังจากเปลี่ยนตัวเรียกใช้งาน</string>
+    <string name="capsule_repin_action">เพิ่มอีกครั้ง</string>
+    <string name="capsule_repin_unavailable">Site Capsule นี้ไม่สามารถใช้งานได้อีกต่อไป</string>
     <string name="capsule_delete_title">ลบ Site Capsule?</string>
     <string name="capsule_delete_message">การตั้งค่า Candy จะถูกลบและทางลัดจะถูกปิด ลอนเชอร์อาจเก็บไอคอนที่ปิดไว้จนกว่าคุณจะลบเอง</string>
     <string name="capsule_delete_dedicated_message">ลบแค่ Capsule หรือยังเป็นโปรไฟล์ที่อุทิศไว้ Candy? บู๊กกี้และข้อมูลเว็บไซต์แยกแยกจะถูกลบเมื่อการเก็บข้อมูลของตัวเองถูกเปิดให้ใช้</string>

@@ -8,6 +8,7 @@
 | Import/crop | `CapsuleCustomIconEditorActivity`, `CapsuleCustomIconProcessor`, `CapsuleIconCropRules` | Open `image/*` through the system document picker, reject invalid/oversized content, downsample off-main, then produce a bounded square crop with pan/pinch/zoom controls |
 | Icon pack | `CapsuleIconPackPickerActivity`, `CapsuleIconPackRepository`, `CapsuleIconPackRules` | Discover compatible installed packs through targeted theme intents, read bounded `drawable.xml` or `appfilter.xml` catalogs from `res/xml`, `res/raw` or assets, search unique drawables, and render the selected resource off-main |
 | Create/update | `BrowserController` + `SiteCapsuleRules` + `CapsuleIconUpdateRules` | Persist normalized Capsule-owned icon settings, resolve legacy source availability, and re-render the icon/shortcut |
+| Re-add shortcut | `SiteCapsulesSettingsPage` → `BrowserController` → `CapsuleShortcutPublisher` | Request pinning the existing Capsule in the current launcher without editing its record or identity |
 | Launch | `CapsuleIntentRules` → `SiteCapsuleLauncherActivity` → `MainActivity` / `SiteCapsuleActivity` | Resolve current settings for a known opaque Capsule ID; optionally open its own Android task |
 | Runtime | `BrowserController` + `SiteCapsuleScreen` | Bind one capsule/profile/tab, apply capsule navigation/chrome, and show website prompts using the browser's dialog |
 | Delete | `CapsuleDeletionRules` | Disable shortcut; delete dedicated profile only after confirmation and last-owner check |
@@ -26,6 +27,8 @@
 | Localization | Prototype own-window labels available in English and German; other locales use English fallback |
 | Own-window option | `opensInOwnWindow`, default `false` for new and existing records; editable during creation and editing |
 | Task sessions | Each Capsule task stores its own tabs, selection, stacks and task-removal marker; browser settings/profile definitions stay shared |
+
+The explicit home-screen action in Site Capsules settings requests pinning the same stable shortcut ID, with its stored rendered icon (bounded Capsule emoji/color fallback if missing). It checks support when invoked, does not suppress the request based on the app-wide pinned list, and never saves or changes the Capsule, profile, source icons, or task state. The launcher owns confirmation and placement; an accepted request is not proof of installation. Unsupported launchers and rejected requests show feedback.
 
 Legacy records may have only a rendered favicon icon. The editor preserves that bitmap unchanged while icon customization stays unchanged, never stores it as a source favicon, and switches explicitly to the Capsule emoji fallback when emoji or tile color changes. This prevents recursively embedding an already rendered tile.
 

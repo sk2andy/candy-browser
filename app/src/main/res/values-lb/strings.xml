@@ -877,7 +877,9 @@
     <string name="capsule_open_full_candy">Vollt Candy</string>
     <string name="capsule_settings_title">Site Capsules</string>
     <string name="capsule_settings_empty">Kee Site Capsules nach gespäichert. Füügt een aus engem geladenen Site s  Menü.</string>
-    <string name="capsule_settings_launcher_note">Candy kann bekannt Ofkiirzungen aktualiséieren oder deaktivéieren, awer Launcher berichten net zouverléisseg wann Dir e festgeluechtene Symbol läscht.</string>
+    <string name="capsule_settings_launcher_note">Benotz d’Homescreen-Symbol fir bestoend Site Capsules erëm dobäizesetzen, och nom Wiessel vum Launcher.</string>
+    <string name="capsule_repin_action">Erëm dobäisetzen</string>
+    <string name="capsule_repin_unavailable">Dës Site Capsule ass net méi disponibel.</string>
     <string name="capsule_delete_title">Site Capsule läschen?</string>
     <string name="capsule_delete_message">D\' Candy Konfiguratioun gëtt geläscht a seng Ofkiirzung ass deaktivéiert. E Launcher kann eng deaktivéiert Ikon behalen bis Dir se ewechhuelt.</string>
     <string name="capsule_delete_dedicated_message">Nëmmen de Capsule, oder och säin speziellen Candy Profil läschen? Eenzel Cookien a Site-Daten ginn nëmmen geläscht, wann d\'Eegent Späichere aktivéiert gouf.</string>

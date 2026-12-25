@@ -902,7 +902,9 @@
     <string name="capsule_open_full_candy">Plné Candy</string>
     <string name="capsule_settings_title">Site Capsules</string>
     <string name="capsule_settings_empty">Zatím nejsou uloženy žádné Site Capsules. Přidejte jednu z nabídky ⋮ načteného webu.</string>
-    <string name="capsule_settings_launcher_note">Candy může aktualizovat nebo vypnout známé zástupce, ale launchery spolehlivě nehlásí odstranění připnuté ikony.</string>
+    <string name="capsule_settings_launcher_note">Pomocí ikony plochy můžete znovu přidat existující Site Capsules i po změně spouštěče.</string>
+    <string name="capsule_repin_action">Přidat znovu</string>
+    <string name="capsule_repin_unavailable">Tato Site Capsule již není dostupná.</string>
     <string name="capsule_delete_title">Smazat Site Capsule?</string>
     <string name="capsule_delete_message">Nastavení Candy bude smazáno a zástupce vypnut. Launcher může ponechat neaktivní ikonu, dokud ji neodstraníte.</string>
     <string name="capsule_delete_dedicated_message">Smazat pouze Capsule, nebo i její vyhrazený profil Candy? Oddělené cookies a data webů se smažou pouze při zapnutém vlastním úložišti.</string>

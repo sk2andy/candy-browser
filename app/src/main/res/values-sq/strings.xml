@@ -877,7 +877,9 @@
     <string name="capsule_open_full_candy">Candy i plotë</string>
     <string name="capsule_settings_title">Site Capsules</string>
     <string name="capsule_settings_empty">Ende nuk ka Site Capsules të ruajtura. Shtoni një nga menuja ⋮ e një sajti të ngarkuar.</string>
-    <string name="capsule_settings_launcher_note">Candy mund të përditësojë ose çaktivizojë shkurtoret e njohura, por nisësit nuk raportojnë me besueshmëri kur hiqni një ikonë të fiksuar.</string>
+    <string name="capsule_settings_launcher_note">Përdor ikonën e ekranit bazë për të shtuar përsëri Site Capsules ekzistuese, edhe pas ndryshimit të lëshuesit.</string>
+    <string name="capsule_repin_action">Shto përsëri</string>
+    <string name="capsule_repin_unavailable">Kjo Site Capsule nuk është më e disponueshme.</string>
     <string name="capsule_delete_title">Të fshihet Site Capsule?</string>
     <string name="capsule_delete_message">Konfigurimi Candy do të fshihet dhe shkurtimi i tij do të çaktivizohet. Një nisës mund të mbajë një ikonë të çaktivizuar derisa ta hiqni atë.</string>
     <string name="capsule_delete_dedicated_message">Mbyllni vetëm profilin Capsule, apo edhe profilin e tij të dedikuar Candy? Cookies të veçanta dhe të dhënat e faqes fshihen vetëm kur është aktivizuar ruajtja e vet.</string>
