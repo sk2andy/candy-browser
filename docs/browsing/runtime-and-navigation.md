@@ -931,7 +931,7 @@ WebView request state.
 | Follow-up | **Do you want to always open this site in Candy?** offers visible **Yes** and **Cancel**; cancel changes no saved preference |
 | Scope | One registrable website, including all subdomains and paths, across all profiles; `ExternalAppSiteRules` reuses `SiteDomainRules` and the public-suffix boundary |
 | Routing | Saved exceptions override both Automatically and Always ask for HTTP(S) links and app intents with a safe web target; explicit **Open in app** remains available |
-| Lifetime | Snackbar offer survives background/resume. Token and tab/profile/session checks reject stale actions; new explicit navigation or tab selection dismisses the previous offer |
+| Lifetime | The initial **Opened in app** offer uses Material3’s Long timeout (including its accessibility adjustment), starting when the Snackbar is presented while Candy is resumed; backgrounding suspends the offer until return. The separate **Yes** / **Cancel** confirmation is untimed. Token and tab/profile/session checks reject stale actions; new explicit navigation or tab selection dismisses the previous offer |
 | Private mode | Existing global exceptions apply. New private confirmations stay in memory for the private session, clear with private data, and never enter preferences or archives |
 | Storage | `BrowserSessionStore` stores at most 64 normalized sorted website domains in global `external_app_site_exceptions`; no paths or private targets are saved |
 | Settings | Browser → Links & apps → Open links in apps contains the existing global mode, individual exception reset and confirmed reset-all; reset restores the chosen global mode |

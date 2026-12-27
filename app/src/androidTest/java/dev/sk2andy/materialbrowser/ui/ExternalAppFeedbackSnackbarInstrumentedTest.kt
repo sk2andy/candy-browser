@@ -4,18 +4,23 @@ import android.graphics.Bitmap
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.width
+import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.platform.AccessibilityManager
+import androidx.compose.ui.platform.LocalAccessibilityManager
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
@@ -191,6 +196,248 @@ class ExternalAppFeedbackSnackbarInstrumentedTest {
 
         composeRule.runOnIdle { showEffect = true }
         composeRule.onNodeWithText(message).assertIsDisplayed()
+    }
+
+    @Test
+    fun openedOfferCanStillBeDismissedWithX() {
+        val hostState = SnackbarHostState()
+        var offer by mutableStateOf<ExternalAppFeedback?>(
+            ExternalAppFeedback(20L, ExternalAppFeedbackStage.Opened, "github.com", false),
+        )
+        val dismissed = mutableListOf<Long>()
+        composeRule.setContent {
+            MaterialBrowserTheme {
+                ExternalAppFeedbackSnackbarEffect(
+                    offer = offer,
+                    hostState = hostState,
+                    onOpenInCandy = { error("Dismiss must not open the target") },
+                    onAlwaysOpenInCandy = { error("Dismiss must not save a preference") },
+                    onDismiss = { id ->
+                        dismissed += id
+                        if (offer?.id == id) offer = null
+                    },
+                )
+                SnackbarHost(hostState, snackbar = { BrowserFeedbackSnackbar(it) })
+            }
+        }
+        composeRule.onNodeWithContentDescription(text(androidx.compose.material3.R.string.m3c_snackbar_dismiss))
+            .performClick()
+        composeRule.runOnIdle {
+            assertEquals(listOf(20L), dismissed)
+            assertNull(offer)
+        }
+        composeRule.onNodeWithText(text(R.string.external_app_feedback_opened)).assertDoesNotExist()
+    }
+
+    @Test
+    fun openedOfferTimesOutAndReleasesQueuedFeedback() {
+        val hostState = SnackbarHostState()
+        var offer by mutableStateOf<ExternalAppFeedback?>(
+            ExternalAppFeedback(21L, ExternalAppFeedbackStage.Opened, "github.com", false),
+        )
+        var queueFeedback by mutableStateOf(false)
+        val dismissed = mutableListOf<Long>()
+        val confirmed = mutableListOf<Long>()
+        val opened = mutableListOf<Long>()
+        composeRule.setContent {
+            MaterialBrowserTheme {
+                ExternalAppFeedbackSnackbarEffect(
+                    offer = offer,
+                    hostState = hostState,
+                    onOpenInCandy = { opened += it },
+                    onAlwaysOpenInCandy = { confirmed += it },
+                    onDismiss = { id ->
+                        dismissed += id
+                        if (offer?.id == id) offer = null
+                    },
+                )
+                LaunchedEffect(queueFeedback) {
+                    if (queueFeedback) hostState.showSnackbar("Queued feedback", duration = SnackbarDuration.Indefinite)
+                }
+                SnackbarHost(hostState, snackbar = { BrowserFeedbackSnackbar(it) })
+            }
+        }
+        val message = text(R.string.external_app_feedback_opened)
+        composeRule.onNodeWithText(message).assertIsDisplayed()
+        saveScreenshot("opened_visible")
+        composeRule.runOnIdle { queueFeedback = true }
+        composeRule.mainClock.advanceTimeBy(12_000L)
+        composeRule.waitForIdle()
+        saveScreenshot("opened_after_timeout")
+        composeRule.runOnIdle {
+            assertEquals(listOf(21L), dismissed)
+            assertEquals(emptyList<Long>(), opened)
+            assertEquals(emptyList<Long>(), confirmed)
+            assertNull(offer)
+        }
+        composeRule.onNodeWithText(message).assertDoesNotExist()
+        composeRule.onNodeWithText("Queued feedback").assertIsDisplayed()
+    }
+
+    @Test
+    fun backgroundTimeDoesNotConsumeVisibleReturnWindow() {
+        val hostState = SnackbarHostState()
+        val lifecycleOwner = composeRule.runOnIdle {
+            FeedbackLifecycleOwner().apply { registry.currentState = Lifecycle.State.CREATED }
+        }
+        var offer by mutableStateOf<ExternalAppFeedback?>(
+            ExternalAppFeedback(23L, ExternalAppFeedbackStage.Opened, "github.com", false),
+        )
+        val dismissed = mutableListOf<Long>()
+        composeRule.setContent {
+            MaterialBrowserTheme {
+                CompositionLocalProvider(LocalLifecycleOwner provides lifecycleOwner) {
+                    ExternalAppFeedbackSnackbarEffect(
+                        offer = offer,
+                        hostState = hostState,
+                        onOpenInCandy = { error("Timeout must not open the target") },
+                        onAlwaysOpenInCandy = { error("Timeout must not save a preference") },
+                        onDismiss = { id ->
+                            dismissed += id
+                            if (offer?.id == id) offer = null
+                        },
+                    )
+                    SnackbarHost(hostState, snackbar = { BrowserFeedbackSnackbar(it) })
+                }
+            }
+        }
+        val message = text(R.string.external_app_feedback_opened)
+        composeRule.mainClock.advanceTimeBy(12_000L)
+        composeRule.runOnIdle {
+            assertNull(hostState.currentSnackbarData)
+            assertTrue(dismissed.isEmpty())
+            lifecycleOwner.registry.currentState = Lifecycle.State.RESUMED
+        }
+        composeRule.onNodeWithText(message).assertIsDisplayed()
+        composeRule.mainClock.advanceTimeBy(2_000L)
+        composeRule.runOnIdle { lifecycleOwner.registry.currentState = Lifecycle.State.CREATED }
+        composeRule.mainClock.advanceTimeBy(12_000L)
+        composeRule.runOnIdle {
+            assertNull(hostState.currentSnackbarData)
+            assertTrue(dismissed.isEmpty())
+            lifecycleOwner.registry.currentState = Lifecycle.State.RESUMED
+        }
+        composeRule.onNodeWithText(message).assertIsDisplayed()
+        composeRule.mainClock.advanceTimeBy(4_000L)
+        composeRule.onNodeWithText(message).assertIsDisplayed()
+        composeRule.mainClock.advanceTimeBy(8_000L)
+        composeRule.runOnIdle { assertEquals(listOf(23L), dismissed) }
+        composeRule.onNodeWithText(message).assertDoesNotExist()
+    }
+
+    @Test
+    fun accessibilityExtendsOpenedOfferButConfirmationRemainsUntimed() {
+        val hostState = SnackbarHostState()
+        val timeouts = mutableListOf<Long>()
+        val accessibilityManager = object : AccessibilityManager {
+            override fun calculateRecommendedTimeoutMillis(
+                originalTimeoutMillis: Long,
+                containsIcons: Boolean,
+                containsText: Boolean,
+                containsControls: Boolean,
+            ): Long {
+                assertTrue(containsControls)
+                timeouts += originalTimeoutMillis
+                return if (originalTimeoutMillis == Long.MAX_VALUE) originalTimeoutMillis else 30_000L
+            }
+        }
+        var offer by mutableStateOf<ExternalAppFeedback?>(
+            ExternalAppFeedback(25L, ExternalAppFeedbackStage.Opened, "github.com", true),
+        )
+        val dismissed = mutableListOf<Long>()
+        val confirmed = mutableListOf<Long>()
+        composeRule.setContent {
+            MaterialBrowserTheme {
+                CompositionLocalProvider(LocalAccessibilityManager provides accessibilityManager) {
+                    ExternalAppFeedbackSnackbarEffect(
+                        offer = offer,
+                        hostState = hostState,
+                        onOpenInCandy = {},
+                        onAlwaysOpenInCandy = { confirmed += it },
+                        onDismiss = { id ->
+                            dismissed += id
+                            if (offer?.id == id) offer = null
+                        },
+                    )
+                    SnackbarHost(hostState, snackbar = { BrowserFeedbackSnackbar(it) })
+                }
+            }
+        }
+        val message = text(R.string.external_app_feedback_opened)
+        composeRule.onNodeWithText(message).assertIsDisplayed()
+        composeRule.mainClock.advanceTimeBy(12_000L)
+        composeRule.onNodeWithText(message).assertIsDisplayed()
+        composeRule.runOnIdle { assertEquals(listOf(10_000L), timeouts) }
+        composeRule.mainClock.advanceTimeBy(20_000L)
+        composeRule.runOnIdle {
+            assertEquals(listOf(25L), dismissed)
+            assertTrue(confirmed.isEmpty())
+            offer = ExternalAppFeedback(26L, ExternalAppFeedbackStage.ConfirmAlwaysInCandy, "github.com", true)
+        }
+        val confirmation = text(R.string.external_app_feedback_always_private)
+        composeRule.onNodeWithText(confirmation).assertIsDisplayed()
+        composeRule.mainClock.advanceTimeBy(40_000L)
+        composeRule.onNodeWithText(confirmation).assertIsDisplayed()
+        composeRule.onNodeWithText(text(R.string.action_cancel)).performClick()
+        composeRule.runOnIdle {
+            assertEquals(listOf(10_000L, Long.MAX_VALUE), timeouts)
+            assertEquals(listOf(25L, 26L), dismissed)
+            assertTrue(confirmed.isEmpty())
+        }
+    }
+
+    @Test
+    fun replacingOfferCancelsOldTimeoutWithoutDismissingNewOffer() {
+        val hostState = SnackbarHostState()
+        var offer by mutableStateOf<ExternalAppFeedback?>(
+            ExternalAppFeedback(27L, ExternalAppFeedbackStage.Opened, "github.com", false),
+        )
+        val dismissed = mutableListOf<Long>()
+        composeRule.setContent {
+            MaterialBrowserTheme {
+                ExternalAppFeedbackSnackbarEffect(
+                    offer = offer,
+                    hostState = hostState,
+                    onOpenInCandy = {},
+                    onAlwaysOpenInCandy = {},
+                    onDismiss = { id ->
+                        dismissed += id
+                        if (offer?.id == id) offer = null
+                    },
+                )
+                SnackbarHost(hostState, snackbar = { BrowserFeedbackSnackbar(it) })
+            }
+        }
+        val message = text(R.string.external_app_feedback_opened)
+        composeRule.onNodeWithText(message).assertIsDisplayed()
+        composeRule.mainClock.advanceTimeBy(6_000L)
+        composeRule.runOnIdle {
+            offer = ExternalAppFeedback(28L, ExternalAppFeedbackStage.Opened, "example.com", false)
+        }
+        composeRule.onNodeWithText(message).assertIsDisplayed()
+        composeRule.mainClock.advanceTimeBy(6_000L)
+        composeRule.runOnIdle {
+            assertTrue(dismissed.isEmpty())
+            assertEquals(28L, offer?.id)
+        }
+        composeRule.onNodeWithText(message).assertIsDisplayed()
+        composeRule.mainClock.advanceTimeBy(6_000L)
+        composeRule.runOnIdle {
+            assertEquals(listOf(28L), dismissed)
+            assertNull(offer)
+        }
+    }
+
+    private fun saveScreenshot(name: String) {
+        val directory = File(
+            requireNotNull(composeRule.activity.getExternalFilesDir(null)),
+            "external-app-snackbar",
+        )
+        assertTrue(directory.exists() || directory.mkdirs())
+        val screenshot = composeRule.onRoot().captureToImage().asAndroidBitmap()
+        File(directory, "$name.png").outputStream().use { stream ->
+            assertTrue(screenshot.compress(Bitmap.CompressFormat.PNG, 100, stream))
+        }
     }
 
     @Test

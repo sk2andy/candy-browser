@@ -11,13 +11,18 @@ import android.os.SystemClock
 import android.view.View
 import android.widget.FrameLayout
 import androidx.activity.ComponentActivity
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithText
 import androidx.core.graphics.Insets
 import androidx.core.view.WindowInsetsCompat
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SdkSuppress
 import dev.sk2andy.materialbrowser.BuildConfig
 import dev.sk2andy.materialbrowser.CandyApplication
+import dev.sk2andy.materialbrowser.R
 import dev.sk2andy.materialbrowser.browser.actions.BrowserContentTargetListener
 import dev.sk2andy.materialbrowser.browser.gecko.AndroidBrowserEngineSessionPort
 import dev.sk2andy.materialbrowser.browser.gecko.BrowserEnginePreviewCapture
@@ -52,6 +57,9 @@ import dev.sk2andy.materialbrowser.data.DeveloperSettings
 import dev.sk2andy.materialbrowser.data.GeckoSafeAreaSettings
 import dev.sk2andy.materialbrowser.data.HistoryEntry
 import dev.sk2andy.materialbrowser.data.HistoryRecordingMode
+import dev.sk2andy.materialbrowser.ui.BrowserFeedbackSnackbar
+import dev.sk2andy.materialbrowser.ui.ExternalAppFeedbackSnackbarEffect
+import dev.sk2andy.materialbrowser.ui.theme.MaterialBrowserTheme
 import java.io.File
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executor
@@ -4172,6 +4180,47 @@ class BrowserControllerGeckoViewBindingInstrumentedTest {
         return composeRule.runOnIdle {
             assertEquals(address, fixture.context.lastIntent?.dataString)
             requireNotNull(fixture.browser.externalAppFeedback) to previewSession
+        }
+    }
+
+    @Test
+    fun appFeedbackTimeoutDoesNotSaveSitePreference() = assertAppFeedbackTimeoutDoesNotSaveSitePreference(false)
+
+    @Test
+    fun privateAppFeedbackTimeoutDoesNotSaveSitePreference() = assertAppFeedbackTimeoutDoesNotSaveSitePreference(true)
+
+    private fun assertAppFeedbackTimeoutDoesNotSaveSitePreference(isPrivate: Boolean) {
+        val hostState = SnackbarHostState()
+        val fixture = composeRule.runOnIdle { createAddressAppFixture(hasDefaultHandler = true, isPrivate = isPrivate) }
+        val target = "https://github.com/sk2andy/candy-browser/issues/462"
+        composeRule.setContent {
+            MaterialBrowserTheme {
+                ExternalAppFeedbackSnackbarEffect(fixture.browser, hostState)
+                SnackbarHost(hostState, snackbar = { BrowserFeedbackSnackbar(it) })
+            }
+        }
+        val opened = composeRule.runOnIdle {
+            fixture.browser.updateExternalAppLinkHandling(ExternalAppLinkHandling.AskEveryTime)
+            fixture.browser.submitAddressFromAddressBar(target)
+            fixture.browser.confirmExternalAppPrompt(requireNotNull(fixture.browser.externalAppPrompt).id)
+            assertEquals(target, fixture.context.lastIntent?.dataString)
+            requireNotNull(fixture.browser.externalAppFeedback)
+        }
+        val message = composeRule.activity.getString(R.string.external_app_feedback_opened)
+        composeRule.onNodeWithText(message).assertIsDisplayed()
+        composeRule.mainClock.advanceTimeBy(12_000L)
+        composeRule.runOnIdle {
+            assertNull(fixture.browser.externalAppFeedback)
+            assertTrue(fixture.browser.externalAppSiteExceptions.isEmpty())
+            assertTrue(BrowserSessionStore(composeRule.activity).loadExternalAppSiteExceptions().isEmpty())
+            assertTrue(requireNotNull(fixture.session).commands.none { it.type == BrowserEngineCommandType.Load })
+            fixture.browser.submitAddressFromAddressBar(target)
+            fixture.browser.confirmExternalAppPrompt(requireNotNull(fixture.browser.externalAppPrompt).id)
+            val nextOffer = requireNotNull(fixture.browser.externalAppFeedback)
+            assertTrue(nextOffer.id != opened.id)
+            fixture.browser.dismissExternalAppFeedback(opened.id)
+            assertEquals(nextOffer, fixture.browser.externalAppFeedback)
+            assertEquals(2, fixture.context.launchedIntents.size)
         }
     }
 

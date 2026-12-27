@@ -123,5 +123,6 @@ private data class ExternalAppFeedbackSnackbarVisuals(
     val cancelLabel: String?,
 ) : SnackbarVisuals {
     override val withDismissAction: Boolean = cancelLabel == null
-    override val duration: SnackbarDuration = SnackbarDuration.Indefinite
+    override val duration: SnackbarDuration = if (cancelLabel == null) SnackbarDuration.Long
+    else SnackbarDuration.Indefinite
 }
