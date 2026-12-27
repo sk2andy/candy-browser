@@ -54,6 +54,22 @@ class TabStackRulesTest {
     }
 
     @Test
+    fun `adjacent inheritance changes only the successful member insertion order`() {
+        val original = stack(tabIds = listOf("two", "one", "four"), previewTabId = "four", collapsedAnchorTabId = "two")
+        val existing = listOf(original)
+        val inherited = TabStackRules.inheritForNewTab(
+            existing, tabs, "one", "three", enabled = true, placeNextToSource = true,
+        )
+        assertEquals(original.copy(tabIds = listOf("two", "one", "three", "four")), inherited.single())
+        assertEquals(existing, TabStackRules.inheritForNewTab(
+            existing, tabs, "one", "three", enabled = false, placeNextToSource = true,
+        ))
+        assertEquals(existing, TabStackRules.inheritForNewTab(
+            existing, tabs, "one", "private", enabled = true, placeNextToSource = true,
+        ))
+    }
+
+    @Test
     fun `automatic inheritance preserves profile privacy and pin boundaries`() {
         val existing = listOf(stack(tabIds = listOf("one", "two")))
         for (id in listOf("work", "private", "missing")) {

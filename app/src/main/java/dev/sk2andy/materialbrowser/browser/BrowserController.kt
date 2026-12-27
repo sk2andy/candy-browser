@@ -853,6 +853,8 @@ class BrowserController(
         private set
     var linkPeekSwipeAction by mutableStateOf(LinkPeekSwipeAction.OpenBackground)
         private set
+    var linkPeekTabsNextToCurrentEnabled by mutableStateOf(false)
+        private set
     var addressBarLongPressAction by mutableStateOf(AddressBarLongPressAction.Default)
         private set
     var searxngSettings by mutableStateOf(SearxngSettings())
@@ -2996,6 +2998,7 @@ class BrowserController(
         customWorkflowRuntime.load()
         linkLongPressAction = store.loadLinkLongPressAction()
         linkPeekSwipeAction = store.loadLinkPeekSwipeAction()
+        linkPeekTabsNextToCurrentEnabled = store.loadLinkPeekTabsNextToCurrentEnabled()
         addressBarLongPressAction = store.loadAddressBarLongPressAction()
         linkPeekActionLayout = store.loadLinkPeekActionLayout()
         browserMenuLayout = store.loadBrowserMenuLayout()
@@ -6978,6 +6981,7 @@ class BrowserController(
         openerTabId: String? = null,
         authorizeInitialExternalNavigation: Boolean = false,
         openedFromPageLink: Boolean = false,
+        placeNextToOpener: Boolean = false,
     ): String {
         val nowMillis = System.currentTimeMillis()
         if (!prepareTabCreation(nowMillis = nowMillis)) {
@@ -7023,8 +7027,8 @@ class BrowserController(
             active = tab.isIncognito || tabs.any(BrowserTab::isIncognito),
             owner = appLogPrivacyOwner,
         )
-        tabs += tab
-        inheritCurrentTabStack(tab, openerTabId ?: selectedTabId)
+        insertCreatedTab(tab, openerTabId, placeNextToOpener)
+        inheritCurrentTabStack(tab, openerTabId ?: selectedTabId, placeNextToOpener)
         if (openedFromPageLink && openerTabId != null && BrowserUriPolicy.normalizeHttpUrl(initialUrl) != null) {
             createStackForLinkedTab(openerTabId, tab.id)
         }
@@ -7034,6 +7038,14 @@ class BrowserController(
         enqueueSyncedTab(tab.id)
         persist()
         return tab.id
+    }
+
+    private fun insertCreatedTab(tab: BrowserTab, openerTabId: String?, placeNextToOpener: Boolean) {
+        if (placeNextToOpener) {
+            tabs.add(TabReorderingRules.insertionIndexAfterOpener(tabs, tab, openerTabId), tab)
+        } else {
+            tabs += tab
+        }
     }
 
     fun duplicateSelectedTab(): String? {
@@ -7053,6 +7065,7 @@ class BrowserController(
         transientPopup: Boolean = false,
         showContentActionFeedback: Boolean = true,
         openedFromPageLink: Boolean = false,
+        placeNextToOpener: Boolean = false,
     ): String? {
         pruneStaleTabs()
         if (tabs.size >= MAX_TABS) {
@@ -7089,8 +7102,8 @@ class BrowserController(
             active = tab.isIncognito || tabs.any(BrowserTab::isIncognito),
             owner = appLogPrivacyOwner,
         )
-        tabs += tab
-        inheritCurrentTabStack(tab, openerTabId ?: selectedTabId)
+        insertCreatedTab(tab, openerTabId, placeNextToOpener)
+        inheritCurrentTabStack(tab, openerTabId ?: selectedTabId, placeNextToOpener)
         if (openedFromPageLink && openerTabId != null && BrowserUriPolicy.normalizeHttpUrl(initialUrl) != null) {
             createStackForLinkedTab(openerTabId, tab.id)
         }
@@ -8166,7 +8179,13 @@ class BrowserController(
         val sourceTab = contextLinkSourceTab() ?: return false
         val safeUrl = BrowserUriPolicy.normalizeHttpUrl(url) ?: return false
         contentActions.dismiss()
-        if (createBackgroundTab(safeUrl, openerTabId = sourceTab.id, openedFromPageLink = true) != null) {
+        if (createBackgroundTab(
+                initialUrl = safeUrl,
+                openerTabId = sourceTab.id,
+                openedFromPageLink = true,
+                placeNextToOpener = linkPeekTabsNextToCurrentEnabled && !automaticTabSortingEnabled,
+            ) != null
+        ) {
             contentActions.requestLinkPeekNewTabPulse()
             return true
         }
@@ -8209,6 +8228,7 @@ class BrowserController(
             isIncognito = sourceTab.isIncognito,
             openerTabId = sourceTab.id,
             openedFromPageLink = true,
+            placeNextToOpener = linkPeekTabsNextToCurrentEnabled && !automaticTabSortingEnabled,
         )
         return tabId != sourceTab.id && selectedTabId == tabId
     }
@@ -11333,6 +11353,12 @@ class BrowserController(
         store.saveLinkPeekSwipeAction(action)
     }
 
+    fun updateLinkPeekTabsNextToCurrentEnabled(enabled: Boolean) {
+        if (linkPeekTabsNextToCurrentEnabled == enabled) return
+        linkPeekTabsNextToCurrentEnabled = enabled
+        store.saveLinkPeekTabsNextToCurrentEnabled(enabled)
+    }
+
     fun updateAddressBarLongPressAction(action: AddressBarLongPressAction) {
         if (addressBarLongPressAction == action) return
         addressBarLongPressAction = action
@@ -12517,13 +12543,18 @@ class BrowserController(
         store.saveAutoCreateLinkStacksEnabled(enabled)
     }
 
-    private fun inheritCurrentTabStack(tab: BrowserTab, sourceTabId: String?) {
+    private fun inheritCurrentTabStack(
+        tab: BrowserTab,
+        sourceTabId: String?,
+        placeNextToSource: Boolean = false,
+    ) {
         val updated = TabStackRules.inheritForNewTab(
             stacks = tabStacks,
             tabs = tabs,
             sourceTabId = sourceTabId,
             newTabId = tab.id,
             enabled = newTabsInCurrentStackEnabled,
+            placeNextToSource = placeNextToSource,
         )
         if (updated != tabStacks) tabStacks.replaceWith(updated)
     }

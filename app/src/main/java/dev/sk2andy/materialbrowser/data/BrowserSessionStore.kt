@@ -1099,6 +1099,13 @@ class BrowserSessionStore internal constructor(
         preferences.edit().putString(KEY_LINK_PEEK_SWIPE_ACTION, action.wireValue).apply()
     }
 
+    fun loadLinkPeekTabsNextToCurrentEnabled(): Boolean =
+        preferences.getBoolean(KEY_LINK_PEEK_TABS_NEXT_TO_CURRENT_ENABLED, false)
+
+    fun saveLinkPeekTabsNextToCurrentEnabled(enabled: Boolean) {
+        preferences.edit().putBoolean(KEY_LINK_PEEK_TABS_NEXT_TO_CURRENT_ENABLED, enabled).apply()
+    }
+
     fun loadAddressBarLongPressAction(): AddressBarLongPressAction =
         AddressBarLongPressAction.fromStableId(
             preferences.getString(KEY_ADDRESS_BAR_LONG_PRESS_ACTION, null),
@@ -1839,6 +1846,7 @@ class BrowserSessionStore internal constructor(
         const val KEY_EXTERNAL_APP_SITE_EXCEPTIONS = "external_app_site_exceptions"
         const val KEY_LINK_LONG_PRESS_ACTION = "link_long_press_action"
         const val KEY_LINK_PEEK_SWIPE_ACTION = "link_peek_swipe_action"
+        const val KEY_LINK_PEEK_TABS_NEXT_TO_CURRENT_ENABLED = "link_peek_tabs_next_to_current_enabled"
         const val KEY_ADDRESS_BAR_LONG_PRESS_ACTION = "address_bar_long_press_action"
         const val KEY_LINK_PEEK_ACTION_LAYOUT = "link_peek_action_layout"
         const val KEY_ADDRESS_BAR_ACTION_LAYOUT = "address_bar_action_layout"

@@ -604,6 +604,8 @@
     <string name="settings_address_bar_long_press_summary">Alegeţi ce se întâmplă când atingeţi şi ţineţi strâns bara de adrese</string>
     <string name="settings_link_peek_swipe_action">Acțiune la glisarea spre dreapta în Link Peek</string>
     <string name="settings_link_peek_swipe_action_summary">Glisați spre dreapta pentru a efectua acțiunea aleasă. Glisați spre stânga pentru a închide Link Peek.</string>
+    <string name="settings_link_peek_tabs_next_to_current_title">Deschide filele Link Peek lângă fila curentă</string>
+    <string name="settings_link_peek_tabs_next_to_current_summary">Plasează filele noi din prim-plan și fundal lângă fila sursă. Sortarea automată are prioritate.</string>
     <string name="action_open_link_new_stack">Deschide într-un nou grup de file</string>
     <string name="settings_link_peek_actions_title">Butoane Link Peek</string>
     <string name="settings_link_peek_actions_summary">Alegeți și aranjați până la trei acțiuni rapide</string>

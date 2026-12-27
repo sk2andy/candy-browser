@@ -585,6 +585,8 @@
     <string name="settings_address_bar_long_press_summary">주소 표시줄을 누르고 누르면 어떤 일이 일어나는지 선택하세요</string>
     <string name="settings_link_peek_swipe_action">Link Peek에서 오른쪽으로 스와이프할 때의 동작</string>
     <string name="settings_link_peek_swipe_action_summary">오른쪽으로 스와이프하면 선택한 동작을 실행합니다. 왼쪽으로 스와이프하면 Link Peek을 닫습니다.</string>
+    <string name="settings_link_peek_tabs_next_to_current_title">Link Peek 탭을 현재 탭 옆에 열기</string>
+    <string name="settings_link_peek_tabs_next_to_current_summary">새 포그라운드 및 백그라운드 탭을 원본 탭 옆에 배치합니다. 자동 탭 정렬이 우선합니다.</string>
     <string name="action_open_link_new_stack">새 탭 그룹에서 열기</string>
     <string name="settings_link_peek_actions_title">Link Peek 버튼</string>
     <string name="settings_link_peek_actions_summary">최대 3개의 빠른 동작을 선택하고 구성합니다.</string>

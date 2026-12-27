@@ -595,6 +595,8 @@
     <string name="settings_address_bar_long_press_summary">Zgjidhni se çfarë ndodh kur prekni dhe mbani në dorë shiritin e adresës</string>
     <string name="settings_link_peek_swipe_action">Veprimi kur rrëshqisni djathtas në Link Peek</string>
     <string name="settings_link_peek_swipe_action_summary">Rrëshqitni djathtas për të kryer veprimin e zgjedhur. Rrëshqitni majtas për të mbyllur Link Peek.</string>
+    <string name="settings_link_peek_tabs_next_to_current_title">Hap skedat Link Peek pranë skedës aktuale</string>
+    <string name="settings_link_peek_tabs_next_to_current_summary">Vendos skedat e reja në plan të parë dhe në sfond pranë skedës burimore. Renditja automatike ka përparësi.</string>
     <string name="action_open_link_new_stack">Hap në një grup të ri skedash</string>
     <string name="settings_link_peek_actions_title">Butonat Link Peek</string>
     <string name="settings_link_peek_actions_summary">Zgjidhni dhe rregulloni deri në tre veprime të shpejta</string>

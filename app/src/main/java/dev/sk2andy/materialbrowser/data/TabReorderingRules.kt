@@ -3,6 +3,24 @@ package dev.sk2andy.materialbrowser.data
 import dev.sk2andy.materialbrowser.browser.BrowserTab
 
 internal object TabReorderingRules {
+    /** Returns the closest legal position after the opener without crossing the pinned section. */
+    fun insertionIndexAfterOpener(
+        tabs: List<BrowserTab>,
+        newTab: BrowserTab,
+        openerTabId: String?,
+    ): Int {
+        val openerIndex = tabs.indexOfFirst { tab ->
+            tab.id == openerTabId &&
+                tab.profileId == newTab.profileId &&
+                tab.isIncognito == newTab.isIncognito
+        }
+        if (openerIndex < 0) return tabs.size
+        val lastPinnedIndex = tabs.indexOfLast { tab ->
+            tab.profileId == newTab.profileId && tab.isPinned
+        }
+        return maxOf(openerIndex, lastPinnedIndex) + 1
+    }
+
     fun canMove(tabs: List<BrowserTab>, tabId: String): Boolean =
         destinationRange(tabs, tabId)?.let { range -> range.first != range.last } == true
 

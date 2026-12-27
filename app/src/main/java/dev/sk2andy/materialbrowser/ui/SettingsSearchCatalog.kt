@@ -236,6 +236,12 @@ internal fun settingsSearchDefinitions(
             )
         }
         setting(
+            id = "settings_link_peek_tabs_next_to_current_title",
+            titleRes = R.string.settings_link_peek_tabs_next_to_current_title,
+            descriptionRes = R.string.settings_link_peek_tabs_next_to_current_summary,
+            destination = SettingsDestination.GestureLinks,
+        )
+        setting(
             id = "settings_link_peek_actions_title",
             titleRes = R.string.settings_link_peek_actions_title,
             descriptionRes = R.string.settings_link_peek_actions_summary,

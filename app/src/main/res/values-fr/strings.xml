@@ -578,6 +578,8 @@
     <string name="settings_address_bar_long_press_summary">Choisissez l’action exécutée en maintenant la barre d’adresse</string>
     <string name="settings_link_peek_swipe_action">Action du balayage vers la droite dans Link Peek</string>
     <string name="settings_link_peek_swipe_action_summary">Balayez vers la droite pour effectuer l’action choisie. Balayez vers la gauche pour fermer Link Peek.</string>
+    <string name="settings_link_peek_tabs_next_to_current_title">Ouvrir les onglets Link Peek à côté de l’onglet actuel</string>
+    <string name="settings_link_peek_tabs_next_to_current_summary">Place les nouveaux onglets de premier plan et d’arrière-plan à côté de l’onglet source. Le tri automatique est prioritaire.</string>
     <string name="action_open_link_new_stack">Ouvrir dans une nouvelle pile d’onglets</string>
     <string name="settings_link_peek_actions_title">Boutons Link Peek</string>
     <string name="settings_link_peek_actions_summary">Choisir et organiser jusqu’à trois actions rapides</string>

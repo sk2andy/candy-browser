@@ -585,6 +585,8 @@
     <string name="settings_address_bar_long_press_summary">選擇觸控並按住地址時會發生什麼</string>
     <string name="settings_link_peek_swipe_action">Link Peek 向右滑動的動作</string>
     <string name="settings_link_peek_swipe_action_summary">向右滑動執行所選動作。向左滑動關閉 Link Peek。</string>
+    <string name="settings_link_peek_tabs_next_to_current_title">在目前分頁旁開啟 Link Peek 分頁</string>
+    <string name="settings_link_peek_tabs_next_to_current_summary">將新的前景和背景分頁放在來源分頁旁。自動分頁排序優先。</string>
     <string name="action_open_link_new_stack">在新的分頁群組中開啟</string>
     <string name="settings_link_peek_actions_title">Link Peek 按鈕</string>
     <string name="settings_link_peek_actions_summary">選擇和安排最多三個快速操作</string>

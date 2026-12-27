@@ -149,12 +149,16 @@ object TabStackRules {
         sourceTabId: String?,
         newTabId: String,
         enabled: Boolean,
+        placeNextToSource: Boolean = false,
     ): List<TabStack> {
         if (!enabled || sourceTabId == null || sourceTabId == newTabId) return stacks
         if (tabs.none { it.id == sourceTabId }) return stacks
         if (stacks.any { newTabId in it.tabIds }) return stacks
         val sourceStack = stacks.firstOrNull { sourceTabId in it.tabIds } ?: return stacks
-        return addTab(stacks, tabs, newTabId, sourceStack.id) ?: stacks
+        return addTab(
+            stacks, tabs, newTabId, sourceStack.id,
+            insertAfterTabId = sourceTabId.takeIf { placeNextToSource },
+        ) ?: stacks
     }
 
     /** Group two otherwise ungrouped tabs; unlike manual creation this never moves a tab. */
@@ -185,6 +189,7 @@ object TabStackRules {
         tabs: Collection<BrowserTab>,
         tabId: String,
         stackId: String,
+        insertAfterTabId: String? = null,
     ): List<TabStack>? {
         val targetTab = tabs.firstOrNull { it.id == tabId } ?: return null
         val targetStack = stacks.firstOrNull { it.id == stackId } ?: return null
@@ -200,7 +205,11 @@ object TabStackRules {
         val withoutTarget = removeTab(stacks, tabId)
         return sanitized(
             stacks = withoutTarget.map { stack ->
-                if (stack.id == stackId) stack.copy(tabIds = stack.tabIds + tabId) else stack
+                if (stack.id != stackId) stack else {
+                    val insertionIndex = stack.tabIds.indexOf(insertAfterTabId)
+                        .takeIf { it >= 0 }?.plus(1) ?: stack.tabIds.size
+                    stack.copy(tabIds = stack.tabIds.toMutableList().apply { add(insertionIndex, tabId) })
+                }
             },
             tabs = tabs,
         )

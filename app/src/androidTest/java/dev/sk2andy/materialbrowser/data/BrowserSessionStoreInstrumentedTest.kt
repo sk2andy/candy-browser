@@ -1496,6 +1496,16 @@ class BrowserSessionStoreInstrumentedTest {
     }
 
     @Test
+    fun linkPeekAdjacentTabsDefaultsOffAndRoundTrips() {
+        val store = BrowserSessionStore(context)
+        assertFalse(store.loadLinkPeekTabsNextToCurrentEnabled())
+        store.saveLinkPeekTabsNextToCurrentEnabled(true)
+        assertTrue(BrowserSessionStore(context).loadLinkPeekTabsNextToCurrentEnabled())
+        store.saveLinkPeekTabsNextToCurrentEnabled(false)
+        assertFalse(BrowserSessionStore(context).loadLinkPeekTabsNextToCurrentEnabled())
+    }
+
+    @Test
     fun linkPeekSwipeActionDefaultsToBackgroundAndRoundTrips() {
         val store = BrowserSessionStore(context)
         assertEquals(LinkPeekSwipeAction.OpenBackground, store.loadLinkPeekSwipeAction())

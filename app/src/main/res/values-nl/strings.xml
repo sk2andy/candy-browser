@@ -595,6 +595,8 @@
     <string name="settings_address_bar_long_press_summary">Kies wat er gebeurt als u aanraakt en de adresbalk vasthoudt</string>
     <string name="settings_link_peek_swipe_action">Actie bij naar rechts vegen in Link Peek</string>
     <string name="settings_link_peek_swipe_action_summary">Veeg naar rechts om de gekozen actie uit te voeren. Veeg naar links om Link Peek te sluiten.</string>
+    <string name="settings_link_peek_tabs_next_to_current_title">Link Peek-tabbladen naast het huidige tabblad openen</string>
+    <string name="settings_link_peek_tabs_next_to_current_summary">Plaats nieuwe tabbladen op de voor- en achtergrond naast het brontabblad. Automatisch sorteren heeft voorrang.</string>
     <string name="action_open_link_new_stack">Openen in een nieuwe tabbladstapel</string>
     <string name="settings_link_peek_actions_title">Link Peek-knoppen</string>
     <string name="settings_link_peek_actions_summary">Kies en regelen tot drie snelle acties</string>

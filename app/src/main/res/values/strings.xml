@@ -673,6 +673,8 @@
     <string name="settings_address_bar_long_press_summary">Choose what happens when you touch and hold the address bar</string>
     <string name="settings_link_peek_swipe_action">Link Peek right-swipe action</string>
     <string name="settings_link_peek_swipe_action_summary">Swipe right to perform your chosen action. Swipe left to close Link Peek.</string>
+    <string name="settings_link_peek_tabs_next_to_current_title">Open Link Peek tabs next to current tab</string>
+    <string name="settings_link_peek_tabs_next_to_current_summary">Place new foreground and background tabs next to the source tab. Automatic tab sorting takes priority.</string>
     <string name="action_open_link_new_stack">Open in a new tab stack</string>
     <string name="settings_link_peek_actions_title">Link Peek buttons</string>
     <string name="settings_link_peek_actions_summary">Choose and arrange up to three quick actions</string>

@@ -604,6 +604,8 @@
     <string name="settings_address_bar_long_press_summary">Изаберите шта се дешава када додирнете и задржите адресну траку</string>
     <string name="settings_link_peek_swipe_action">Радња при превлачењу удесно у Link Peek</string>
     <string name="settings_link_peek_swipe_action_summary">Превуците удесно за изабрану радњу. Превуците улево да затворите Link Peek.</string>
+    <string name="settings_link_peek_tabs_next_to_current_title">Отвори Link Peek картице поред тренутне</string>
+    <string name="settings_link_peek_tabs_next_to_current_summary">Постави нове картице у првом плану и позадини поред изворне картице. Аутоматско сортирање има предност.</string>
     <string name="action_open_link_new_stack">Отвори у новој групи картица</string>
     <string name="settings_link_peek_actions_title">Дугмад Link Peek</string>
     <string name="settings_link_peek_actions_summary">Изаберите и организујте до три брзе акције</string>

@@ -595,6 +595,8 @@
     <string name="settings_address_bar_long_press_summary">Vælg, hvad der sker, når du rører og holder adresselinjen</string>
     <string name="settings_link_peek_swipe_action">Handling ved stryg til højre i Link Peek</string>
     <string name="settings_link_peek_swipe_action_summary">Stryg til højre for at udføre den valgte handling. Stryg til venstre for at lukke Link Peek.</string>
+    <string name="settings_link_peek_tabs_next_to_current_title">Åbn Link Peek-faner ved siden af den aktuelle fane</string>
+    <string name="settings_link_peek_tabs_next_to_current_summary">Placér nye forgrunds- og baggrundsfaner ved siden af kildefanen. Automatisk fanesortering har forrang.</string>
     <string name="action_open_link_new_stack">Åbn i en ny fanestabel</string>
     <string name="settings_link_peek_actions_title">Link Peek-knapper</string>
     <string name="settings_link_peek_actions_summary">Vælg og arrangér op til tre hurtige handlinger</string>

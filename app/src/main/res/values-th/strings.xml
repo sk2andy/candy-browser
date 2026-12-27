@@ -585,6 +585,8 @@
     <string name="settings_address_bar_long_press_summary">เลือกสิ่งที่เกิดขึ้นเมื่อคุณสัมผัสและยึดบาร์ที่อยู่</string>
     <string name="settings_link_peek_swipe_action">การทำงานเมื่อปัดไปทางขวาใน Link Peek</string>
     <string name="settings_link_peek_swipe_action_summary">ปัดไปทางขวาเพื่อทำงานที่เลือก ปัดไปทางซ้ายเพื่อปิด Link Peek</string>
+    <string name="settings_link_peek_tabs_next_to_current_title">เปิดแท็บ Link Peek ถัดจากแท็บปัจจุบัน</string>
+    <string name="settings_link_peek_tabs_next_to_current_summary">วางแท็บเบื้องหน้าและเบื้องหลังใหม่ถัดจากแท็บต้นทาง การจัดเรียงแท็บอัตโนมัติมีลำดับความสำคัญสูงกว่า</string>
     <string name="action_open_link_new_stack">เปิดในกลุ่มแท็บใหม่</string>
     <string name="settings_link_peek_actions_title">ปุ่ม Link Peek</string>
     <string name="settings_link_peek_actions_summary">เลือกและจัดให้ได้ถึง 3 การกระทํารวดเร็ว</string>

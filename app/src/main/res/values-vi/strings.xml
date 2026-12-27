@@ -585,6 +585,8 @@
     <string name="settings_address_bar_long_press_summary">Chọn điều gì xảy ra khi bạn chạm và giữ thanh địa chỉ</string>
     <string name="settings_link_peek_swipe_action">Thao tác khi vuốt sang phải trong Link Peek</string>
     <string name="settings_link_peek_swipe_action_summary">Vuốt sang phải để thực hiện thao tác đã chọn. Vuốt sang trái để đóng Link Peek.</string>
+    <string name="settings_link_peek_tabs_next_to_current_title">Mở thẻ Link Peek bên cạnh thẻ hiện tại</string>
+    <string name="settings_link_peek_tabs_next_to_current_summary">Đặt các thẻ mới ở tiền cảnh và nền bên cạnh thẻ nguồn. Sắp xếp thẻ tự động được ưu tiên.</string>
     <string name="action_open_link_new_stack">Mở trong nhóm tab mới</string>
     <string name="settings_link_peek_actions_title">Nút Link Peek</string>
     <string name="settings_link_peek_actions_summary">Chọn và sắp xếp tối đa ba hành động nhanh</string>

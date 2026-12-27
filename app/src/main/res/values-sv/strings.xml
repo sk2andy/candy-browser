@@ -595,6 +595,8 @@
     <string name="settings_address_bar_long_press_summary">Välj vad som händer när du rör vid och håller adresslinjen</string>
     <string name="settings_link_peek_swipe_action">Åtgärd vid svep åt höger i Link Peek</string>
     <string name="settings_link_peek_swipe_action_summary">Svep åt höger för att utföra den valda åtgärden. Svep åt vänster för att stänga Link Peek.</string>
+    <string name="settings_link_peek_tabs_next_to_current_title">Öppna Link Peek-flikar bredvid den aktuella fliken</string>
+    <string name="settings_link_peek_tabs_next_to_current_summary">Placera nya förgrunds- och bakgrundsflikar bredvid källfliken. Automatisk fliksortering har företräde.</string>
     <string name="action_open_link_new_stack">Öppna i en ny flikstack</string>
     <string name="settings_link_peek_actions_title">Link Peek-knappar</string>
     <string name="settings_link_peek_actions_summary">Välj och ordna upp till tre snabba åtgärder</string>

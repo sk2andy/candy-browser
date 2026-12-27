@@ -120,6 +120,7 @@ class BrowserControllerTabStackInstrumentedTest {
             assertTrue(browser.activeTabStacks.isEmpty())
 
             browser.updateAutoCreateLinkStacksEnabled(true)
+            browser.updateLinkPeekTabsNextToCurrentEnabled(true)
             val otherSourceId = browser.createTab(initialUrl = "https://example.invalid/other-source")
             assertTrue(browser.activeTabStacks.isEmpty())
 
@@ -127,6 +128,7 @@ class BrowserControllerTabStackInstrumentedTest {
             assertTrue(browser.openContextLinkInForeground(targetUrl))
             val firstStack = browser.activeTabStacks.single()
             assertEquals(setOf(sourceId, browser.selectedTabId), firstStack.tabIds.toSet())
+            assertEquals(sourceId, browser.activeTabs[browser.activeTabs.indexOfFirst { it.id == browser.selectedTabId } - 1].id)
 
             showLink(sourceId, "https://example.invalid/outside-stack")
             assertTrue(browser.openContextLinkInBackground("https://example.invalid/outside-stack"))
@@ -139,6 +141,101 @@ class BrowserControllerTabStackInstrumentedTest {
             val secondStack = browser.activeTabStacks.single { otherSourceId in it.tabIds }
             assertEquals(setOf(otherSourceId, backgroundId), secondStack.tabIds.toSet())
             assertEquals(otherSourceId, browser.selectedTabId)
+        }
+    }
+
+    @Test
+    fun linkPeekAdjacentOrderIsOptInAndPreservesSourceAndSelection() {
+        activityRule.scenario.onActivity { activity ->
+            seedTabs(activity)
+            val browser = BrowserController(activity).also { controller = it }
+            fun open(background: Boolean, url: String): String {
+                val source = browser.selectedTabId
+                val oldIds = browser.tabs.map(BrowserTab::id).toSet()
+                browser.contentActions.show(WebContentTarget(linkUrl = url), source)
+                val success = if (background) browser.openContextLinkInBackground(url)
+                else browser.openContextLinkInForeground(url)
+                assertTrue(success)
+                val child = browser.tabs.single { it.id !in oldIds }
+                assertEquals(source, child.openerTabId)
+                assertEquals(if (background) source else child.id, browser.selectedTabId)
+                return child.id
+            }
+            browser.selectTab("two")
+            assertEquals(false, browser.linkPeekTabsNextToCurrentEnabled)
+            val appended = open(true, "https://example.invalid/appended")
+            val appendedForeground = open(false, "https://example.invalid/appended-foreground")
+            assertEquals(listOf("one", "two", "three", appended, appendedForeground), browser.activeTabs.map(BrowserTab::id))
+            browser.selectTab("two")
+            browser.updateLinkPeekTabsNextToCurrentEnabled(true)
+            val first = open(true, "https://example.invalid/first")
+            val second = open(true, "https://example.invalid/second")
+            val foreground = open(false, "https://example.invalid/foreground")
+            assertEquals(listOf("one", "two", foreground, second, first, "three", appended, appendedForeground), browser.activeTabs.map(BrowserTab::id))
+            assertTrue(browser.activeTabStacks.isEmpty())
+            browser.destroy()
+            val restored = BrowserController(activity).also { controller = it }
+            assertTrue(restored.linkPeekTabsNextToCurrentEnabled)
+            assertEquals(listOf("one", "two", foreground, second, first, "three", appended, appendedForeground), restored.activeTabs.map(BrowserTab::id))
+        }
+    }
+
+    @Test
+    fun linkPeekAdjacentOrderPreservesStackAndAutomaticSortingPolicy() {
+        activityRule.scenario.onActivity { activity ->
+            seedTabs(activity)
+            val browser = BrowserController(activity).also { controller = it }
+            browser.updateLinkPeekTabsNextToCurrentEnabled(true)
+            browser.createTabStack(listOf("one", "two"), "Group", TabStackColor.Grape)
+            browser.selectTab("one")
+            browser.updateNewTabsInCurrentStackEnabled(true)
+            val url = "https://example.invalid/inside"
+            browser.contentActions.show(WebContentTarget(linkUrl = url), "one")
+            assertTrue(browser.openContextLinkInBackground(url))
+            val child = browser.activeTabs.single { it.url == url }
+            assertEquals(listOf("one", child.id, "two"), browser.activeTabStacks.single().tabIds)
+            assertEquals(listOf("one", child.id, "two", "three"), browser.activeTabs.map(BrowserTab::id))
+            browser.updateNewTabsInCurrentStackEnabled(false)
+            browser.updateAutomaticTabSortingEnabled(true)
+            val otherUrl = "https://example.invalid/sorted"
+            browser.contentActions.show(WebContentTarget(linkUrl = otherUrl), "one")
+            assertTrue(browser.openContextLinkInBackground(otherUrl))
+            val other = browser.tabs.single { it.url == otherUrl }
+            assertEquals(other.id, browser.tabs.last().id)
+            assertEquals(listOf("one", child.id, "two"), browser.activeTabStacks.single().tabIds)
+        }
+    }
+
+    @Test
+    fun linkPeekAdjacentOrderDoesNotBreakPinOrPrivateBoundaries() {
+        activityRule.scenario.onActivity { activity ->
+            seedTabs(activity)
+            val browser = BrowserController(activity).also { controller = it }
+            browser.updateLinkPeekTabsNextToCurrentEnabled(true)
+            assertTrue(browser.setTabPinned("one", true))
+            assertTrue(browser.setTabPinned("two", true))
+            // The most recently pinned tab is first; opening from it must not split the pinned section.
+            assertEquals(listOf("two", "one", "three"), browser.activeTabs.map(BrowserTab::id))
+            browser.selectTab("two")
+            val url = "https://example.invalid/unpinned"
+            browser.contentActions.show(WebContentTarget(linkUrl = url), "two")
+            assertTrue(browser.openContextLinkInBackground(url))
+            val child = browser.activeTabs.single { it.url == url }
+            assertEquals(listOf("two", "one", child.id, "three"), browser.activeTabs.map(BrowserTab::id))
+            assertEquals(false, child.isPinned)
+            assertTrue(browser.canOpenLinkInPrivate)
+            run {
+                val privateSource = browser.createTab(isIncognito = true)
+                val privateTail = requireNotNull(browser.createBackgroundTab("https://example.invalid/private-tail"))
+                val privateUrl = "https://example.invalid/private-child"
+                browser.contentActions.show(WebContentTarget(linkUrl = privateUrl), privateSource)
+                assertTrue(browser.openContextLinkInForeground(privateUrl))
+                val privateChild = browser.selectedTab
+                assertTrue(privateChild.isIncognito)
+                assertEquals(privateSource, privateChild.openerTabId)
+                assertEquals(listOf(privateSource, privateChild.id, privateTail), browser.activeTabs.filter(BrowserTab::isIncognito).map(BrowserTab::id))
+                assertTrue(BrowserSessionStore(activity).loadTabs().first.none(BrowserTab::isIncognito))
+            }
         }
     }
 

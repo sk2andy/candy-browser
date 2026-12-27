@@ -615,6 +615,8 @@
     <string name="settings_address_bar_long_press_summary">Выберите действие при нажатии и удержании адресной строки</string>
     <string name="settings_link_peek_swipe_action">Действие при смахивании вправо в Link Peek</string>
     <string name="settings_link_peek_swipe_action_summary">Смахните вправо, чтобы выполнить выбранное действие. Смахните влево, чтобы закрыть Link Peek.</string>
+    <string name="settings_link_peek_tabs_next_to_current_title">Открывать вкладки Link Peek рядом с текущей</string>
+    <string name="settings_link_peek_tabs_next_to_current_summary">Новые активные и фоновые вкладки размещаются рядом с исходной вкладкой. Автоматическая сортировка имеет приоритет.</string>
     <string name="action_open_link_new_stack">Открыть в новой группе вкладок</string>
     <string name="settings_link_peek_actions_title">Кнопки Link Peek</string>
     <string name="settings_link_peek_actions_summary">Выберите и расположите до трёх быстрых действий</string>

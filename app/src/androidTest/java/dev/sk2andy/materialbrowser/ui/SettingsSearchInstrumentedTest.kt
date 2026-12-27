@@ -9,6 +9,8 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertHeightIsEqualTo
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsOff
+import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsNotFocused
 import androidx.compose.ui.test.captureToImage
@@ -78,6 +80,32 @@ class SettingsSearchInstrumentedTest {
     fun tearDown() {
         composeRule.activityRule.scenario.close()
         restorePreferences()
+    }
+
+    @Test
+    fun adjacentLinkPeekSettingIsSearchableAndPersists() {
+        val store = BrowserSessionStore(context)
+        composeRule.runOnIdle {
+            composeRule.activity.browserControllerForTesting().updateLinkPeekTabsNextToCurrentEnabled(false)
+        }
+        openSettings()
+        val title = context.getString(R.string.settings_link_peek_tabs_next_to_current_title)
+        search(title)
+        composeRule.onNodeWithTag(SettingsSearchTestTags.result("settings_link_peek_tabs_next_to_current_title"))
+            .performSemanticsAction(SemanticsActions.OnClick) { it() }
+        advanceRoute()
+        val toggle = composeRule.onNodeWithTag(TabSettingsTestTags.LinkPeekTabsNextToCurrent)
+        toggle.performScrollTo().assertIsOff().performClick()
+        advanceRoute()
+        toggle.assertIsOn()
+        assertTrue(store.loadLinkPeekTabsNextToCurrentEnabled())
+        if (InstrumentationRegistry.getArguments().getString("issue461Evidence") == "true") {
+            captureScreenshot("issue461-setting.png")
+        }
+        toggle.performClick()
+        advanceRoute()
+        toggle.assertIsOff()
+        assertFalse(store.loadLinkPeekTabsNextToCurrentEnabled())
     }
 
     @Test

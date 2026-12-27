@@ -595,6 +595,8 @@
     <string name="settings_address_bar_long_press_summary">Επιλέξτε τι συμβαίνει όταν αγγίζετε και κρατήστε τη γραμμή διευθύνσεων</string>
     <string name="settings_link_peek_swipe_action">Ενέργεια σάρωσης προς τα δεξιά στο Link Peek</string>
     <string name="settings_link_peek_swipe_action_summary">Σύρετε προς τα δεξιά για να εκτελέσετε την επιλεγμένη ενέργεια. Σύρετε προς τα αριστερά για να κλείσετε το Link Peek.</string>
+    <string name="settings_link_peek_tabs_next_to_current_title">Άνοιγμα καρτελών Link Peek δίπλα στην τρέχουσα</string>
+    <string name="settings_link_peek_tabs_next_to_current_summary">Τοποθέτηση νέων καρτελών προσκηνίου και παρασκηνίου δίπλα στην καρτέλα προέλευσης. Η αυτόματη ταξινόμηση έχει προτεραιότητα.</string>
     <string name="action_open_link_new_stack">Άνοιγμα σε νέα στοίβα καρτελών</string>
     <string name="settings_link_peek_actions_title">Κουμπιά Link Peek</string>
     <string name="settings_link_peek_actions_summary">Επιλέξτε και κανονίστε μέχρι τρεις γρήγορες ενέργειες</string>

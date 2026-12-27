@@ -634,6 +634,8 @@
     <string name="settings_address_bar_long_press_summary">Lege fest, was beim Berühren und Halten der Adressleiste passiert</string>
     <string name="settings_link_peek_swipe_action">Link-Peek-Aktion beim Wischen nach rechts</string>
     <string name="settings_link_peek_swipe_action_summary">Nach rechts wischen führt die gewählte Aktion aus. Nach links wischen schließt Link Peek.</string>
+    <string name="settings_link_peek_tabs_next_to_current_title">Link-Peek-Tabs neben aktuellem Tab öffnen</string>
+    <string name="settings_link_peek_tabs_next_to_current_summary">Neue Vorder- und Hintergrund-Tabs neben dem Quell-Tab öffnen. Die automatische Tab-Sortierung hat Vorrang.</string>
     <string name="action_open_link_new_stack">In neuem Tab-Stapel öffnen</string>
     <string name="settings_link_peek_actions_title">Link-Peek-Schaltflächen</string>
     <string name="settings_link_peek_actions_summary">Bis zu drei Schnellaktionen auswählen und anordnen</string>

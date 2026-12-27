@@ -585,6 +585,8 @@
     <string name="settings_address_bar_long_press_summary">选择触摸并按住地址时会发生什么</string>
     <string name="settings_link_peek_swipe_action">Link Peek 右滑操作</string>
     <string name="settings_link_peek_swipe_action_summary">向右滑动执行所选操作。向左滑动关闭 Link Peek。</string>
+    <string name="settings_link_peek_tabs_next_to_current_title">在当前标签页旁打开 Link Peek 标签页</string>
+    <string name="settings_link_peek_tabs_next_to_current_summary">将新建的前台和后台标签页放在来源标签页旁。自动标签页排序优先。</string>
     <string name="action_open_link_new_stack">在新的标签页组中打开</string>
     <string name="settings_link_peek_actions_title">Link Peek 按钮</string>
     <string name="settings_link_peek_actions_summary">选择和安排最多三个快速操作</string>

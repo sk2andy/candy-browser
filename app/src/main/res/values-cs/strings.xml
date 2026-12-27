@@ -612,6 +612,8 @@
     <string name="settings_address_bar_long_press_summary">Vyberte akci při podržení adresního řádku</string>
     <string name="settings_link_peek_swipe_action">Akce při přejetí doprava v Link Peek</string>
     <string name="settings_link_peek_swipe_action_summary">Přejetím doprava provedete zvolenou akci. Přejetím doleva zavřete Link Peek.</string>
+    <string name="settings_link_peek_tabs_next_to_current_title">Otevírat karty Link Peek vedle aktuální karty</string>
+    <string name="settings_link_peek_tabs_next_to_current_summary">Nové karty na popředí i pozadí umístí vedle zdrojové karty. Automatické řazení má přednost.</string>
     <string name="action_open_link_new_stack">Otevřít v nové skupině panelů</string>
     <string name="settings_link_peek_actions_title">Tlačítka Link Peek</string>
     <string name="settings_link_peek_actions_summary">Vyberte a uspořádejte až tři rychlé akce</string>

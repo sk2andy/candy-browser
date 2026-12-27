@@ -63,6 +63,7 @@ internal object TabSettingsTestTags {
     const val AddressBarLongPressAction = "tab_settings_address_bar_long_press_action"
     const val LinkLongPressAction = "tab_settings_link_long_press_action"
     const val LinkPeekSwipeAction = "tab_settings_link_peek_swipe_action"
+    const val LinkPeekTabsNextToCurrent = "tab_settings_link_peek_tabs_next_to_current"
     const val StatusBarScrollEnabled = "tab_settings_status_bar_scroll_enabled"
     const val StatusBarScrollWidth = "tab_settings_status_bar_scroll_width"
 }
@@ -99,6 +100,7 @@ internal fun TabsAndGesturesSettingsPage(
     addressBarLongPressAction: AddressBarLongPressAction = AddressBarLongPressAction.Default,
     linkLongPressAction: LinkLongPressAction = LinkLongPressAction.LinkPeek,
     linkPeekSwipeAction: LinkPeekSwipeAction = LinkPeekSwipeAction.OpenBackground,
+    linkPeekTabsNextToCurrentEnabled: Boolean = false,
     isStatusBarScrollEnabled: Boolean = false,
     statusBarScrollTargetWidthPercent: Int = StatusBarScrollRules.DEFAULT_TARGET_WIDTH_PERCENT,
     onInactiveTabLifetimeChanged: (InactiveTabLifetime) -> Unit,
@@ -120,6 +122,7 @@ internal fun TabsAndGesturesSettingsPage(
     onAddressBarLongPressActions: () -> Unit = {},
     onLinkLongPressActionChanged: (LinkLongPressAction) -> Unit = {},
     onLinkPeekSwipeActionChanged: (LinkPeekSwipeAction) -> Unit = {},
+    onLinkPeekTabsNextToCurrentEnabledChanged: (Boolean) -> Unit = {},
     onStatusBarScrollEnabledChanged: (Boolean) -> Unit = {},
     onStatusBarScrollTargetWidthPercentChanged: (Int) -> Unit = {},
     onStatusBarScrollTargetWidthPreview: (widthPercent: Int, finished: Boolean) -> Unit = { _, _ -> },
@@ -387,6 +390,16 @@ internal fun TabsAndGesturesSettingsPage(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
+                SettingsPreferenceDivider()
+                val nextToCurrentTitle = stringResource(R.string.settings_link_peek_tabs_next_to_current_title)
+                SettingsSwitch(
+                    title = nextToCurrentTitle,
+                    subtitle = stringResource(R.string.settings_link_peek_tabs_next_to_current_summary),
+                    checked = linkPeekTabsNextToCurrentEnabled,
+                    onCheckedChange = onLinkPeekTabsNextToCurrentEnabledChanged,
+                    modifier = Modifier.testTag(TabSettingsTestTags.LinkPeekTabsNextToCurrent)
+                        .settingsSearchTarget(nextToCurrentTitle),
+                )
                 SettingsPreferenceDivider()
                 SettingsLink(
                     icon = ImageVector.vectorResource(R.drawable.ic_symbol_open_in_new),

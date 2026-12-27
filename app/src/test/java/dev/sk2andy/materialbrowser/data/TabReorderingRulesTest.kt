@@ -62,6 +62,28 @@ class TabReorderingRulesTest {
         assertEquals(tabs, TabReorderingRules.move(tabs, "missing", 0))
     }
 
+    @Test
+    fun `new tab is inserted immediately after a valid opener`() {
+        val tabs = listOf(tab("a"), tab("source"), tab("b"))
+        assertEquals(2, TabReorderingRules.insertionIndexAfterOpener(tabs, tab("new"), "source"))
+        assertEquals(1, TabReorderingRules.insertionIndexAfterOpener(tabs, tab("new"), "a"))
+        assertEquals(3, TabReorderingRules.insertionIndexAfterOpener(tabs, tab("new"), "b"))
+    }
+
+    @Test
+    fun `pinned opener keeps new unpinned tab outside pinned section`() {
+        val tabs = listOf(tab("pin-a", true), tab("pin-b", true), tab("regular"))
+        assertEquals(2, TabReorderingRules.insertionIndexAfterOpener(tabs, tab("new"), "pin-a"))
+    }
+
+    @Test
+    fun `missing or incompatible opener falls back to append`() {
+        val tabs = listOf(tab("source"), tab("other"))
+        assertEquals(2, TabReorderingRules.insertionIndexAfterOpener(tabs, tab("new"), "missing"))
+        assertEquals(2, TabReorderingRules.insertionIndexAfterOpener(tabs, tab("new").copy(profileId = "work"), "source"))
+        assertEquals(2, TabReorderingRules.insertionIndexAfterOpener(tabs, tab("new").copy(isIncognito = true), "source"))
+    }
+
     private fun tab(id: String, pinned: Boolean = false) = BrowserTab(
         id = id,
         lastAccessedAt = 1L,

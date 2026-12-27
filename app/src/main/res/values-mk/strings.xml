@@ -595,6 +595,8 @@
     <string name="settings_address_bar_long_press_summary">Изберете што се случува кога ќе го допрете адресниот лента</string>
     <string name="settings_link_peek_swipe_action">Дејство при лизгање надесно во Link Peek</string>
     <string name="settings_link_peek_swipe_action_summary">Лизгајте надесно за да го извршите избраното дејство. Лизгајте налево за да го затворите Link Peek.</string>
+    <string name="settings_link_peek_tabs_next_to_current_title">Отворање на картичките од Link Peek до тековната</string>
+    <string name="settings_link_peek_tabs_next_to_current_summary">Постави ги новите картички во преден и заден план до изворната картичка. Автоматското подредување има предност.</string>
     <string name="action_open_link_new_stack">Отвори во нова група јазичиња</string>
     <string name="settings_link_peek_actions_title">Копчиња Link Peek</string>
     <string name="settings_link_peek_actions_summary">Изберете и организирајте до три брзи акции</string>

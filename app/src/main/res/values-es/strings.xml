@@ -578,6 +578,8 @@
     <string name="settings_address_bar_long_press_summary">Elige qué ocurre al mantener pulsada la barra de direcciones</string>
     <string name="settings_link_peek_swipe_action">Acción al deslizar a la derecha en Link Peek</string>
     <string name="settings_link_peek_swipe_action_summary">Desliza a la derecha para realizar la acción elegida. Desliza a la izquierda para cerrar Link Peek.</string>
+    <string name="settings_link_peek_tabs_next_to_current_title">Abrir pestañas de Link Peek junto a la actual</string>
+    <string name="settings_link_peek_tabs_next_to_current_summary">Coloca las nuevas pestañas en primer y segundo plano junto a la pestaña de origen. La ordenación automática tiene prioridad.</string>
     <string name="action_open_link_new_stack">Abrir en una nueva pila de pestañas</string>
     <string name="settings_link_peek_actions_title">Botones de Link Peek</string>
     <string name="settings_link_peek_actions_summary">Elige y ordena hasta tres acciones rápidas</string>

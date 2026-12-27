@@ -1,17 +1,27 @@
 package dev.sk2andy.materialbrowser.browser.gecko
 
 import android.content.Context
+import android.graphics.Bitmap
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.test.core.app.ActivityScenario
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.isDisplayed
 import androidx.compose.ui.test.performClick
 import androidx.test.espresso.Espresso
 import dev.sk2andy.materialbrowser.browser.actions.WebContentTarget
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import dev.sk2andy.materialbrowser.MainActivity
+import dev.sk2andy.materialbrowser.BuildConfig
+import dev.sk2andy.materialbrowser.browser.LinkPeekAction
+import dev.sk2andy.materialbrowser.browser.LinkPeekActionLayout
+import dev.sk2andy.materialbrowser.browser.StartupAddressFocusMode
+import dev.sk2andy.materialbrowser.data.ReleaseNotesStore
+import dev.sk2andy.materialbrowser.data.TabOverviewMode
+import dev.sk2andy.materialbrowser.ui.AddressBarTestTags
+import java.io.File
 import dev.sk2andy.materialbrowser.browser.BrowserTab
 import dev.sk2andy.materialbrowser.data.BrowserSessionStore
 import dev.sk2andy.materialbrowser.data.GestureOnboardingStore
@@ -220,6 +230,102 @@ class GeckoLinkPeekInstrumentedTest {
                         .filter { tab -> tab.id != sourceTab.id }
                         .map(BrowserTab::id)
                         .forEach(controller::closeTab)
+                }
+            }
+        }
+    }
+
+    @Test
+    fun actualPeekButtonsPlaceTabsAccordingToAdjacentSetting() {
+        FixtureServer().use { server ->
+            val store = BrowserSessionStore(context)
+            store.saveTabOverviewMode(TabOverviewMode.List)
+            store.saveStartupAnimationEnabled(false)
+            store.saveStartupAddressFocusMode(StartupAddressFocusMode.Never)
+            store.saveLinkPeekActionLayout(LinkPeekActionLayout(listOf(LinkPeekAction.OpenForeground, null, null)))
+            ReleaseNotesStore(context).markHandled(BuildConfig.VERSION_CODE.toLong())
+            val before = BrowserTab(id = "before", lastAccessedAt = System.currentTimeMillis(), url = server.url("before"), title = "Before")
+            val source = BrowserTab(id = "source", lastAccessedAt = System.currentTimeMillis(), url = server.url(SOURCE_PATH), title = "Source")
+            val after = BrowserTab(id = "after", lastAccessedAt = System.currentTimeMillis(), url = server.url("after"), title = "After")
+            store.saveTabs(listOf(before, source, after), selectedTabId = source.id)
+            ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+                awaitCondition {
+                    composeRule.onNodeWithTag("overview_tab:source").isDisplayed() ||
+                        composeRule.onNodeWithTag(AddressBarTestTags.TabButton).isDisplayed()
+                }
+                if (composeRule.onNodeWithTag("overview_tab:source").isDisplayed()) {
+                    composeRule.onNodeWithTag("overview_tab:source").performClick()
+                }
+                awaitCondition { server.requested(SOURCE_PATH) }
+                for (adjacent in listOf(false, true)) {
+                    scenario.onActivity { activity ->
+                        val controller = activity.browserControllerForTesting()
+                        controller.updateLinkPeekTabsNextToCurrentEnabled(adjacent)
+                        controller.dispatchSelectedGeckoContentTargetForTesting(
+                            WebContentTarget(linkUrl = server.url(TARGET_PATH)),
+                        )
+                    }
+                    composeRule.onNodeWithTag(LinkPeekTestTags.Root).assertIsDisplayed()
+                    awaitCondition { server.requested(TARGET_PATH) }
+                    composeRule.onNodeWithTag(LinkPeekTestTags.OpenTarget, useUnmergedTree = true).performClick()
+                    var childId = ""
+                    awaitCondition {
+                        var opened = false
+                        scenario.onActivity { activity ->
+                            val controller = activity.browserControllerForTesting()
+                            val child = controller.activeTabs.singleOrNull { it.openerTabId == source.id }
+                            if (child != null && !controller.contentActions.isVisible) {
+                                childId = child.id
+                                assertEquals(source.id, controller.selectedTabId)
+                                assertEquals(
+                                    if (adjacent) listOf(before.id, source.id, childId, after.id)
+                                    else listOf(before.id, source.id, after.id, childId),
+                                    controller.activeTabs.map(BrowserTab::id),
+                                )
+                                opened = true
+                            }
+                        }
+                        opened
+                    }
+                    composeRule.onNodeWithTag(AddressBarTestTags.TabButton).performClick()
+                    composeRule.waitForIdle()
+                    composeRule.onNodeWithTag("overview_tab:$childId").assertIsDisplayed()
+                    if (InstrumentationRegistry.getArguments().getString("issue461Evidence") == "true") {
+                        android.os.SystemClock.sleep(500)
+                        val screenshot = requireNotNull(instrumentation.uiAutomation.takeScreenshot())
+                        try {
+                            val directory = requireNotNull(context.getExternalFilesDir(null))
+                            File(directory, "issue461-order-$adjacent.png").outputStream().use {
+                                assertTrue(screenshot.compress(Bitmap.CompressFormat.PNG, 100, it))
+                            }
+                        } finally {
+                            screenshot.recycle()
+                        }
+                    }
+                    composeRule.onNodeWithTag("overview_tab:source").performClick()
+                    scenario.onActivity { activity ->
+                        activity.browserControllerForTesting().closeTab(childId)
+                    }
+                }
+                scenario.onActivity { activity ->
+                    val controller = activity.browserControllerForTesting()
+                    controller.dispatchSelectedGeckoContentTargetForTesting(
+                        WebContentTarget(linkUrl = server.url(TARGET_PATH)),
+                    )
+                }
+                composeRule.onNodeWithTag(LinkPeekTestTags.OpenForeground).performClick()
+                awaitCondition {
+                    var opened = false
+                    scenario.onActivity { activity ->
+                        val controller = activity.browserControllerForTesting()
+                        val child = controller.activeTabs.singleOrNull { it.openerTabId == source.id }
+                        if (child != null && !controller.contentActions.isVisible) {
+                            assertEquals(child.id, controller.selectedTabId)
+                            assertEquals(listOf(before.id, source.id, child.id, after.id), controller.activeTabs.map(BrowserTab::id))
+                            opened = true
+                        }
+                    }
+                    opened
                 }
             }
         }

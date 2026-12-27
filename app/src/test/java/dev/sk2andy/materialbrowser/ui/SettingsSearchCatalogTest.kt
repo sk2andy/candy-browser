@@ -396,6 +396,7 @@ class SettingsSearchCatalogTest {
             "settings_status_bar_scroll_width_title" to SettingsDestination.GestureControls,
             "settings_link_long_press_action" to SettingsDestination.LinkLongPress,
             "settings_link_peek_swipe_action" to SettingsDestination.LinkPeekSwipe,
+            "settings_link_peek_tabs_next_to_current_title" to SettingsDestination.GestureLinks,
             "settings_inline_media_player_title" to SettingsDestination.PlayerMode,
             "settings_external_link_preview_title" to SettingsDestination.ExternalLinkPreview,
             "settings_external_app_links_title" to SettingsDestination.ExternalAppLinks,

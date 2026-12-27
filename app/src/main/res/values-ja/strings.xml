@@ -585,6 +585,8 @@
     <string name="settings_address_bar_long_press_summary">アドレスバーをタッチして押すとどうなるかを選択します</string>
     <string name="settings_link_peek_swipe_action">Link Peek の右スワイプ操作</string>
     <string name="settings_link_peek_swipe_action_summary">右にスワイプすると選択した操作を実行します。左にスワイプすると Link Peek を閉じます。</string>
+    <string name="settings_link_peek_tabs_next_to_current_title">Link Peek のタブを現在のタブの隣に開く</string>
+    <string name="settings_link_peek_tabs_next_to_current_summary">新しいフォアグラウンドおよびバックグラウンドのタブを元のタブの隣に配置します。タブの自動並べ替えが優先されます。</string>
     <string name="action_open_link_new_stack">新しいタブグループで開く</string>
     <string name="settings_link_peek_actions_title">Link Peek のボタン</string>
     <string name="settings_link_peek_actions_summary">最大3つの迅速なアクションを選択し,設定します.</string>

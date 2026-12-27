@@ -595,6 +595,8 @@
     <string name="settings_address_bar_long_press_summary">Adres çubuğuna dokunup tuttuktan sonra ne olacağını seçin</string>
     <string name="settings_link_peek_swipe_action">Link Peek’te sağa kaydırma eylemi</string>
     <string name="settings_link_peek_swipe_action_summary">Seçtiğiniz eylemi gerçekleştirmek için sağa kaydırın. Link Peek’i kapatmak için sola kaydırın.</string>
+    <string name="settings_link_peek_tabs_next_to_current_title">Link Peek sekmelerini geçerli sekmenin yanında aç</string>
+    <string name="settings_link_peek_tabs_next_to_current_summary">Yeni ön plan ve arka plan sekmelerini kaynak sekmenin yanına yerleştir. Otomatik sekme sıralaması önceliklidir.</string>
     <string name="action_open_link_new_stack">Yeni bir sekme yığınında aç</string>
     <string name="settings_link_peek_actions_title">Link Peek düğmeleri</string>
     <string name="settings_link_peek_actions_summary">En fazla üç hızlı eylem seçin ve düzenleyin</string>

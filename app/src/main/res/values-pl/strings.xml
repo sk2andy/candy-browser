@@ -612,6 +612,8 @@
     <string name="settings_address_bar_long_press_summary">Wybierz działanie po dotknięciu i przytrzymaniu paska adresu</string>
     <string name="settings_link_peek_swipe_action">Działanie po przesunięciu w prawo w Link Peek</string>
     <string name="settings_link_peek_swipe_action_summary">Przesuń w prawo, aby wykonać wybrane działanie. Przesuń w lewo, aby zamknąć Link Peek.</string>
+    <string name="settings_link_peek_tabs_next_to_current_title">Otwieraj karty Link Peek obok bieżącej karty</string>
+    <string name="settings_link_peek_tabs_next_to_current_summary">Umieszczaj nowe karty na pierwszym planie i w tle obok karty źródłowej. Automatyczne sortowanie ma pierwszeństwo.</string>
     <string name="action_open_link_new_stack">Otwórz w nowym stosie kart</string>
     <string name="settings_link_peek_actions_title">Przyciski Link Peek</string>
     <string name="settings_link_peek_actions_summary">Wybierz i ułóż maksymalnie trzy szybkie działania</string>
