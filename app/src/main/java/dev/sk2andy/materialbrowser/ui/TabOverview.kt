@@ -685,6 +685,10 @@ internal fun TabOverview(
         val swipeTargetReady = heroTarget != null && (!usesPagePreview || heroPreview != null)
         val showSwipeEntry = draggingEntry && swipeTargetReady
         val entryHeroVisible = heroTarget != null && heroVisible
+        // The original opening finger can intentionally drag past the drawer to dismiss a card.
+        // Keep that settle isolated; only a separate gesture after an ordinary entry may page.
+        val entryPagingAllowed = controller.tabOverviewMode == TabOverviewMode.Hero &&
+            !profileSwitching && stackOverviewMotion == null && entrySwipeDismissTabId == null && (entrySwipeDismiss?.rawDistance ?: 0f) <= 0f
         val heroFraction: () -> Float = {
             if (heroStarted) heroProgress.value else if (swipeTargetReady) {
                 entrySwipeLift?.floatValue ?: 0f
@@ -1594,7 +1598,7 @@ internal fun TabOverview(
                                 // A live blank-page preview has disabled child controls which
                                 // still consume taps. The collapsed cover is one folder target.
                                 Box(Modifier.matchParentSize().clickable(
-                                    enabled = stackOverviewMotion == null && exitHero == null &&
+                                    enabled = !entryHeroVisible && stackOverviewMotion == null && exitHero == null &&
                                         dismissingTabId == null && movingTabId == null &&
                                         reorderAnimation == null && activeTabReorder == null &&
                                         tabActionsTabId == null && !profileSwitching,
@@ -1627,7 +1631,7 @@ internal fun TabOverview(
                     },
                     interactionsEnabled = stackOverviewMotion == null,
                     onCardClick = { tab ->
-                        if (stackOverviewMotion != null) true else controller.tabStackFor(tab.id)?.takeIf(TabStack::isCollapsed)?.let {
+                        if (entryHeroVisible || stackOverviewMotion != null) true else controller.tabStackFor(tab.id)?.takeIf(TabStack::isCollapsed)?.let {
                             openStackFolderId = it.id
                             true
                         } ?: false
@@ -1639,6 +1643,10 @@ internal fun TabOverview(
                     titleOverlayTopOffset = (-12).dp,
                     modifier = Modifier
                         .weight(1f)
+                        .tabOverviewEntryTouchGate(
+                            active = entryHeroVisible,
+                            canPage = visible && entryPagingAllowed,
+                        )
                         .graphicsLayer {
                             val progress = profileSwitchProgress.value
                             alpha = progress
@@ -1865,7 +1873,7 @@ internal fun TabOverview(
             } else {
                 controller.selectedTabId
             }
-            val chromeEnabled = destinationChromeVisible &&
+            val chromeEnabled = destinationChromeVisible && !entryHeroVisible &&
                 dismissingTabId == null &&
                 movingTabId == null &&
                 exitHero == null &&
@@ -2084,7 +2092,7 @@ internal fun TabOverview(
                 }
             }
         }
-        if (visible && entryHeroVisible) {
+        if (visible && entryHeroVisible && !entryPagingAllowed) {
             Box(
                 modifier = Modifier
                     .fillMaxSize()

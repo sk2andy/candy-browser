@@ -35,6 +35,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import java.io.File
 import dev.sk2andy.materialbrowser.R
+import dev.sk2andy.materialbrowser.browser.BLANK_URL
 import dev.sk2andy.materialbrowser.browser.BrowserController
 import dev.sk2andy.materialbrowser.browser.BrowserTab
 import dev.sk2andy.materialbrowser.browser.TabStackColor
@@ -1084,6 +1085,139 @@ class TabOverviewReorderInstrumentedTest {
         composeRule.runOnIdle {
             assertEquals(hiddenSelectedTabId, browserController.selectedTabId)
             assertTrue(browserController.activeTabStacks.single().isCollapsed)
+        }
+    }
+
+    @Test
+    fun freshRightSwipePagesWhileEntryHeroIsStillAnimating() = verifyEntryHeroPaging(right = true)
+
+    @Test
+    fun freshLeftSwipePagesWhileEntryHeroIsStillAnimating() = verifyEntryHeroPaging(right = false)
+
+    @Test
+    fun freshHorizontalSwipePagesFromBlankEntryHero() = verifyEntryHeroPaging(right = false, blankSource = true)
+
+    private fun verifyEntryHeroPaging(right: Boolean, blankSource: Boolean = false) {
+        lateinit var browserController: BrowserController
+        lateinit var initialId: String
+        lateinit var expectedId: String
+        lateinit var tabIds: List<String>
+        val entryStarted = AtomicBoolean()
+        val entryCompleted = AtomicBoolean()
+        var openedId: String? = null
+        composeRule.runOnIdle {
+            clearSession()
+            browserController = BrowserController(composeRule.activity)
+            controller = browserController
+            browserController.updateTabOverviewMode(TabOverviewMode.Hero)
+            browserController.updateAutomaticTabSortingEnabled(false)
+            val originalBlankId = browserController.selectedTabId
+            val leftId = requireNotNull(browserController.createBackgroundTab("https://left.example"))
+            initialId = requireNotNull(browserController.createBackgroundTab(if (blankSource) BLANK_URL else "https://middle.example"))
+            val rightId = requireNotNull(browserController.createBackgroundTab("https://right.example"))
+            browserController.selectTab(initialId)
+            browserController.closeTab(originalBlankId)
+            tabIds = listOf(leftId, initialId, rightId)
+            expectedId = if (right) leftId else rightId
+            tabIds.zip(listOf(android.graphics.Color.RED, android.graphics.Color.GREEN, android.graphics.Color.BLUE))
+                .forEach { (id, color) -> browserController.previews[id] = solidPreview(color) }
+        }
+        composeRule.mainClock.autoAdvance = false
+        try {
+            setOverviewContent(
+                browserController = browserController,
+                onEntryHeroStarted = { entryStarted.set(it) },
+                onEntryHeroCompleted = { entryCompleted.set(true) },
+                onSelect = { openedId = it },
+            )
+            composeRule.mainClock.advanceTimeBy(48L)
+            assertTrue("Stable entry hero must have started", entryStarted.get())
+            assertFalse("Entry hero must still be active", entryCompleted.get())
+            val pager = composeRule.onNodeWithTag(TabOverviewChromeTestTags.HeroPager)
+            val neighbor = composeRule.onNodeWithTag(SnoozeTestTags.overviewTab(expectedId))
+            val originalCenter = neighbor.fetchSemanticsNode().boundsInRoot.center.x
+            val pagerBounds = pager.fetchSemanticsNode().boundsInRoot
+            pager.performTouchInput {
+                down(Offset(width * (if (right) 0.32f else 0.68f), center.y))
+                repeat(6) {
+                    moveBy(Offset(width * (if (right) 0.095f else -0.095f), 0f), delayMillis = 8L)
+                }
+            }
+            composeRule.mainClock.advanceTimeByFrame()
+            try {
+                assertFalse("Entry hero finished before the swipe could be tested", entryCompleted.get())
+                val movedCenter = neighbor.fetchSemanticsNode().boundsInRoot.center.x
+                assertTrue(
+                    "Fresh swipe was dropped during entry: neighbor center $originalCenter -> $movedCenter",
+                    (movedCenter - originalCenter) * (if (right) 1f else -1f) > pagerBounds.width * 0.25f,
+                )
+            } finally {
+                composeRule.onRoot().performTouchInput { up() }
+            }
+        } finally {
+            composeRule.mainClock.autoAdvance = true
+        }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag(SnoozeTestTags.overviewTab(expectedId)).performTouchInput { click() }
+        composeRule.waitForIdle()
+        composeRule.runOnIdle {
+            assertEquals(expectedId, openedId)
+            assertEquals(tabIds, browserController.activeTabs.map(BrowserTab::id))
+        }
+    }
+
+    @Test
+    fun tapDuringEntryCannotOpenCardAfterAnimationCompletes() = verifyEntryTouchBlocked(vertical = false)
+
+    @Test
+    fun verticalGestureDuringEntryCannotDismissCardAfterAnimationCompletes() = verifyEntryTouchBlocked(vertical = true)
+
+    @Test
+    fun diagonalVerticalGestureDuringEntryCannotDismissCardAfterAnimationCompletes() =
+        verifyEntryTouchBlocked(vertical = true, diagonal = true)
+
+    private fun verifyEntryTouchBlocked(vertical: Boolean, diagonal: Boolean = false) {
+        lateinit var browserController: BrowserController
+        lateinit var initialId: String
+        val entryCompleted = AtomicBoolean()
+        var openedId: String? = null
+        composeRule.runOnIdle {
+            clearSession()
+            browserController = BrowserController(composeRule.activity)
+            controller = browserController
+            browserController.updateTabOverviewMode(TabOverviewMode.Hero)
+            initialId = requireNotNull(browserController.createBackgroundTab("https://protected.example"))
+            browserController.selectTab(initialId)
+            browserController.previews[initialId] = solidPreview(android.graphics.Color.GREEN)
+        }
+        composeRule.mainClock.autoAdvance = false
+        try {
+            setOverviewContent(
+                browserController = browserController,
+                onEntryHeroCompleted = { entryCompleted.set(true) },
+                onSelect = { openedId = it },
+            )
+            composeRule.mainClock.advanceTimeBy(96L)
+            assertFalse(entryCompleted.get())
+            val card = composeRule.onNodeWithTag(SnoozeTestTags.overviewTab(initialId))
+            card.performTouchInput {
+                down(center)
+                if (vertical) moveBy(Offset(if (diagonal) width * 0.08f else 0f, -height * 0.12f))
+            }
+            composeRule.mainClock.advanceTimeBy(250L)
+            assertTrue(entryCompleted.get())
+            composeRule.onRoot().performTouchInput {
+                if (vertical) moveBy(Offset(0f, -height * 0.5f))
+                up()
+            }
+        } finally {
+            composeRule.mainClock.autoAdvance = true
+        }
+        composeRule.waitForIdle()
+        composeRule.runOnIdle {
+            assertEquals(null, openedId)
+            assertEquals(2, browserController.activeTabs.size)
+            assertEquals(initialId, browserController.selectedTabId)
         }
     }
 
