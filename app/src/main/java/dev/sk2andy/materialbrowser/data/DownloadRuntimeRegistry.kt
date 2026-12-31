@@ -142,6 +142,16 @@ internal object DownloadRuntimeRegistry {
         entries.entries.removeAll { (_, entry) -> entry.id in ids }
     }
 
+    /** Remove only the exact terminal runtime row, never a reused or still-active transfer. */
+    @Synchronized
+    fun clearTerminal(selection: DownloadEntry): Boolean {
+        val runtimeId = entries.entries.firstOrNull { (_, entry) -> entry.matchesHistorySelection(selection) }
+            ?.key ?: return false
+        controls.remove(runtimeId)
+        entries.remove(runtimeId)
+        return true
+    }
+
     @Synchronized
     fun containsEntryId(id: Long): Boolean = entries.values.any { entry -> entry.id == id }
 

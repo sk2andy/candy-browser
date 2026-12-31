@@ -736,7 +736,7 @@
     <string name="downloads_empty">Asnjë shkarkim ende</string>
     <string name="downloads_no_results">Asnjë shkarkim që përputhet</string>
     <string name="downloads_clear_all">Fshi të gjitha (%1$d)</string>
-    <string name="downloads_clear_matches_message">Do të fshihen përgjithmonë vetëm shkarkimet e përfunduara ose të dështuara që përputhen me filtrin. Skedarët e fshehur dhe shkarkimet aktive do të ruhen.</string>
+    <string name="downloads_clear_matches_message">Hiq shkarkimet e përfunduara të zgjedhura nga lista. Skedarët dhe shkarkimet aktive ruhen.</string>
     <plurals name="downloads_clear_matches">
         <item quantity="one">Fshi %1$d rezultat</item>
         <item quantity="other">Fshi %1$d rezultate</item>
@@ -746,7 +746,13 @@
         <item quantity="other">Këtu përfshihen edhe %1$d shkarkime të fshehura nga filtri.</item>
     </plurals>
     <string name="downloads_clear_title">Shkarkime të qarta?</string>
-    <string name="downloads_clear_message">Kjo fshihet përgjithmonë të gjitha skedarët e kompletuar dhe të dështuar të shkarkimit. Shkarkimet aktive mbeten.</string>
+    <string name="downloads_clear_message">Hiq shkarkimet e përfunduara të zgjedhura nga lista. Skedarët dhe shkarkimet aktive ruhen.</string>
+    <string name="downloads_selected">Zgjedhur: %1$d</string>
+    <string name="downloads_select">Zgjidh shkarkimin</string>
+    <string name="downloads_remove_from_list">Hiq nga lista</string>
+    <string name="downloads_delete_files">Fshi skedarët</string>
+    <string name="downloads_delete_title">Të fshihen përgjithmonë skedarët?</string>
+    <string name="downloads_delete_message">Skedarët e zgjedhur do të fshihen përgjithmonë. Shkarkimet aktive ruhen.</string>
     <string name="downloads_clear_failed">Nuk mund të pastrohen shkarkimet</string>
     <string name="downloads_pause">Pauza</string>
     <string name="downloads_resume">Përsëritja</string>

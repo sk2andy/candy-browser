@@ -13,6 +13,10 @@ import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.longClick
+import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.unit.Density
@@ -95,7 +99,7 @@ class DownloadsScreenInstrumentedTest {
     }
 
     @Test
-    fun clearConfirmationDeletesTerminalEntriesButKeepsActiveEntry() {
+    fun clearConfirmationRemovesTerminalEntriesFromListButKeepsActiveEntry() {
         val cleared = AtomicReference<List<DownloadEntry>>()
         val running = entry(id = 1, name = "active.bin", status = DownloadStatus.Running)
         val completed = entry(id = 2, name = "done.pdf", status = DownloadStatus.Successful)
@@ -280,7 +284,8 @@ class DownloadsScreenInstrumentedTest {
             composeRule.runOnIdle { download.value = running.copy(status = terminalStatus) }
             composeRule.onNodeWithTag(DownloadsScreenTestTags.cancel(running.id)).assertDoesNotExist()
             composeRule.onNodeWithTag(DownloadsScreenTestTags.progress(running.id)).assertDoesNotExist()
-            composeRule.onNodeWithTag(DownloadsScreenTestTags.download(running.id)).assertIsNotEnabled()
+            composeRule.onNodeWithTag(DownloadsScreenTestTags.download(running.id)).performClick()
+            assertEquals(null, opened.get())
         }
         assertEquals(null, opened.get())
     }
@@ -308,6 +313,72 @@ class DownloadsScreenInstrumentedTest {
             composeRule.runOnIdle { download.value = unsafe }
             composeRule.onNodeWithTag(DownloadsScreenTestTags.openSource(failed.id)).assertDoesNotExist()
         }
+    }
+
+    @Test
+    fun longPressSelectsTerminalRowsAndRequiresSecondDeleteConfirmation() {
+        val now = System.currentTimeMillis()
+        val first = entry(1, "one.bin", DownloadStatus.Successful, lastModified = now)
+        val second = entry(2, "two.bin", DownloadStatus.Successful, lastModified = now - 1_000)
+        val active = entry(3, "active.bin", DownloadStatus.Paused, lastModified = now - 2_000)
+        val downloads = mutableStateOf(listOf(first, second, active))
+        val opened = AtomicReference<DownloadEntry>()
+        val removed = AtomicReference<List<DownloadEntry>>()
+        val deleted = AtomicReference<List<DownloadEntry>>()
+        composeRule.setContent {
+            MaterialBrowserTheme {
+                DownloadsScreen(
+                    downloads = downloads.value,
+                    onClearFinished = removed::set,
+                    onDeleteFiles = deleted::set,
+                    onOpenDownload = opened::set,
+                    onBack = {},
+                )
+            }
+        }
+        composeRule.onNodeWithTag(DownloadsScreenTestTags.download(first.id))
+            .performTouchInput { longClick() }.assertIsSelected()
+        composeRule.onNodeWithTag(DownloadsScreenTestTags.download(second.id))
+            .performClick().assertIsSelected()
+        composeRule.onNodeWithTag(DownloadsScreenTestTags.download(active.id)).assertIsNotEnabled()
+        assertEquals(null, opened.get())
+        composeRule.onNodeWithTag(DownloadsScreenTestTags.ClearSelected).performClick()
+        composeRule.onNodeWithTag(DownloadsScreenTestTags.DeleteFiles).performClick()
+        assertEquals(null, deleted.get())
+        composeRule.runOnIdle {
+            downloads.value += entry(4, "new.bin", DownloadStatus.Successful)
+        }
+        composeRule.onNodeWithTag(DownloadsScreenTestTags.DeleteConfirm).performClick()
+        assertEquals(listOf(first, second), deleted.get())
+        assertEquals(null, removed.get())
+    }
+
+    @Test
+    fun listRemovalDoesNotDispatchFileDeletionAndFilterResetsSelection() {
+        val first = entry(1, "one.bin", DownloadStatus.Successful)
+        val second = entry(2, "two.bin", DownloadStatus.Failed)
+        val removed = AtomicReference<List<DownloadEntry>>()
+        val deleted = AtomicReference<List<DownloadEntry>>()
+        composeRule.setContent {
+            MaterialBrowserTheme {
+                DownloadsScreen(
+                    downloads = listOf(first, second),
+                    onClearFinished = removed::set,
+                    onDeleteFiles = deleted::set,
+                    onOpenDownload = {},
+                    onBack = {},
+                )
+            }
+        }
+        composeRule.onNodeWithTag(DownloadsScreenTestTags.download(second.id)).performTouchInput { longClick() }
+            .assertIsSelected()
+        composeRule.onNodeWithTag(DownloadsScreenTestTags.SearchField).performTextInput("one")
+        composeRule.onNodeWithTag(DownloadsScreenTestTags.ClearSelected).assertDoesNotExist()
+        composeRule.onNodeWithTag(DownloadsScreenTestTags.download(first.id)).assertIsNotSelected()
+        composeRule.onNodeWithTag(DownloadsScreenTestTags.Clear).performClick()
+        composeRule.onNodeWithTag(DownloadsScreenTestTags.ClearConfirm).performClick()
+        assertEquals(listOf(first), removed.get())
+        assertEquals(null, deleted.get())
     }
 
     private fun entry(

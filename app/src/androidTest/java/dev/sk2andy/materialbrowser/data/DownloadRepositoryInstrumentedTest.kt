@@ -71,10 +71,10 @@ class DownloadRepositoryInstrumentedTest {
             null,
         )
         repository = DownloadRepository(context, ownerPackageName = ownerPackage(uri))
-        val completed = repository.snapshot().single { entry -> entry.name == name }
+        val completed = repository.historySnapshot().single { entry -> entry.name == name }
         assertEquals(DownloadStatus.Successful, completed.status)
         assertNotNull(repository.contentUri(completed))
-        assertTrue(repository.clear(listOf(completed)))
+        assertTrue(repository.deleteFiles(listOf(completed)))
         assertFalse(repository.snapshot().any { entry -> entry.name == name })
         mediaUris.remove(uri)
     }
@@ -235,7 +235,7 @@ class DownloadRepositoryInstrumentedTest {
         assertEquals(400L, matches.single().bytes)
 
         DownloadRuntimeRegistry.failed(42, cancelled = true, updatedAt = System.currentTimeMillis())
-        assertTrue(repository.clear(DownloadRuntimeRegistry.snapshot()))
+        assertTrue(repository.deleteFiles(DownloadRuntimeRegistry.snapshot()))
         assertFalse(repository.snapshot().any { entry -> entry.name == name })
         mediaUris.remove(uri)
     }
@@ -258,6 +258,94 @@ class DownloadRepositoryInstrumentedTest {
         repository = DownloadRepository(context, ownerPackageName = ownerPackage(uri))
 
         assertFalse(repository.snapshot().any { entry -> entry.name == name })
+    }
+
+    @Test
+    fun removingMediaStoreHistoryLeavesBytesAndDuplicateLookupUntouched() {
+        val name = "keep-${UUID.randomUUID()}.bin"
+        val kept = createMediaFile(name, "CandyFirst", byteArrayOf(1, 2, 3))
+        val other = createMediaFile(name, "CandySecond", byteArrayOf(1, 2, 3))
+        val entries = repository.historySnapshot().filter { it.name == name }
+        val row = entries.single { it.id == DownloadEntryIds.encodeMediaStoreId(ContentUris.parseId(kept)) }
+        val control = entries.single { it.id == DownloadEntryIds.encodeMediaStoreId(ContentUris.parseId(other)) }
+        assertNotNull(row.historyKey)
+        assertTrue(repository.removeFromHistory(listOf(row)))
+        assertEquals(listOf(control), DownloadRepository(context).historySnapshot().filter { it.name == name })
+        assertTrue(repository.snapshot().any { it.id == row.id })
+        assertTrue(repository.existingDownload(BrowserDownloadRequest("https://example.com/$name", name, "application/octet-stream")) != null)
+        assertEquals(listOf<Byte>(1, 2, 3), resolver.openInputStream(kept)!!.use { it.readBytes().toList() })
+        assertEquals(listOf<Byte>(1, 2, 3), resolver.openInputStream(other)!!.use { it.readBytes().toList() })
+        assertTrue(repository.deleteFiles(listOf(control)))
+        assertFalse(repository.snapshot().any { it.id == control.id })
+        assertEquals(listOf<Byte>(1, 2, 3), resolver.openInputStream(kept)!!.use { it.readBytes().toList() })
+    }
+
+    @Test
+    fun changedMediaStoreGenerationRejectsStaleDeletionAndRevealsModifiedFile() {
+        val name = "stale-${UUID.randomUUID()}.bin"
+        val uri = createMediaFile(name, "CandyStale", byteArrayOf(4, 5, 6))
+        val original = repository.historySnapshot().single { it.name == name }
+        assertTrue(repository.removeFromHistory(listOf(original)))
+        val renamed = "renamed-$name"
+        assertEquals(1, resolver.update(uri, ContentValues().apply {
+            put(MediaStore.Downloads.DISPLAY_NAME, renamed)
+        }, null, null))
+        val current = repository.historySnapshot().single { it.name == renamed }
+        assertTrue(current.historyKey != original.historyKey)
+        assertFalse(repository.deleteFiles(listOf(original)))
+        assertEquals(listOf<Byte>(4, 5, 6), resolver.openInputStream(uri)!!.use { it.readBytes().toList() })
+        assertTrue(repository.deleteFiles(listOf(current)))
+    }
+
+    @Test
+    fun activeRuntimeCannotBeClearedEvenWithStaleTerminalSnapshot() {
+        DownloadRuntimeRegistry.started(42, "active.bin", "", "application/octet-stream", 10, 100)
+        val current = DownloadRuntimeRegistry.snapshot().single { it.name == "active.bin" }
+        val stale = current.copy(status = DownloadStatus.Failed)
+        assertFalse(repository.removeFromHistory(listOf(stale)))
+        assertFalse(repository.deleteFiles(listOf(stale)))
+        assertEquals(current, DownloadRuntimeRegistry.snapshot().single { it.id == current.id })
+    }
+
+    @Test
+    fun removingSystemDownloadHistoryKeepsFileAndProviderRow() {
+        val name = "keep-system-${UUID.randomUUID()}.bin"
+        val manager = context.getSystemService(DownloadManager::class.java)
+        ServerSocket(0).use { server ->
+            val worker = Thread {
+                server.accept().use { client ->
+                    client.getOutputStream().write("HTTP/1.1 200 OK\r\nContent-Length: 4\r\nConnection: close\r\n\r\ndata".encodeToByteArray())
+                }
+            }.apply { isDaemon = true; start() }
+            val id = manager.enqueue(DownloadManager.Request(Uri.parse("http://127.0.0.1:${server.localPort}/$name"))
+                .setTitle(name).setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, name))
+            managerIds += id
+            val deadline = android.os.SystemClock.elapsedRealtime() + 20_000
+            while (repository.historySnapshot().none { it.id == id && it.status == DownloadStatus.Successful } &&
+                android.os.SystemClock.elapsedRealtime() < deadline) android.os.SystemClock.sleep(100)
+            val row = repository.historySnapshot().single { it.id == id }
+            assertEquals(DownloadStatus.Successful, row.status)
+            val file = requireNotNull(repository.contentUri(row))
+            assertTrue(repository.removeFromHistory(listOf(row)))
+            assertFalse(DownloadRepository(context).historySnapshot().any { it.id == id })
+            assertTrue(repository.snapshot().any { it.id == id })
+            assertEquals("data", resolver.openInputStream(file)!!.bufferedReader().use { it.readText() })
+            worker.join(1_000)
+        }
+    }
+
+    private fun createMediaFile(name: String, folder: String, bytes: ByteArray): Uri {
+        val uri = requireNotNull(resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, ContentValues().apply {
+            put(MediaStore.Downloads.DISPLAY_NAME, name)
+            put(MediaStore.Downloads.RELATIVE_PATH, "${Environment.DIRECTORY_DOWNLOADS}/$folder")
+            put(MediaStore.Downloads.MIME_TYPE, "application/octet-stream")
+            put(MediaStore.Downloads.IS_PENDING, 1)
+        }))
+        mediaUris += uri
+        resolver.openOutputStream(uri, "w")!!.use { it.write(bytes) }
+        resolver.update(uri, ContentValues().apply { put(MediaStore.Downloads.IS_PENDING, 0) }, null, null)
+        repository = DownloadRepository(context, ownerPackageName = ownerPackage(uri))
+        return uri
     }
 
     private fun ownerPackage(uri: Uri): String = requireNotNull(

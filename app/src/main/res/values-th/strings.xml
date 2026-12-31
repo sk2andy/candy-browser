@@ -724,7 +724,7 @@
     <string name="downloads_empty">ยังไม่มีการดาวน์โหลด</string>
     <string name="downloads_no_results">ไม่มีการดาวน์โหลดที่ตรงกัน</string>
     <string name="downloads_clear_all">ลบทั้งหมด %1$d รายการ</string>
-    <string name="downloads_clear_matches_message">ระบบจะลบอย่างถาวรเฉพาะรายการในผลลัพธ์ที่ดาวน์โหลดเสร็จแล้วหรือล้มเหลว ไฟล์ที่ซ่อนไว้และรายการที่กำลังดาวน์โหลดจะยังอยู่</string>
+    <string name="downloads_clear_matches_message">นำการดาวน์โหลดที่สิ้นสุดและเลือกไว้ออกจากรายการ ไฟล์และการดาวน์โหลดที่กำลังดำเนินการจะยังอยู่</string>
     <plurals name="downloads_clear_matches">
         <item quantity="other">ลบ %1$d รายการที่ตรงกัน</item>
     </plurals>
@@ -732,7 +732,13 @@
         <item quantity="other">รวมถึงรายการดาวน์โหลดที่ตัวกรองซ่อนไว้ %1$d รายการ</item>
     </plurals>
     <string name="downloads_clear_title">เสร็จการดาวน์โหลดแล้วเหรอ?</string>
-    <string name="downloads_clear_message">วิธีนี้จะลบไฟล์ดาวน์โหลดที่สําเร็จและล้มเหลวทั้งหมดอย่างถาวร การดาวน์โหลดที่ใช้งานอยู่</string>
+    <string name="downloads_clear_message">นำการดาวน์โหลดที่สิ้นสุดและเลือกไว้ออกจากรายการ ไฟล์และการดาวน์โหลดที่กำลังดำเนินการจะยังอยู่</string>
+    <string name="downloads_selected">เลือกแล้ว: %1$d</string>
+    <string name="downloads_select">เลือกการดาวน์โหลด</string>
+    <string name="downloads_remove_from_list">นำออกจากรายการ</string>
+    <string name="downloads_delete_files">ลบไฟล์</string>
+    <string name="downloads_delete_title">ลบไฟล์อย่างถาวรหรือไม่</string>
+    <string name="downloads_delete_message">ไฟล์ดาวน์โหลดที่เลือกจะถูกลบอย่างถาวร การดาวน์โหลดที่กำลังดำเนินการจะยังอยู่</string>
     <string name="downloads_clear_failed">การดาวน์โหลดไม่สามารถเคลียร์ได้</string>
     <string name="downloads_pause">พัก</string>
     <string name="downloads_resume">เล่นต่อ</string>

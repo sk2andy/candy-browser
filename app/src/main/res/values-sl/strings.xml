@@ -758,7 +758,7 @@
     <string name="downloads_empty">Še ni prenesenih.</string>
     <string name="downloads_no_results">Nobenih primerljivih prenosov</string>
     <string name="downloads_clear_all">Izbriši vse (%1$d)</string>
-    <string name="downloads_clear_matches_message">Trajno bodo izbrisane samo datoteke končanih prenosov, ki ustrezajo filtru. Skrite datoteke in aktivni prenosi bodo ostali.</string>
+    <string name="downloads_clear_matches_message">Odstrani izbrane končane prenose s seznama. Datoteke in aktivni prenosi ostanejo.</string>
     <plurals name="downloads_clear_matches">
         <item quantity="one">Izbriši %1$d zadetek</item>
         <item quantity="two">Izbriši %1$d zadetka</item>
@@ -772,7 +772,13 @@
         <item quantity="other">To vključuje tudi %1$d prenosov, ki jih skriva filter.</item>
     </plurals>
     <string name="downloads_clear_title">Čisti, končani prenos?</string>
-    <string name="downloads_clear_message">To trajno izbriše vse dokončane in neuspešne datoteke za prenos. Aktivni prenosi ostanejo.</string>
+    <string name="downloads_clear_message">Odstrani izbrane končane prenose s seznama. Datoteke in aktivni prenosi ostanejo.</string>
+    <string name="downloads_selected">Izbrano: %1$d</string>
+    <string name="downloads_select">Izberi prenos</string>
+    <string name="downloads_remove_from_list">Odstrani s seznama</string>
+    <string name="downloads_delete_files">Izbriši datoteke</string>
+    <string name="downloads_delete_title">Trajno izbrisati datoteke?</string>
+    <string name="downloads_delete_message">Izbrane datoteke bodo trajno izbrisane. Aktivni prenosi ostanejo.</string>
     <string name="downloads_clear_failed">Prenosi niso bili odobreni.</string>
     <string name="downloads_pause">Pauza</string>
     <string name="downloads_resume">Ponovna zgodba</string>

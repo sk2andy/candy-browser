@@ -736,7 +736,7 @@
     <string name="downloads_empty">Henüz indirme yok.</string>
     <string name="downloads_no_results">Hiç eşleşen indirme yok .</string>
     <string name="downloads_clear_all">%1$d öğenin tümünü sil</string>
-    <string name="downloads_clear_matches_message">Yalnızca filtreyle eşleşen tamamlanmış veya başarısız indirmeler kalıcı olarak silinir. Gizlenen dosyalar ve devam eden indirmeler korunur.</string>
+    <string name="downloads_clear_matches_message">Seçilen sona ermiş indirmeleri listeden kaldır. Dosyalar ve etkin indirmeler korunur.</string>
     <plurals name="downloads_clear_matches">
         <item quantity="one">Eşleşen %1$d öğeyi sil</item>
         <item quantity="other">Eşleşen %1$d öğeyi sil</item>
@@ -746,7 +746,13 @@
         <item quantity="other">Filtrenin gizlediği %1$d indirme de silinecek.</item>
     </plurals>
     <string name="downloads_clear_title">İndirmeler tamamlandı mı?</string>
-    <string name="downloads_clear_message">Bu, tamamlanan ve başarısız olan tüm indirme dosyalarını kalıcı olarak silir. Aktif indirme devam ediyor.</string>
+    <string name="downloads_clear_message">Seçilen sona ermiş indirmeleri listeden kaldır. Dosyalar ve etkin indirmeler korunur.</string>
+    <string name="downloads_selected">Seçilen: %1$d</string>
+    <string name="downloads_select">İndirmeyi seç</string>
+    <string name="downloads_remove_from_list">Listeden kaldır</string>
+    <string name="downloads_delete_files">Dosyaları sil</string>
+    <string name="downloads_delete_title">Dosyalar kalıcı olarak silinsin mi?</string>
+    <string name="downloads_delete_message">Seçilen indirme dosyaları kalıcı olarak silinecek. Etkin indirmeler korunur.</string>
     <string name="downloads_clear_failed">İndirmeler temizlenemedi .</string>
     <string name="downloads_pause">Duraklama</string>
     <string name="downloads_resume">Özgeçmiş</string>

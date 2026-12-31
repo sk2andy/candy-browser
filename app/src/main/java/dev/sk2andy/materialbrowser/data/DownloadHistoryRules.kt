@@ -18,7 +18,20 @@ internal data class DownloadEntry(
     val sourceProfileId: String? = null,
     val isPrivate: Boolean = false,
     val mediaStoreVolumeName: String? = null,
+    val historyKey: String? = null,
+    val mediaStoreGenerationAdded: Long? = null,
+    val mediaStoreGenerationModified: Long? = null,
 )
+
+/** The current row must still be the same terminal transfer that the user selected. */
+internal fun DownloadEntry.matchesHistorySelection(other: DownloadEntry): Boolean =
+    status.isTerminal && other.status.isTerminal && id == other.id &&
+        mediaStoreVolumeName == other.mediaStoreVolumeName &&
+        if (historyKey != null || other.historyKey != null) {
+            historyKey != null && historyKey == other.historyKey
+        } else {
+            copy(sourceProfileId = null) == other.copy(sourceProfileId = null)
+        }
 
 internal enum class DownloadStatus(val isActive: Boolean) {
     Pending(isActive = true),

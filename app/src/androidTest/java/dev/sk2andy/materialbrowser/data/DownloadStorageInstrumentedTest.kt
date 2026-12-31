@@ -66,12 +66,13 @@ class DownloadStorageInstrumentedTest {
             }
 
             val repository = DownloadRepository(context)
-            val completed = repository.snapshot().single { it.name == name }
+            val completed = repository.historySnapshot().single { it.name == name }
             val reopened = requireNotNull(repository.contentUri(completed))
             assertEquals(volume.name, MediaStore.getVolumeName(reopened))
             assertArrayEquals(content, context.contentResolver.openInputStream(reopened)!!.use { it.readBytes() })
-            assertTrue(repository.clear(listOf(completed)))
+            assertTrue(repository.deleteFiles(listOf(completed)))
             assertFalse(DownloadRepository(context).snapshot().any { it.name == name })
+            assertFalse(runCatching { context.contentResolver.openInputStream(reopened)!!.use { it.read() } }.isSuccess)
         } finally {
             writtenUri?.let { runCatching { context.contentResolver.delete(it, null, null) } }
             store.saveDownloadSettings(originalSettings)
@@ -141,15 +142,43 @@ class DownloadStorageInstrumentedTest {
                     Uri.parse(cursor.getString(cursor.getColumnIndexOrThrow(DownloadManager.COLUMN_LOCAL_URI)))
                 }
                 assertEquals(volume.name, storageVolumeNameFor(destination))
-                val completed = repository.snapshot().single { it.id == id }
+                val completed = repository.historySnapshot().single { it.id == id }
                 val uri = requireNotNull(repository.contentUri(completed))
                 assertArrayEquals("data".encodeToByteArray(), context.contentResolver.openInputStream(uri)!!.use { it.readBytes() })
-                assertTrue(repository.clear(listOf(completed)))
+                assertTrue(repository.deleteFiles(listOf(completed)))
                 assertFalse(repository.snapshot().any { it.id == id })
+                assertFalse(runCatching { context.contentResolver.openInputStream(uri)!!.use { it.read() } }.isSuccess)
                 fixture.join(1_000)
             }
         } finally {
             downloadId?.let { manager.remove(it) }
+            store.saveDownloadSettings(originalSettings)
+        }
+    }
+
+    @Test
+    fun historyRemovalKeepsBytesOnRemovableVolume() {
+        val volume = removableVolume()
+        val originalSettings = store.loadDownloadSettings()
+        val name = "candy-hide-${UUID.randomUUID()}.bin"
+        var uri: Uri? = null
+        try {
+            store.saveDownloadSettings(BrowserDownloadSettings(removableVolumeName = volume.name))
+            MediaStoreDownloadStreamSink(context).open(name, "application/octet-stream").use { entry ->
+                uri = entry.uri
+                entry.output.write(byteArrayOf(7, 8, 9))
+                entry.commit()
+            }
+            val repository = DownloadRepository(context)
+            val row = repository.historySnapshot().single { it.name == name }
+            assertEquals(volume.name, row.mediaStoreVolumeName)
+            val exact = requireNotNull(repository.contentUri(row))
+            assertTrue(repository.removeFromHistory(listOf(row)))
+            assertFalse(DownloadRepository(context).historySnapshot().any { it.name == name })
+            assertTrue(repository.snapshot().any { it.name == name })
+            assertArrayEquals(byteArrayOf(7, 8, 9), context.contentResolver.openInputStream(exact)!!.use { it.readBytes() })
+        } finally {
+            uri?.let { context.contentResolver.delete(it, null, null) }
             store.saveDownloadSettings(originalSettings)
         }
     }

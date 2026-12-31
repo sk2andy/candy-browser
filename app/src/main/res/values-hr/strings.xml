@@ -747,7 +747,7 @@
     <string name="downloads_empty">Još nema preuzimanja.</string>
     <string name="downloads_no_results">Nema odgovarajućih preuzimanja</string>
     <string name="downloads_clear_all">Obriši sve (%1$d)</string>
-    <string name="downloads_clear_matches_message">Trajno će se obrisati samo datoteke dovršenih preuzimanja koja odgovaraju filtru. Skrivene datoteke i aktivna preuzimanja ostaju.</string>
+    <string name="downloads_clear_matches_message">Ukloni odabrana završena preuzimanja s popisa. Datoteke i aktivna preuzimanja ostaju.</string>
     <plurals name="downloads_clear_matches">
         <item quantity="one">Obriši %1$d rezultat</item>
         <item quantity="few">Obriši %1$d rezultata</item>
@@ -759,7 +759,13 @@
         <item quantity="other">To uključuje i %1$d preuzimanja koja filtar skriva.</item>
     </plurals>
     <string name="downloads_clear_title">Čisti završeni preuzimanje?</string>
-    <string name="downloads_clear_message">Ovo trajno briše sve završene i neuspjele datoteke za preuzimanje. Aktivni preuzimanje ostati.</string>
+    <string name="downloads_clear_message">Ukloni odabrana završena preuzimanja s popisa. Datoteke i aktivna preuzimanja ostaju.</string>
+    <string name="downloads_selected">Odabrano: %1$d</string>
+    <string name="downloads_select">Odaberi preuzimanje</string>
+    <string name="downloads_remove_from_list">Ukloni s popisa</string>
+    <string name="downloads_delete_files">Izbriši datoteke</string>
+    <string name="downloads_delete_title">Trajno izbrisati datoteke?</string>
+    <string name="downloads_delete_message">Odabrane datoteke bit će trajno izbrisane. Aktivna preuzimanja ostaju.</string>
     <string name="downloads_clear_failed">Nije moguće ukloniti preuzimanje</string>
     <string name="downloads_pause">Pauza</string>
     <string name="downloads_resume">Nastavljanje</string>

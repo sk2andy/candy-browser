@@ -724,7 +724,7 @@
     <string name="downloads_empty">まだダウンロードはありません.</string>
     <string name="downloads_no_results">ダウンロードが一致していない</string>
     <string name="downloads_clear_all">全%1$d件を削除</string>
-    <string name="downloads_clear_matches_message">条件に一致するダウンロードのうち、完了または失敗したものだけを完全に削除します。非表示のファイルと進行中のダウンロードは残ります。</string>
+    <string name="downloads_clear_matches_message">選択した終了済みのダウンロードをリストから削除します。ファイルと進行中のダウンロードは保持されます。</string>
     <plurals name="downloads_clear_matches">
         <item quantity="other">一致する%1$d件を削除</item>
     </plurals>
@@ -732,7 +732,13 @@
         <item quantity="other">フィルターで非表示になっているダウンロード%1$d件も削除されます。</item>
     </plurals>
     <string name="downloads_clear_title">ダウンロード完了か?</string>
-    <string name="downloads_clear_message">ダウンロードが完了したファイルやダウンロードが失敗したファイルを永久に削除します. アクティブダウンロードは残る</string>
+    <string name="downloads_clear_message">選択した終了済みのダウンロードをリストから削除します。ファイルと進行中のダウンロードは保持されます。</string>
+    <string name="downloads_selected">選択済み：%1$d</string>
+    <string name="downloads_select">ダウンロードを選択</string>
+    <string name="downloads_remove_from_list">リストから削除</string>
+    <string name="downloads_delete_files">ファイルを削除</string>
+    <string name="downloads_delete_title">ファイルを完全に削除しますか？</string>
+    <string name="downloads_delete_message">選択したダウンロードファイルは完全に削除されます。進行中のダウンロードは保持されます。</string>
     <string name="downloads_clear_failed">ダウンロードは削除できません.</string>
     <string name="downloads_pause">一時停止</string>
     <string name="downloads_resume">再開</string>

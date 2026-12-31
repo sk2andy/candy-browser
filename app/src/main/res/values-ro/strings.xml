@@ -747,7 +747,7 @@
     <string name="downloads_empty">Nu s-au descărcat încă</string>
     <string name="downloads_no_results">Nu se potrivesc descărcările</string>
     <string name="downloads_clear_all">Șterge tot (%1$d)</string>
-    <string name="downloads_clear_matches_message">Se vor șterge definitiv doar descărcările încheiate care corespund filtrului. Fișierele ascunse și descărcările active vor fi păstrate.</string>
+    <string name="downloads_clear_matches_message">Elimină descărcările încheiate selectate din listă. Fișierele și descărcările active se păstrează.</string>
     <plurals name="downloads_clear_matches">
         <item quantity="one">Șterge %1$d rezultat</item>
         <item quantity="few">Șterge %1$d rezultate</item>
@@ -759,7 +759,13 @@
         <item quantity="other">Se vor șterge și %1$d de descărcări ascunse de filtru.</item>
     </plurals>
     <string name="downloads_clear_title">Descărcările terminate?</string>
-    <string name="downloads_clear_message">Acest lucru șterge definitiv toate fișierele de descărcare finalizate și eșuate. Descărcările active rămân.</string>
+    <string name="downloads_clear_message">Elimină descărcările încheiate selectate din listă. Fișierele și descărcările active se păstrează.</string>
+    <string name="downloads_selected">Selectate: %1$d</string>
+    <string name="downloads_select">Selectează descărcarea</string>
+    <string name="downloads_remove_from_list">Elimină din listă</string>
+    <string name="downloads_delete_files">Șterge fișierele</string>
+    <string name="downloads_delete_title">Ștergi definitiv fișierele?</string>
+    <string name="downloads_delete_message">Fișierele selectate vor fi șterse definitiv. Descărcările active se păstrează.</string>
     <string name="downloads_clear_failed">Descărcările nu au putut fi eliminate</string>
     <string name="downloads_pause">Pauză</string>
     <string name="downloads_resume">Reîntoarceţi-vă .</string>

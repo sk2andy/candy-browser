@@ -56,7 +56,8 @@ class DownloadsActivity : ComponentActivity() {
                 DownloadsScreen(
                     downloads = downloads,
                     isClearing = isClearing,
-                    onClearFinished = ::clearFinished,
+                    onClearFinished = { entries -> clearFinished(entries, deleteFiles = false) },
+                    onDeleteFiles = { entries -> clearFinished(entries, deleteFiles = true) },
                     onOpenDownload = ::openDownload,
                     onBack = ::finish,
                     onCancelDownload = { entry -> updateDownload { repository.cancel(entry) } },
@@ -82,15 +83,17 @@ class DownloadsActivity : ComponentActivity() {
     }
 
     private suspend fun reload() {
-        downloads = withContext(Dispatchers.IO) { repository.snapshot() }
+        downloads = withContext(Dispatchers.IO) { repository.historySnapshot() }
     }
 
-    private fun clearFinished(entries: List<DownloadEntry>) {
+    private fun clearFinished(entries: List<DownloadEntry>, deleteFiles: Boolean) {
         if (isClearing) return
         isClearing = true
         lifecycleScope.launch {
             try {
-                val cleared = withContext(Dispatchers.IO) { repository.clear(entries) }
+                val cleared = withContext(Dispatchers.IO) {
+                    if (deleteFiles) repository.deleteFiles(entries) else repository.removeFromHistory(entries)
+                }
                 reload()
                 if (!cleared) {
                     Toast.makeText(

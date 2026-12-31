@@ -8,7 +8,9 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
-import androidx.compose.foundation.clickable
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -27,7 +29,10 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilterChip
@@ -35,6 +40,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.ListItem
+import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
@@ -44,6 +50,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -60,6 +67,8 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -69,6 +78,7 @@ import dev.sk2andy.materialbrowser.data.DownloadHistoryRules
 import dev.sk2andy.materialbrowser.data.DownloadStatus
 import dev.sk2andy.materialbrowser.data.DownloadSourceRules
 import dev.sk2andy.materialbrowser.data.DownloadTimeFilter
+import dev.sk2andy.materialbrowser.data.matchesHistorySelection
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -88,6 +98,7 @@ internal fun DownloadsScreen(
     onClearFinished: (List<DownloadEntry>) -> Unit,
     onOpenDownload: (DownloadEntry) -> Unit,
     onBack: () -> Unit,
+    onDeleteFiles: (List<DownloadEntry>) -> Unit = {},
     onCancelDownload: (DownloadEntry) -> Unit = {},
     onTogglePauseDownload: (DownloadEntry) -> Unit = {},
     onOpenSource: (DownloadEntry) -> Unit = {},
@@ -104,6 +115,8 @@ internal fun DownloadsScreen(
     var query by rememberSaveable { mutableStateOf("") }
     var timeFilterName by rememberSaveable { mutableStateOf(DownloadTimeFilter.All.name) }
     var clearSelection by remember { mutableStateOf<DownloadClearSelection?>(null) }
+    var deleting by remember { mutableStateOf(false) }
+    var selectedEntries by remember { mutableStateOf<List<DownloadEntry>>(emptyList()) }
     val timeFilter = DownloadTimeFilter.valueOf(timeFilterName)
     val visibleDownloads = remember(downloads, query, timeFilter, zoneId) {
         DownloadHistoryRules.visibleEntries(
@@ -118,21 +131,49 @@ internal fun DownloadsScreen(
     val clearableDownloads = remember(downloads) { downloads.filter { it.status.isTerminal } }
     val clearableMatches = remember(visibleDownloads) { visibleDownloads.filter { it.status.isTerminal } }
 
+    val selecting = selectedEntries.isNotEmpty()
+    LaunchedEffect(downloads) {
+        selectedEntries = selectedEntries.filter { selected -> downloads.any { it.matchesHistorySelection(selected) } }
+    }
+    val toggleSelection: (DownloadEntry) -> Unit = { entry ->
+        if (!isClearing && entry.status.isTerminal) {
+            selectedEntries = if (selectedEntries.any { it.matchesHistorySelection(entry) }) {
+                selectedEntries.filterNot { it.matchesHistorySelection(entry) }
+            } else selectedEntries + entry
+        }
+    }
+    val dismissClear: () -> Unit = {
+        clearSelection = null
+        deleting = false
+    }
+    BackHandler(enabled = selecting && clearSelection == null) { selectedEntries = emptyList() }
+
     Scaffold(
         snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
             TopAppBar(
-                title = { Text(stringResource(R.string.downloads_title)) },
+                title = {
+                    Text(
+                        if (selecting) stringResource(R.string.downloads_selected, selectedEntries.size)
+                        else stringResource(R.string.downloads_title),
+                    )
+                },
                 navigationIcon = {
-                    IconButton(onClick = onBack) {
+                    IconButton(onClick = { if (selecting) selectedEntries = emptyList() else onBack() }) {
                         Icon(
-                            Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = stringResource(R.string.action_back),
+                            if (selecting) Icons.Default.Close else Icons.AutoMirrored.Filled.ArrowBack,
+                            contentDescription = stringResource(if (selecting) R.string.action_cancel else R.string.action_back),
                         )
                     }
                 },
                 actions = {
-                    if (!filtered) {
+                    if (selecting) {
+                        TextButton(
+                            onClick = { clearSelection = DownloadClearSelection(selectedEntries.toList()) },
+                            enabled = !isClearing,
+                            modifier = Modifier.testTag(DownloadsScreenTestTags.ClearSelected),
+                        ) { Text(stringResource(R.string.downloads_clear)) }
+                    } else if (!filtered) {
                         TextButton(
                             onClick = { clearSelection = DownloadClearSelection(clearableDownloads) },
                             enabled = clearableDownloads.isNotEmpty() && !isClearing,
@@ -159,6 +200,7 @@ internal fun DownloadsScreen(
                     clearContentDescription = stringResource(R.string.downloads_clear_search),
                     testTag = DownloadsScreenTestTags.SearchField,
                     onQueryChange = {
+                        selectedEntries = emptyList()
                         query = it.take(DownloadHistoryRules.MAX_QUERY_CHARS)
                     },
                 )
@@ -174,7 +216,10 @@ internal fun DownloadsScreen(
                     DownloadTimeFilter.entries.forEach { filter ->
                         FilterChip(
                             selected = timeFilter == filter,
-                            onClick = { timeFilterName = filter.name },
+                            onClick = {
+                                selectedEntries = emptyList()
+                                timeFilterName = filter.name
+                            },
                             label = { Text(downloadTimeFilterLabel(filter)) },
                             modifier = Modifier.testTag(DownloadsScreenTestTags.timeFilter(filter)),
                         )
@@ -182,7 +227,7 @@ internal fun DownloadsScreen(
                 }
             }
 
-            if (filtered) {
+            if (filtered && !selecting) {
                 item(key = "filtered-clear") {
                     Row(
                         modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
@@ -221,7 +266,7 @@ internal fun DownloadsScreen(
                     )
                 }
             } else {
-                items(items = visibleDownloads, key = DownloadEntry::id) { entry ->
+                items(items = visibleDownloads, key = { entry -> "${entry.mediaStoreVolumeName}:${entry.id}" }) { entry ->
                     DownloadRow(
                         entry = entry,
                         modifier = Modifier.animateItem(),
@@ -232,6 +277,10 @@ internal fun DownloadsScreen(
                         total = entry.total.takeIf { value -> value > 0L }?.let { total ->
                             Formatter.formatShortFileSize(context, total)
                         },
+                        selected = selectedEntries.any { it.matchesHistorySelection(entry) },
+                        selecting = selecting,
+                        isClearing = isClearing,
+                        onSelect = { toggleSelection(entry) },
                         onOpen = { onOpenDownload(entry) },
                         onCancel = { onCancelDownload(entry) },
                         onTogglePause = { onTogglePauseDownload(entry) },
@@ -244,50 +293,60 @@ internal fun DownloadsScreen(
 
     clearSelection?.let { selection ->
         AlertDialog(
-            onDismissRequest = { clearSelection = null },
+            onDismissRequest = dismissClear,
             modifier = Modifier.testTag(DownloadsScreenTestTags.ClearDialog),
-            title = { Text(stringResource(R.string.downloads_clear_title)) },
+            title = {
+                Text(stringResource(if (deleting) R.string.downloads_delete_title else R.string.downloads_clear_title))
+            },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
                         stringResource(
-                            if (selection.matchesOnly) R.string.downloads_clear_matches_message
+                            if (deleting) R.string.downloads_delete_message
+                            else if (selection.matchesOnly) R.string.downloads_clear_matches_message
                             else R.string.downloads_clear_message,
                         ),
                     )
+                    Text(stringResource(R.string.downloads_selected, selection.entries.size))
                     if (selection.hiddenCount > 0) {
                         Text(
-                            pluralStringResource(
-                                R.plurals.downloads_clear_hidden,
-                                selection.hiddenCount,
-                                selection.hiddenCount,
-                            ),
+                            pluralStringResource(R.plurals.downloads_clear_hidden, selection.hiddenCount, selection.hiddenCount),
                         )
                     }
                 }
             },
             confirmButton = {
-                TextButton(
-                    onClick = {
-                        clearSelection = null
-                        onClearFinished(selection.entries)
-                    },
-                    enabled = !isClearing,
-                    modifier = Modifier.testTag(DownloadsScreenTestTags.ClearConfirm),
-                ) {
-                    Text(
-                        if (selection.matchesOnly) clearMatchesLabel(selection.entries.size)
-                        else stringResource(R.string.downloads_clear_all, selection.entries.size),
-                    )
+                Column(horizontalAlignment = Alignment.End) {
+                    TextButton(
+                        onClick = {
+                            val deleteFiles = deleting
+                            dismissClear()
+                            selectedEntries = emptyList()
+                            if (deleteFiles) onDeleteFiles(selection.entries) else onClearFinished(selection.entries)
+                        },
+                        enabled = !isClearing,
+                        modifier = Modifier.testTag(if (deleting) DownloadsScreenTestTags.DeleteConfirm else DownloadsScreenTestTags.ClearConfirm),
+                    ) {
+                        Text(
+                            stringResource(if (deleting) R.string.downloads_delete_files else R.string.downloads_remove_from_list),
+                            color = if (deleting) MaterialTheme.colorScheme.error else Color.Unspecified,
+                        )
+                    }
+                    if (!deleting) {
+                        TextButton(
+                            onClick = { deleting = true },
+                            enabled = !isClearing,
+                            modifier = Modifier.testTag(DownloadsScreenTestTags.DeleteFiles),
+                        ) { Text(stringResource(R.string.downloads_delete_files), color = MaterialTheme.colorScheme.error) }
+                    }
                 }
             },
             dismissButton = {
-                TextButton(onClick = { clearSelection = null }) {
-                    Text(stringResource(R.string.action_cancel))
-                }
+                TextButton(onClick = dismissClear) { Text(stringResource(R.string.action_cancel)) }
             },
         )
     }
+
 }
 
 @Composable
@@ -301,6 +360,10 @@ private fun DownloadRow(
     dateTime: String,
     bytes: String,
     total: String?,
+    selected: Boolean,
+    selecting: Boolean,
+    isClearing: Boolean,
+    onSelect: () -> Unit,
     onOpen: () -> Unit,
     onCancel: () -> Unit,
     onTogglePause: () -> Unit,
@@ -314,16 +377,23 @@ private fun DownloadRow(
     }
     val activeEntry = if (entry.status.isActive) entry else lastActiveEntry
     val progress = DownloadHistoryRules.progress(activeEntry)
-    val statusColor = downloadStatusColor(entry.status)
+    val statusColor = if (selected) MaterialTheme.colorScheme.onSecondaryContainer else downloadStatusColor(entry.status)
+    val selectedContentColor = MaterialTheme.colorScheme.onSecondaryContainer
     val motionScheme = MaterialTheme.motionScheme
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .clickable(
-                enabled = entry.status == DownloadStatus.Successful,
-                role = Role.Button,
-                onClick = onOpen,
+            .background(if (selected) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent)
+            .combinedClickable(
+                enabled = entry.status.isTerminal && !isClearing,
+                role = if (selecting) Role.Checkbox else Role.Button,
+                onLongClickLabel = stringResource(R.string.downloads_select),
+                onLongClick = onSelect,
+                onClick = {
+                    if (selecting) onSelect() else if (entry.status == DownloadStatus.Successful) onOpen()
+                },
             )
+            .semantics { if (entry.status.isTerminal) this.selected = selected }
             .testTag(DownloadsScreenTestTags.download(entry.id)),
     ) {
         ListItem(
@@ -347,8 +417,23 @@ private fun DownloadRow(
                     )
                 }
             },
+            colors = ListItemDefaults.colors(
+                containerColor = if (selected) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent,
+                headlineColor = if (selected) selectedContentColor else MaterialTheme.colorScheme.onSurface,
+                supportingColor = if (selected) selectedContentColor else MaterialTheme.colorScheme.onSurfaceVariant,
+            ),
             leadingContent = {
-                Crossfade(
+                if (selecting && entry.status.isTerminal) {
+                    Checkbox(
+                        checked = selected,
+                        onCheckedChange = null,
+                        modifier = Modifier.size(24.dp),
+                        colors = CheckboxDefaults.colors(
+                            checkedColor = selectedContentColor,
+                            checkmarkColor = MaterialTheme.colorScheme.secondaryContainer,
+                        ),
+                    )
+                } else Crossfade(
                     targetState = entry.status == DownloadStatus.Successful,
                     animationSpec = motionScheme.fastEffectsSpec(),
                     label = "downloadCompletion",
@@ -374,7 +459,7 @@ private fun DownloadRow(
                 Text(
                     text = if (total == null) bytes else "$bytes / $total",
                     style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = if (selected) selectedContentColor else MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             },
         )
@@ -440,7 +525,7 @@ private fun DownloadRow(
                 Spacer(Modifier.height(8.dp))
             }
         }
-        if (DownloadSourceRules.canOpenSource(entry)) {
+        if (!selecting && DownloadSourceRules.canOpenSource(entry)) {
             Row(
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
                 horizontalArrangement = Arrangement.End,
@@ -517,6 +602,9 @@ internal object DownloadsScreenTestTags {
     const val Clear = "downloads_clear"
     const val ClearAll = "downloads_clear_all"
     const val ClearDialog = "downloads_clear_dialog"
+    const val ClearSelected = "downloads_clear_selected"
+    const val DeleteFiles = "downloads_delete_files"
+    const val DeleteConfirm = "downloads_delete_confirm"
     const val ClearConfirm = "downloads_clear_confirm"
 
     fun timeFilter(filter: DownloadTimeFilter): String = "downloads_time_filter:${filter.name}"

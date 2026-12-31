@@ -721,7 +721,7 @@
     <string name="downloads_empty">Aucun téléchargement</string>
     <string name="downloads_no_results">Aucun téléchargement correspondant</string>
     <string name="downloads_clear_all">Tout supprimer (%1$d)</string>
-    <string name="downloads_clear_matches_message">Seuls les téléchargements terminés qui correspondent au filtre seront définitivement supprimés. Les fichiers masqués et les téléchargements en cours seront conservés.</string>
+    <string name="downloads_clear_matches_message">Retirer les téléchargements terminés sélectionnés de la liste. Les fichiers et les téléchargements actifs sont conservés.</string>
     <plurals name="downloads_clear_matches">
         <item quantity="one">Supprimer %1$d résultat</item>
         <item quantity="many">Supprimer %1$d résultats</item>
@@ -733,7 +733,13 @@
         <item quantity="other">Cette action supprimera aussi %1$d téléchargements masqués par le filtre.</item>
     </plurals>
     <string name="downloads_clear_title">Nettoyer les téléchargements terminés ?</string>
-    <string name="downloads_clear_message">Cette action supprime définitivement tous les fichiers téléchargés terminés ou échoués. Les téléchargements actifs sont conservés.</string>
+    <string name="downloads_clear_message">Retirer les téléchargements terminés sélectionnés de la liste. Les fichiers et les téléchargements actifs sont conservés.</string>
+    <string name="downloads_selected">Sélection : %1$d</string>
+    <string name="downloads_select">Sélectionner un téléchargement</string>
+    <string name="downloads_remove_from_list">Retirer de la liste</string>
+    <string name="downloads_delete_files">Supprimer les fichiers</string>
+    <string name="downloads_delete_title">Supprimer définitivement les fichiers ?</string>
+    <string name="downloads_delete_message">Les fichiers sélectionnés seront supprimés définitivement. Les téléchargements actifs sont conservés.</string>
     <string name="downloads_clear_failed">Impossible de nettoyer les téléchargements</string>
     <string name="downloads_open_failed">Aucune application ne peut ouvrir ce téléchargement</string>
     <string name="downloads_status_pending">En attente · %1$s</string>

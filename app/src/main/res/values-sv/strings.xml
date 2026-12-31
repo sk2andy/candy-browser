@@ -736,7 +736,7 @@
     <string name="downloads_empty">Inga nedladdningar ännu</string>
     <string name="downloads_no_results">Inga matchande nedladdningar</string>
     <string name="downloads_clear_all">Ta bort alla (%1$d)</string>
-    <string name="downloads_clear_matches_message">Endast avslutade nedladdningar som matchar filtret tas bort permanent. Dolda filer och pågående nedladdningar behålls.</string>
+    <string name="downloads_clear_matches_message">Ta bort valda avslutade hämtningar från listan. Filer och aktiva hämtningar behålls.</string>
     <plurals name="downloads_clear_matches">
         <item quantity="one">Ta bort %1$d träff</item>
         <item quantity="other">Ta bort %1$d träffar</item>
@@ -746,7 +746,13 @@
         <item quantity="other">Även %1$d nedladdningar som döljs av filtret tas bort.</item>
     </plurals>
     <string name="downloads_clear_title">Rensa färdiga nedladdningar?</string>
-    <string name="downloads_clear_message">Detta permanent raderar alla avslutade och misslyckade nedladdningsfiler. Aktiva nedladdningar stannar.</string>
+    <string name="downloads_clear_message">Ta bort valda avslutade hämtningar från listan. Filer och aktiva hämtningar behålls.</string>
+    <string name="downloads_selected">Valda: %1$d</string>
+    <string name="downloads_select">Välj hämtning</string>
+    <string name="downloads_remove_from_list">Ta bort från listan</string>
+    <string name="downloads_delete_files">Radera filer</string>
+    <string name="downloads_delete_title">Radera filer permanent?</string>
+    <string name="downloads_delete_message">De valda hämtade filerna raderas permanent. Aktiva hämtningar behålls.</string>
     <string name="downloads_clear_failed">Nedladdningar kunde inte rensas</string>
     <string name="downloads_pause">Paus</string>
     <string name="downloads_resume">Återuppta</string>

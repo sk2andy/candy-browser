@@ -820,7 +820,7 @@
     <string name="downloads_empty">No downloads yet</string>
     <string name="downloads_no_results">No matching downloads</string>
     <string name="downloads_clear_all">Clear all %1$d</string>
-    <string name="downloads_clear_matches_message">This permanently deletes only the matching finished downloads. Hidden files and active downloads stay.</string>
+    <string name="downloads_clear_matches_message">Only the matching finished downloads are removed from the list. Files and active downloads stay.</string>
     <plurals name="downloads_clear_matches">
         <item quantity="one">Clear %1$d match</item>
         <item quantity="other">Clear %1$d matches</item>
@@ -830,7 +830,13 @@
         <item quantity="other">This includes %1$d downloads hidden by the filter.</item>
     </plurals>
     <string name="downloads_clear_title">Clear finished downloads?</string>
-    <string name="downloads_clear_message">This permanently deletes all completed and failed download files. Active downloads stay.</string>
+    <string name="downloads_clear_message">Remove the chosen finished downloads from the list. Files and active downloads stay.</string>
+    <string name="downloads_selected">Selected: %1$d</string>
+    <string name="downloads_select">Select download</string>
+    <string name="downloads_remove_from_list">Remove from list</string>
+    <string name="downloads_delete_files">Delete files</string>
+    <string name="downloads_delete_title">Permanently delete files?</string>
+    <string name="downloads_delete_message">The selected download files will be permanently deleted. Active downloads stay.</string>
     <string name="downloads_clear_failed">Downloads could not be cleared</string>
     <string name="downloads_pause">Pause</string>
     <string name="downloads_resume">Resume</string>

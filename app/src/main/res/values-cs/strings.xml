@@ -757,7 +757,7 @@
     <string name="downloads_empty">Zatím žádné stažené soubory</string>
     <string name="downloads_no_results">Žádné odpovídající stažené soubory</string>
     <string name="downloads_clear_all">Smazat vše (%1$d)</string>
-    <string name="downloads_clear_matches_message">Trvale se smažou jen soubory z dokončených stahování, která odpovídají filtru. Skryté soubory i probíhající stahování zůstanou zachovány.</string>
+    <string name="downloads_clear_matches_message">Odebrat vybraná dokončená stahování ze seznamu. Soubory a aktivní stahování zůstanou.</string>
     <plurals name="downloads_clear_matches">
         <item quantity="one">Smazat %1$d výsledek</item>
         <item quantity="few">Smazat %1$d výsledky</item>
@@ -771,7 +771,13 @@
         <item quantity="many">Smaže se i %1$d souboru skrytého filtrem.</item>
     </plurals>
     <string name="downloads_clear_title">Vymazat dokončená stahování?</string>
-    <string name="downloads_clear_message">Trvale smaže všechny dokončené a neúspěšně stažené soubory. Aktivní stahování zůstávají.</string>
+    <string name="downloads_clear_message">Odebrat vybraná dokončená stahování ze seznamu. Soubory a aktivní stahování zůstanou.</string>
+    <string name="downloads_selected">Vybráno: %1$d</string>
+    <string name="downloads_select">Vybrat stažený soubor</string>
+    <string name="downloads_remove_from_list">Odebrat ze seznamu</string>
+    <string name="downloads_delete_files">Smazat soubory</string>
+    <string name="downloads_delete_title">Trvale smazat soubory?</string>
+    <string name="downloads_delete_message">Vybrané stažené soubory budou trvale smazány. Aktivní stahování zůstanou.</string>
     <string name="downloads_clear_failed">Stahování nelze vymazat</string>
     <string name="downloads_pause">Pozastavit</string>
     <string name="downloads_resume">Pokračovat</string>

@@ -757,7 +757,7 @@
     <string name="downloads_empty">Brak pobranych plików</string>
     <string name="downloads_no_results">Brak pasujących pobranych plików</string>
     <string name="downloads_clear_all">Usuń wszystkie (%1$d)</string>
-    <string name="downloads_clear_matches_message">Trwale usunięte zostaną tylko pliki z zakończonych pobrań pasujących do filtra. Ukryte pliki i aktywne pobrania pozostaną bez zmian.</string>
+    <string name="downloads_clear_matches_message">Usuń wybrane zakończone pobrania z listy. Pliki i aktywne pobrania pozostaną.</string>
     <plurals name="downloads_clear_matches">
         <item quantity="one">Usuń %1$d wynik</item>
         <item quantity="few">Usuń %1$d wyniki</item>
@@ -771,7 +771,13 @@
         <item quantity="other">Obejmuje to też %1$d pobrania ukrytego przez filtr.</item>
     </plurals>
     <string name="downloads_clear_title">Usunąć zakończone pobrania?</string>
-    <string name="downloads_clear_message">Trwale usuwa wszystkie pliki zakończonych i nieudanych pobrań. Aktywne pobrania pozostają.</string>
+    <string name="downloads_clear_message">Usuń wybrane zakończone pobrania z listy. Pliki i aktywne pobrania pozostaną.</string>
+    <string name="downloads_selected">Wybrano: %1$d</string>
+    <string name="downloads_select">Wybierz pobranie</string>
+    <string name="downloads_remove_from_list">Usuń z listy</string>
+    <string name="downloads_delete_files">Usuń pliki</string>
+    <string name="downloads_delete_title">Trwale usunąć pliki?</string>
+    <string name="downloads_delete_message">Wybrane pliki zostaną trwale usunięte. Aktywne pobrania pozostaną.</string>
     <string name="downloads_clear_failed">Nie udało się usunąć pobrań</string>
     <string name="downloads_pause">Wstrzymaj</string>
     <string name="downloads_resume">Wznów</string>

@@ -760,7 +760,7 @@
     <string name="downloads_empty">Загрузок пока нет</string>
     <string name="downloads_no_results">Подходящих загрузок нет</string>
     <string name="downloads_clear_all">Удалить все (%1$d)</string>
-    <string name="downloads_clear_matches_message">Без возможности восстановления будут удалены только файлы завершённых загрузок, подходящих под фильтр. Скрытые файлы и активные загрузки останутся.</string>
+    <string name="downloads_clear_matches_message">Удалить выбранные завершённые загрузки из списка. Файлы и активные загрузки останутся.</string>
     <plurals name="downloads_clear_matches">
         <item quantity="one">Удалить %1$d совпадение</item>
         <item quantity="few">Удалить %1$d совпадения</item>
@@ -774,7 +774,13 @@
         <item quantity="other">В том числе %1$d загрузки, скрытой фильтром.</item>
     </plurals>
     <string name="downloads_clear_title">Удалить завершённые загрузки?</string>
-    <string name="downloads_clear_message">Все файлы завершённых и неудачных загрузок будут удалены без возможности восстановления. Активные загрузки останутся.</string>
+    <string name="downloads_clear_message">Удалить выбранные завершённые загрузки из списка. Файлы и активные загрузки останутся.</string>
+    <string name="downloads_selected">Выбрано: %1$d</string>
+    <string name="downloads_select">Выбрать загрузку</string>
+    <string name="downloads_remove_from_list">Убрать из списка</string>
+    <string name="downloads_delete_files">Удалить файлы</string>
+    <string name="downloads_delete_title">Удалить файлы навсегда?</string>
+    <string name="downloads_delete_message">Выбранные файлы будут удалены без возможности восстановления. Активные загрузки останутся.</string>
     <string name="downloads_clear_failed">Не удалось очистить загрузки</string>
     <string name="downloads_pause">Приостановить</string>
     <string name="downloads_resume">Возобновить</string>

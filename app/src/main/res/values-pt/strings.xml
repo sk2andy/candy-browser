@@ -721,7 +721,7 @@
     <string name="downloads_empty">Ainda não há transferências</string>
     <string name="downloads_no_results">Nenhuma transferência correspondente</string>
     <string name="downloads_clear_all">Eliminar tudo (%1$d)</string>
-    <string name="downloads_clear_matches_message">Só serão eliminadas permanentemente as transferências terminadas que correspondam ao filtro. Os ficheiros ocultos e as transferências em curso serão mantidos.</string>
+    <string name="downloads_clear_matches_message">Remover as transferências terminadas selecionadas da lista. Os ficheiros e as transferências ativas são mantidos.</string>
     <plurals name="downloads_clear_matches">
         <item quantity="one">Eliminar %1$d resultado</item>
         <item quantity="many">Eliminar %1$d resultados</item>
@@ -733,7 +733,13 @@
         <item quantity="other">Também serão eliminadas %1$d transferências ocultas pelo filtro.</item>
     </plurals>
     <string name="downloads_clear_title">Limpar transferências concluídas?</string>
-    <string name="downloads_clear_message">Isto elimina permanentemente todos os ficheiros de transferência concluídos ou falhados. As transferências ativas são mantidas.</string>
+    <string name="downloads_clear_message">Remover as transferências terminadas selecionadas da lista. Os ficheiros e as transferências ativas são mantidos.</string>
+    <string name="downloads_selected">Selecionadas: %1$d</string>
+    <string name="downloads_select">Selecionar transferência</string>
+    <string name="downloads_remove_from_list">Remover da lista</string>
+    <string name="downloads_delete_files">Eliminar ficheiros</string>
+    <string name="downloads_delete_title">Eliminar ficheiros permanentemente?</string>
+    <string name="downloads_delete_message">Os ficheiros selecionados serão eliminados permanentemente. As transferências ativas são mantidas.</string>
     <string name="downloads_clear_failed">Não foi possível limpar as transferências</string>
     <string name="downloads_open_failed">Nenhuma aplicação consegue abrir esta transferência</string>
     <string name="downloads_status_pending">Pendente · %1$s</string>
