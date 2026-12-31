@@ -296,6 +296,7 @@ internal fun TabOverview(
     var heroTargetTabId by remember { mutableStateOf<String?>(null) }
     var heroStarted by remember { mutableStateOf(false) }
     var heroCompleted by remember { mutableStateOf(false) }
+    var entryReboundInPager by remember { mutableStateOf(false) }
     var heroVisible by remember { mutableStateOf(true) }
     var exitHero by remember { mutableStateOf<TabExitHero?>(null) }
     val currentOnExitHeroVisibilityChanged by rememberUpdatedState(
@@ -685,10 +686,10 @@ internal fun TabOverview(
         val swipeTargetReady = heroTarget != null && (!usesPagePreview || heroPreview != null)
         val showSwipeEntry = draggingEntry && swipeTargetReady
         val entryHeroVisible = heroTarget != null && heroVisible
-        // The original opening finger can intentionally drag past the drawer to dismiss a card.
-        // Keep that settle isolated; only a separate gesture after an ordinary entry may page.
+        // Only a committed continuous dismissal owns the entry exclusively. A released
+        // overdrag that keeps its tab is decorative motion, not another input lock.
         val entryPagingAllowed = controller.tabOverviewMode == TabOverviewMode.Hero &&
-            !profileSwitching && stackOverviewMotion == null && entrySwipeDismissTabId == null && (entrySwipeDismiss?.rawDistance ?: 0f) <= 0f
+            !profileSwitching && stackOverviewMotion == null && entrySwipeDismissTabId == null
         val heroFraction: () -> Float = {
             if (heroStarted) heroProgress.value else if (swipeTargetReady) {
                 entrySwipeLift?.floatValue ?: 0f
@@ -1074,6 +1075,7 @@ internal fun TabOverview(
                 exitHeroProgress.snapTo(0f)
                 heroStarted = false
                 heroCompleted = false
+                entryReboundInPager = false
                 heroVisible = true
                 exitDragProgress = null
                 updateExitHero(null)
@@ -1086,6 +1088,7 @@ internal fun TabOverview(
             heroProgress.snapTo(0f)
             heroStarted = false
             heroCompleted = false
+            entryReboundInPager = false
             heroVisible = true
 
             var waitMillis = 0L
@@ -1143,6 +1146,15 @@ internal fun TabOverview(
                     }
                     closeCompactTab(dismissTab, emitHaptic = false)
                 } else {
+                    if (controller.tabOverviewMode == TabOverviewMode.Hero &&
+                        entrySwipeDismissTabId == null && hasStableTarget
+                    ) {
+                        // At full scale the real card can carry the remaining vertical offset.
+                        // This keeps the preview and title attached to the horizontal pager.
+                        // Retain the entry gesture gate for taps, vertical drags and reorder.
+                        entryReboundInPager = true
+                        heroCompleted = true
+                    }
                     entryDismissSettle.animateTo(
                         0f,
                         spring(dampingRatio = 0.78f, stiffness = 520f),
@@ -1153,6 +1165,7 @@ internal fun TabOverview(
             onEntryHeroCompleted()
             withFrameNanos { }
             heroVisible = false
+            entryReboundInPager = false
         }
 
         TabOverviewBackground(
@@ -1465,6 +1478,7 @@ internal fun TabOverview(
                     heroProgress = heroFraction,
                     heroCompleted = heroCompleted,
                     heroVisible = heroVisible,
+                    entryCardOffsetY = { if (entryReboundInPager) -entryDismissSettle.value else 0f },
                     rootHeightPx = rootHeightPx,
                     dismissResistanceFraction = controller.dismissResistancePercent / 100f,
                     dismissingTabId = dismissingTabId,
@@ -2018,7 +2032,7 @@ internal fun TabOverview(
             }
         }
 
-        if (heroTarget != null && heroVisible && (visible || showSwipeEntry)) {
+        if (heroTarget != null && heroVisible && !entryReboundInPager && (visible || showSwipeEntry)) {
             TabHeroLayer(
                 targetBounds = heroTarget,
                 rootWidthPx = rootWidthPx,

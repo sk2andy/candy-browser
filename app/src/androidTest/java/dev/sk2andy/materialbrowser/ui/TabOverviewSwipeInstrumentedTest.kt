@@ -4,8 +4,12 @@ import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.Color
+import android.os.SystemClock
+import android.view.InputDevice
+import android.view.MotionEvent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.ComposeTimeoutException
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithTag
@@ -162,6 +166,216 @@ class TabOverviewSwipeInstrumentedTest {
                 assertEquals(3, controller.activeTabs.size)
                 assertEquals("00000000-0000-4000-8000-000000000002", controller.selectedTabId)
             }
+        }
+    }
+
+    @Test
+    fun geckoNaturalFirstSwipeAfterLongRelease() = verifyNaturalFirstSwipeAfterRelease(right = false, overdragDp = 62f)
+
+    @Test
+    fun geckoNaturalFirstRightSwipeAfterLongRelease() = verifyNaturalFirstSwipeAfterRelease(right = true, overdragDp = 34f)
+
+    @Test
+    fun geckoNaturalFirstSwipeAfterSnap() = verifyNaturalFirstSwipeAfterRelease(right = false, overdragDp = 0f)
+
+    @Test
+    fun geckoNaturalFirstSwipeAfterShortOpening() = verifyNaturalFirstSwipeAfterRelease(right = false, overdragDp = 0f, openingDp = 90f)
+
+    @Test
+    fun geckoTabButtonStillOpensOverviewAndPages() {
+        assumeFalse(BuildConfig.SYSTEM_WEBVIEW_ONLY)
+        withThreeTabs(resistancePercent = 90, engine = AndroidBrowserEngineKind.GeckoView) { scenario ->
+            val ids = drawerFixtureTabIds()
+            composeRule.onNodeWithTag(AddressBarTestTags.TabButton).performTouchInput { click() }
+            composeRule.onNodeWithTag(TabOverviewChromeTestTags.Root).assertExists()
+            composeRule.waitForIdle()
+            composeRule.onNodeWithTag(TabOverviewChromeTestTags.HeroPager).performTouchInput { swipeLeft() }
+            composeRule.waitForIdle()
+            composeRule.onNodeWithTag(SnoozeTestTags.overviewTab(ids.last())).performTouchInput { click() }
+            composeRule.waitForIdle()
+            scenario.onActivity { activity ->
+                assertEquals(ids.last(), activity.browserControllerForTesting().selectedTabId)
+                assertEquals(ids, activity.browserControllerForTesting().activeTabs.map(BrowserTab::id))
+            }
+        }
+    }
+
+    private fun verifyNaturalFirstSwipeAfterRelease(right: Boolean, overdragDp: Float, openingDp: Float = 128f) {
+        assumeFalse(BuildConfig.SYSTEM_WEBVIEW_ONLY)
+        withThreeTabs(resistancePercent = 90, engine = AndroidBrowserEngineKind.GeckoView) { scenario ->
+            val rootBounds = composeRule.onRoot().fetchSemanticsNode().boundsInWindow
+            val ids = drawerFixtureTabIds()
+            val nextId = if (right) ids.first() else ids.last()
+            val releasedAt = releaseOpeningGesture(scenario, overdragDp, openingDp)
+            // No Compose idle or semantics operation between the two distinct gestures.
+            SystemClock.sleep(40L)
+            val lateral = SystemClock.uptimeMillis()
+            val swipeX = rootBounds.left + rootBounds.width * (if (right) 0.21f else 0.79f)
+            val swipeDistance = rootBounds.width * (if (right) 0.58f else -0.58f)
+            val swipeY = rootBounds.center.y
+            injectTouch(lateral, MotionEvent.ACTION_DOWN, swipeX, swipeY)
+            android.util.Log.i("Candy463Evidence", "Fresh down ${lateral - releasedAt} ms after release")
+            repeat(14) { step ->
+                SystemClock.sleep(8L)
+                injectTouch(lateral, MotionEvent.ACTION_MOVE, swipeX + swipeDistance * (step + 1) / 14f, swipeY)
+            }
+            injectTouch(lateral, MotionEvent.ACTION_UP, swipeX + swipeDistance, swipeY)
+            SystemClock.sleep(550L)
+            composeRule.waitForIdle()
+            val neighbor = composeRule.onNodeWithTag(SnoozeTestTags.overviewTab(nextId))
+            val neighborCenter = neighbor.fetchSemanticsNode().boundsInWindow.center.x
+            assertTrue("First real-time swipe must center the next card: $neighborCenter",
+                kotlin.math.abs(neighborCenter - rootBounds.center.x) < rootBounds.width * 0.12f)
+            neighbor.performTouchInput { click() }
+            composeRule.waitForIdle()
+            scenario.onActivity { activity ->
+                assertEquals(nextId, activity.browserControllerForTesting().selectedTabId)
+                assertEquals(ids, activity.browserControllerForTesting().activeTabs.map(BrowserTab::id))
+            }
+        }
+    }
+
+    @Test
+    fun geckoNaturalContinuousOpeningSwipeStillDismissesOnlyItsSelectedTab() {
+        assumeFalse(BuildConfig.SYSTEM_WEBVIEW_ONLY)
+        withThreeTabs(resistancePercent = 90, engine = AndroidBrowserEngineKind.GeckoView) { scenario ->
+            val ids = drawerFixtureTabIds()
+            releaseOpeningGesture(scenario, overdragDp = 220f)
+            composeRule.waitUntil(timeoutMillis = 8_000L) {
+                var dismissed = false
+                scenario.onActivity { activity ->
+                    dismissed = activity.browserControllerForTesting().activeTabs.map(BrowserTab::id) == listOf(ids[0], ids[2])
+                }
+                dismissed
+            }
+            scenario.onActivity { assertEquals(ids[2], it.browserControllerForTesting().selectedTabId) }
+            composeRule.onNodeWithTag(TabOverviewChromeTestTags.Root).assertExists()
+        }
+    }
+
+    @Test
+    fun geckoLowResistanceOpeningOvershootKeepsTabButSeparateDismissWorks() {
+        assumeFalse(BuildConfig.SYSTEM_WEBVIEW_ONLY)
+        withThreeTabs(resistancePercent = 10, engine = AndroidBrowserEngineKind.GeckoView) { scenario ->
+            val ids = drawerFixtureTabIds()
+            val root = composeRule.onRoot().fetchSemanticsNode().boundsInWindow
+            val travel = 60f * context.resources.displayMetrics.density
+            releaseOpeningGesture(scenario, overdragDp = 30f)
+            SystemClock.sleep(650L)
+            composeRule.waitForIdle()
+            scenario.onActivity { assertEquals(ids, it.browserControllerForTesting().activeTabs.map(BrowserTab::id)) }
+            val downTime = SystemClock.uptimeMillis()
+            injectTouch(downTime, MotionEvent.ACTION_DOWN, root.center.x, root.center.y)
+            repeat(10) { step ->
+                SystemClock.sleep(15L)
+                injectTouch(downTime, MotionEvent.ACTION_MOVE, root.center.x, root.center.y - travel * (step + 1) / 10f)
+            }
+            injectTouch(downTime, MotionEvent.ACTION_UP, root.center.x, root.center.y - travel)
+            composeRule.waitUntil(timeoutMillis = 8_000L) {
+                var dismissed = false
+                scenario.onActivity { activity ->
+                    dismissed = activity.browserControllerForTesting().activeTabs.map(BrowserTab::id) == listOf(ids[0], ids[2])
+                }
+                dismissed
+            }
+        }
+    }
+
+    @Test
+    fun geckoFreshVerticalSwipeDuringOverdragReboundDoesNotDismiss() {
+        assumeFalse(BuildConfig.SYSTEM_WEBVIEW_ONLY)
+        withThreeTabs(resistancePercent = 90, engine = AndroidBrowserEngineKind.GeckoView) { scenario ->
+            val root = composeRule.onRoot().fetchSemanticsNode().boundsInWindow
+            val travel = 220f * context.resources.displayMetrics.density
+            releaseOpeningGesture(scenario, overdragDp = 62f)
+            SystemClock.sleep(40L)
+            val downTime = SystemClock.uptimeMillis()
+            injectTouch(downTime, MotionEvent.ACTION_DOWN, root.center.x, root.center.y)
+            repeat(16) { step ->
+                SystemClock.sleep(14L)
+                injectTouch(downTime, MotionEvent.ACTION_MOVE, root.center.x, root.center.y - travel * (step + 1) / 16f)
+            }
+            injectTouch(downTime, MotionEvent.ACTION_UP, root.center.x, root.center.y - travel)
+            SystemClock.sleep(550L)
+            composeRule.waitForIdle()
+            composeRule.onNodeWithTag(TabOverviewChromeTestTags.Root).assertExists()
+            scenario.onActivity { activity ->
+                assertEquals(drawerFixtureTabIds(), activity.browserControllerForTesting().activeTabs.map(BrowserTab::id))
+            }
+        }
+    }
+
+    @Test
+    fun geckoFreshTapDuringOverdragReboundDoesNotOpenTab() {
+        assumeFalse(BuildConfig.SYSTEM_WEBVIEW_ONLY)
+        withThreeTabs(resistancePercent = 90, engine = AndroidBrowserEngineKind.GeckoView) { scenario ->
+            val center = composeRule.onRoot().fetchSemanticsNode().boundsInWindow.center
+            releaseOpeningGesture(scenario, overdragDp = 62f)
+            SystemClock.sleep(40L)
+            val downTime = SystemClock.uptimeMillis()
+            injectTouch(downTime, MotionEvent.ACTION_DOWN, center.x, center.y)
+            SystemClock.sleep(30L)
+            injectTouch(downTime, MotionEvent.ACTION_UP, center.x, center.y)
+            SystemClock.sleep(550L)
+            composeRule.waitForIdle()
+            composeRule.onNodeWithTag(TabOverviewChromeTestTags.Root).assertExists()
+            scenario.onActivity { activity ->
+                assertEquals(drawerFixtureTabIds(), activity.browserControllerForTesting().activeTabs.map(BrowserTab::id))
+                assertEquals(drawerFixtureTabIds()[1], activity.browserControllerForTesting().selectedTabId)
+            }
+        }
+    }
+
+    private fun drawerFixtureTabIds() = (1..3).map { "00000000-0000-4000-8000-00000000000$it" }
+
+    private fun releaseOpeningGesture(scenario: ActivityScenario<MainActivity>, overdragDp: Float, openingDp: Float = 128f): Long {
+        val density = context.resources.displayMetrics.density
+        val address = composeRule.onNodeWithTag(AddressBarTestTags.PrimaryField, useUnmergedTree = true)
+            .fetchSemanticsNode().boundsInWindow
+        val x = address.center.x
+        val y = address.center.y
+        val opening = SystemClock.uptimeMillis()
+        injectTouch(opening, MotionEvent.ACTION_DOWN, x, y)
+        repeat(16) { step ->
+            SystemClock.sleep(10L)
+            injectTouch(opening, MotionEvent.ACTION_MOVE, x, y - openingDp * density * (step + 1) / 16f)
+        }
+        // Supply a new fixture preview after the actual address gesture begins. This keeps
+        // the motion regression independent of asynchronous Gecko pixel-copy availability.
+        scenario.onActivity { activity ->
+            val controller = activity.browserControllerForTesting()
+            assertTrue(controller.usesGeckoEngine)
+            controller.previews[controller.selectedTabId] = Bitmap.createBitmap(320, 620, Bitmap.Config.ARGB_8888).apply {
+                eraseColor(0xff175b45.toInt())
+            }
+        }
+        // Wait only before releasing the first finger, for cached previews and the snap.
+        composeRule.waitUntil(timeoutMillis = 8_000L) {
+            val pixels = drawerPixels()
+            if (openingDp >= 128f) pixels.neighborsVisible else pixels.top > 80f * density
+        }
+        val snappedTop = drawerPixels().top
+        if (overdragDp > 0f) {
+            repeat(8) { step ->
+                SystemClock.sleep(10L)
+                injectTouch(opening, MotionEvent.ACTION_MOVE, x, y - (openingDp + overdragDp * (step + 1) / 8f) * density)
+            }
+            composeRule.waitUntil(timeoutMillis = 3_000L) {
+                val top = drawerPixels().top
+                top >= 0 && top < snappedTop - 8f * density
+            }
+        }
+        injectTouch(opening, MotionEvent.ACTION_UP, x, y - (openingDp + overdragDp) * density)
+        return SystemClock.uptimeMillis()
+    }
+
+    private fun injectTouch(downTime: Long, action: Int, x: Float, y: Float) {
+        val event = MotionEvent.obtain(downTime, SystemClock.uptimeMillis(), action, x, y, 0)
+        event.source = InputDevice.SOURCE_TOUCHSCREEN
+        try {
+            assertTrue("Failed to inject pointer event $action", instrumentation.uiAutomation.injectInputEvent(event, true))
+        } finally {
+            event.recycle()
         }
     }
 
@@ -349,15 +563,17 @@ class TabOverviewSwipeInstrumentedTest {
     private fun withThreeTabs(
         pinned: Boolean = false,
         resistancePercent: Int = 40,
+        engine: AndroidBrowserEngineKind = AndroidBrowserEngineKind.SystemWebView,
         block: (ActivityScenario<MainActivity>) -> Unit,
     ) {
         clearSession()
         GestureOnboardingStore(context).markCompleted()
         ReleaseNotesStore(context).markHandled(BuildConfig.VERSION_CODE.toLong())
-        assertTrue(store.saveAndroidBrowserEngineKind(AndroidBrowserEngineKind.SystemWebView))
+        assertTrue(store.saveAndroidBrowserEngineKind(engine))
         store.saveStartupAnimationEnabled(false)
         store.saveOpenHomeOnStartupEnabled(false)
         store.saveTabOverviewMode(TabOverviewMode.Hero)
+        store.saveAutomaticTabSortingEnabled(false)
         store.saveDismissResistancePercent(resistancePercent)
 
         EdgeToEdgeSiteFixtureServer {
@@ -394,6 +610,9 @@ class TabOverviewSwipeInstrumentedTest {
                                 tabIds.all { controller.previews[it] != null }
                         }
                         ready
+                    }
+                    if (engine == AndroidBrowserEngineKind.GeckoView) {
+                        composeRule.waitUntil(timeoutMillis = 10_000L) { visibleFixtureWidth() > 0 }
                     }
                     block(scenario)
                 }

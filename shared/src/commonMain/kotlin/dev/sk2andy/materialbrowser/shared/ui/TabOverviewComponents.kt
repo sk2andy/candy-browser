@@ -218,6 +218,7 @@ fun TabOverviewHeroPager(
     onSwipeOpenStopped: (() -> Unit)? = null,
     canSwipeOpen: (BrowserTab) -> Boolean = { true },
     displayCorners: TabCornerRadii = TabCornerRadii.Zero,
+    entryCardOffsetY: () -> Float = { 0f },
 ) {
     val pagerFlingBehavior = PagerDefaults.flingBehavior(
         state = pagerState,
@@ -374,7 +375,7 @@ fun TabOverviewHeroPager(
                     .graphicsLayer {
                         clip = false
                         compositingStrategy = CompositingStrategy.ModulateAlpha
-                        translationY = currentDismissOffset()
+                        translationY = currentDismissOffset() + if (isInitialCard) entryCardOffsetY() else 0f
                         val entryAlpha = if (isInitialCard) {
                             1f
                         } else {
