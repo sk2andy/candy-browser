@@ -2,6 +2,7 @@ package dev.sk2andy.materialbrowser.ui
 
 import android.graphics.Bitmap
 import android.graphics.Color
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -14,6 +15,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.cancel
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.down
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -73,6 +75,45 @@ class NewTabPageInstrumentedTest {
         }
         composeRule.onNodeWithTag(NewTabFavoritesTestTags.Manage).performClick()
         assertTrue(opened)
+    }
+
+    @Test
+    fun emptyBackgroundTapDoesNotReachUnderlyingContent() {
+        val favorite = favorite(1)
+        var underlyingTapCount = 0
+        var openedFavorite: String? = null
+        composeRule.setContent {
+            MaterialBrowserTheme {
+                Box(modifier = Modifier.fillMaxSize()) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .clickable { underlyingTapCount++ },
+                    )
+                    NewTabPage(
+                        favorites = listOf(favorite),
+                        incognito = false,
+                        modeProgress = 0f,
+                        revealOriginInRoot = Offset.Zero,
+                        onSearch = {},
+                        onFavorite = { openedFavorite = it },
+                        favoriteLaunchAnimationEnabled = false,
+                    )
+                }
+            }
+        }
+        composeRule.waitForIdle()
+
+        composeRule.onRoot().performTouchInput {
+            click(Offset(4f, 4f))
+        }
+        composeRule.runOnIdle { assertEquals(0, underlyingTapCount) }
+
+        composeRule.onNodeWithTag(NewTabFavoritesTestTags.favorite(favorite.url)).performClick()
+        composeRule.runOnIdle {
+            assertEquals(favorite.url, openedFavorite)
+            assertEquals(0, underlyingTapCount)
+        }
     }
 
     @Test
