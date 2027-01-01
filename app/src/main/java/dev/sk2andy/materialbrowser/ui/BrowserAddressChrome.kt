@@ -94,6 +94,7 @@ internal fun BoxScope.BrowserAddressChrome(
     settingsVisible: Boolean,
     menuDismissRequestId: Int,
     addressValue: TextFieldValue,
+    addressEditorState: AddressEditorState,
     domainCompletion: String?,
     addressFocusNonce: Int,
     showAiModeToggle: Boolean,
@@ -459,6 +460,7 @@ internal fun BoxScope.BrowserAddressChrome(
         searchShortcutKeyword = SearchShortcutRules.match(addressValue.text, controller.searchShortcuts)
             ?.shortcut?.keyword,
         editValue = addressValue,
+        addressEditorState = addressEditorState,
         onEditValueChange = onAddressValueChanged,
         ghostCompletion = domainCompletion,
         onAcceptGhostCompletion = {

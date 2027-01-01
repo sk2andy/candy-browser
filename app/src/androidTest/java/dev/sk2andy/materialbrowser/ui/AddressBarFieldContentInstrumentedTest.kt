@@ -1,8 +1,10 @@
 package dev.sk2andy.materialbrowser.ui
 
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
@@ -106,6 +108,40 @@ class AddressBarFieldContentInstrumentedTest {
         composeRule.runOnIdle { assertEquals("git", submittedAddress) }
     }
 
+    @Test
+    fun nativeGoAcceptsVisibleDomainCompletion() {
+        var submittedAddress: String? = null
+        setAddressBarContent(
+            editing = true,
+            editValue = TextFieldValue("git", selection = TextRange(3)),
+            ghostCompletion = "github.com",
+            onSubmitAddress = { submittedAddress = it },
+            nativeEditor = true,
+        )
+        composeRule.onNodeWithTag(EditorTag).performImeAction()
+        composeRule.runOnIdle { assertEquals("github.com", submittedAddress) }
+    }
+
+    @Test
+    fun nativeGoIgnoresCompletionAfterCursorMoves() {
+        var submittedAddress: String? = null
+        setAddressBarContent(
+            editing = true,
+            editValue = TextFieldValue("git", selection = TextRange(1)),
+            ghostCompletion = "github.com",
+            onSubmitAddress = { submittedAddress = it },
+            nativeEditor = true,
+        )
+        composeRule.onNodeWithTag(EditorTag).performImeAction()
+        composeRule.runOnIdle { assertEquals("git", submittedAddress) }
+    }
+
+    @Test
+    fun nativeEditorTextDoesNotClipAtLargeFontScale() {
+        setAddressBarContent(editing = true, nativeEditor = true)
+        assertTextDoesNotOverflow(composeRule.onNodeWithText(DisplayText, useUnmergedTree = true))
+    }
+
     private fun setAddressBarContent(
         editing: Boolean,
         modifier: Modifier = Modifier.size(width = 320.dp, height = 48.dp),
@@ -113,6 +149,7 @@ class AddressBarFieldContentInstrumentedTest {
         editValue: TextFieldValue = TextFieldValue(DisplayText),
         ghostCompletion: String? = null,
         onSubmitAddress: (String) -> Unit = {},
+        nativeEditor: Boolean = false,
     ) {
         composeRule.setContent {
             val density = LocalDensity.current
@@ -120,8 +157,12 @@ class AddressBarFieldContentInstrumentedTest {
                 LocalDensity provides Density(density.density, fontScale = 1.3f),
             ) {
                 MaterialTheme {
+                    val state = remember(nativeEditor, editValue) {
+                        if (nativeEditor) TextFieldState(editValue.text, editValue.selection) else null
+                    }
                     AddressBarFieldContent(
                         editing = editing,
+                        editorState = state,
                         editValue = editValue,
                         onEditValueChange = {},
                         ghostCompletion = ghostCompletion,

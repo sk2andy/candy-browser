@@ -32,6 +32,25 @@ class AddressSearchShortcutRulesTest {
     }
 
     @Test
+    fun `native backspace cannot remove the hidden output range while query remains`() {
+        val previous = TextFieldValue("!gh compose", TextRange(4))
+        val removedRange = TextFieldValue("compose", TextRange.Zero)
+        assertEquals(
+            previous,
+            AddressSearchShortcutRules.edit(previous, removedRange, shortcuts, nativeHiddenPrefixDeletion = true),
+        )
+        assertEquals(removedRange, AddressSearchShortcutRules.edit(previous, removedRange, shortcuts))
+    }
+
+    @Test
+    fun `native backspace can remove an empty hidden output range`() {
+        assertEquals(
+            TextFieldValue(),
+            AddressSearchShortcutRules.edit(value("!gh "), TextFieldValue(), shortcuts, nativeHiddenPrefixDeletion = true),
+        )
+    }
+
+    @Test
     fun `selection and composition cannot enter the hidden prefix`() {
         val result = AddressSearchShortcutRules.edit(
             value("!gh compose"),

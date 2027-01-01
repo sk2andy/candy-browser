@@ -10,6 +10,7 @@ internal object AddressSearchShortcutRules {
         previous: TextFieldValue,
         next: TextFieldValue,
         shortcuts: List<SearchShortcut>,
+        nativeHiddenPrefixDeletion: Boolean = false,
     ): TextFieldValue {
         val previousMatch = SearchShortcutRules.match(previous.text, shortcuts)
         // IMEs delete from the real buffer even when the visible query is empty.
@@ -18,9 +19,14 @@ internal object AddressSearchShortcutRules {
         }
         if (previousMatch != null && previousMatch.query.isNotEmpty()) {
             val prefixLength = previousMatch.prefix.length
+            // The state-based editor models the hidden prefix as a deleted output range. A
+            // backspace at its visible start can therefore remove the whole hidden range, rather
+            // than only the last character. Explicit chip removal still uses the default path.
+            val deleted = if (nativeHiddenPrefixDeletion) previous.text.length - next.text.length else 1
             if (
                 previous.selection == TextRange(prefixLength) &&
-                next.text == previous.text.removeRange(prefixLength - 1, prefixLength)
+                deleted in 1..prefixLength &&
+                next.text == previous.text.removeRange(prefixLength - deleted, prefixLength)
             ) return previous
         }
         val match = SearchShortcutRules.match(next.text, shortcuts) ?: return next

@@ -343,12 +343,12 @@ internal fun BrowserScreen(
     var readerStudioFeedSourceUrl by remember { mutableStateOf<String?>(null) }
     var clearDialogVisible by remember { mutableStateOf(false) }
     var pendingCapsuleDelete by remember { mutableStateOf<SiteCapsule?>(null) }
-    var addressValue by remember {
+    val addressEditorState = remember(controller) {
         val initialAddress = controller.selectedTab.url
             .takeUnless { it == BLANK_URL }
             .orEmpty()
-        mutableStateOf(
-            if (openAddressEditorOnLaunch) {
+        AddressEditorState(
+            initialValue = if (openAddressEditorOnLaunch) {
                 TextFieldValue(
                     text = initialAddress,
                     selection = TextRange(initialAddress.length, 0),
@@ -356,8 +356,10 @@ internal fun BrowserScreen(
             } else {
                 TextFieldValue()
             },
+            shortcuts = { controller.searchShortcuts },
         )
     }
+    var addressValue by addressEditorState
     var addressFocusNonce by remember { mutableIntStateOf(0) }
     var addressEditorOpenGeneration by remember { mutableIntStateOf(0) }
     var pendingCommand by remember { mutableStateOf<CommandSuggestion?>(null) }
@@ -1838,6 +1840,7 @@ internal fun BrowserScreen(
             settingsVisible = settingsVisible,
             menuDismissRequestId = incomingBrowserNavigationRequestId,
             addressValue = addressValue,
+            addressEditorState = addressEditorState,
             domainCompletion = domainCompletion,
             addressFocusNonce = addressFocusNonce,
             searchEnginePicker = if (controller.isSearchEnginePickerVisible && activeSearchShortcut == null) {

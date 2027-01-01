@@ -9,6 +9,11 @@ import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.InputTransformation
+import androidx.compose.foundation.text.input.OutputTransformation
+import androidx.compose.foundation.text.input.TextFieldDecorator
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -59,6 +64,8 @@ fun AddressBarFieldContent(
     secondaryContentColor: Color = MaterialTheme.colorScheme.onSurfaceVariant,
     cursorColor: Color = MaterialTheme.colorScheme.primary,
     hiddenPrefixLength: Int = 0,
+    editorState: TextFieldState? = null,
+    editorInputTransformation: InputTransformation? = null,
 ) {
     val prefixLength = hiddenPrefixLength.coerceIn(0, editValue.text.length)
     val visualTransformation = remember(prefixLength) {
@@ -71,82 +78,116 @@ fun AddressBarFieldContent(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 editorLeadingContent()
-                BasicTextField(
-                    value = editValue,
-                    onValueChange = onEditValueChange,
-                    modifier = editorModifier
-                        .weight(1f)
-                        .fillMaxHeight()
-                        .onPreviewKeyEvent { event ->
-                            if (
-                                event.key == Key.Backspace &&
-                                event.type == KeyEventType.KeyDown &&
-                                prefixLength > 0 &&
-                                editValue.text.length == prefixLength
-                            ) {
-                                onEditValueChange(TextFieldValue())
-                                true
-                            } else {
-                                false
+                val inputModifier = editorModifier
+                    .weight(1f)
+                    .fillMaxHeight()
+                    .onPreviewKeyEvent { event ->
+                        if (
+                            event.key == Key.Backspace &&
+                            event.type == KeyEventType.KeyDown &&
+                            prefixLength > 0 &&
+                            editValue.text.length == prefixLength
+                        ) {
+                            onEditValueChange(TextFieldValue())
+                            true
+                        } else {
+                            false
+                        }
+                    }
+                val textStyle = MaterialTheme.typography.bodyLarge.copy(color = contentColor)
+                val keyboardOptions = KeyboardOptions(
+                    capitalization = KeyboardCapitalization.None,
+                    autoCorrectEnabled = false,
+                    keyboardType = KeyboardType.Uri,
+                    imeAction = ImeAction.Go,
+                )
+                val decorate: @Composable (@Composable () -> Unit) -> Unit = { innerTextField ->
+                    Box(
+                        modifier = Modifier
+                            .fillMaxHeight()
+                            .padding(start = 8.dp),
+                        contentAlignment = Alignment.CenterStart,
+                    ) {
+                        if (editValue.text.length == prefixLength) {
+                            Text(
+                                placeholder,
+                                color = secondaryContentColor,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        } else if (ghostCompletion != null) {
+                            Row {
+                                Text(
+                                    editValue.text.drop(prefixLength),
+                                    color = Color.Transparent,
+                                    maxLines = 1,
+                                    style = MaterialTheme.typography.bodyLarge,
+                                )
+                                Text(
+                                    ghostCompletion.drop(editValue.text.length),
+                                    color = secondaryContentColor.copy(alpha = 0.58f),
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Clip,
+                                    style = MaterialTheme.typography.bodyLarge,
+                                )
                             }
-                        },
-                    singleLine = true,
-                    visualTransformation = visualTransformation,
-                    textStyle = MaterialTheme.typography.bodyLarge.copy(
-                        color = contentColor,
-                    ),
-                    cursorBrush = SolidColor(cursorColor),
-                    keyboardOptions = KeyboardOptions(
-                        capitalization = KeyboardCapitalization.None,
-                        autoCorrectEnabled = false,
-                        keyboardType = KeyboardType.Uri,
-                        imeAction = ImeAction.Go,
-                    ),
-                    keyboardActions = KeyboardActions(
-                        onGo = {
+                        }
+                        innerTextField()
+                    }
+                }
+                if (editorState != null) {
+                    // The state-based selection manager keeps the cursor's drag position in text
+                    // coordinates as the single-line field scrolls. Legacy value-based cursor
+                    // handles clamp movement at the currently visible text edge.
+                    val outputTransformation = remember(prefixLength) {
+                        if (prefixLength == 0) null
+                        else OutputTransformation { replace(0, prefixLength.coerceAtMost(length), "") }
+                    }
+                    BasicTextField(
+                        state = editorState,
+                        modifier = inputModifier,
+                        lineLimits = TextFieldLineLimits.SingleLine,
+                        inputTransformation = editorInputTransformation,
+                        outputTransformation = outputTransformation,
+                        textStyle = textStyle,
+                        cursorBrush = SolidColor(cursorColor),
+                        keyboardOptions = keyboardOptions,
+                        onKeyboardAction = {
                             onSubmitAddress(
                                 AddressBarFieldCompletionRules.submissionText(
-                                    editValue,
+                                    TextFieldValue(
+                                        text = editorState.text.toString(),
+                                        selection = editorState.selection,
+                                    ),
                                     ghostCompletion,
                                 ),
                             )
                         },
-                    ),
-                    decorationBox = { innerTextField ->
-                        Box(
-                            modifier = Modifier
-                                .fillMaxHeight()
-                                .padding(start = 8.dp),
-                            contentAlignment = Alignment.CenterStart,
-                        ) {
-                            if (editValue.text.length == prefixLength) {
-                                Text(
-                                    placeholder,
-                                    color = secondaryContentColor,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
+                        decorator = TextFieldDecorator { innerTextField -> decorate(innerTextField) },
+                    )
+                } else {
+                    BasicTextField(
+                        value = editValue,
+                        onValueChange = onEditValueChange,
+                        modifier = inputModifier,
+                        singleLine = true,
+                        visualTransformation = visualTransformation,
+                        textStyle = textStyle,
+                        cursorBrush = SolidColor(cursorColor),
+                        keyboardOptions = keyboardOptions,
+                        keyboardActions = KeyboardActions(
+                            onGo = {
+                                onSubmitAddress(
+                                    AddressBarFieldCompletionRules.submissionText(
+                                        editValue,
+                                        ghostCompletion,
+                                    ),
                                 )
-                            } else if (ghostCompletion != null) {
-                                Row {
-                                    Text(
-                                        editValue.text.drop(prefixLength),
-                                        color = Color.Transparent,
-                                        maxLines = 1,
-                                        style = MaterialTheme.typography.bodyLarge,
-                                    )
-                                    Text(
-                                        ghostCompletion.drop(editValue.text.length),
-                                        color = secondaryContentColor.copy(alpha = 0.58f),
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Clip,
-                                        style = MaterialTheme.typography.bodyLarge,
-                                    )
-                                }
-                            }
-                            innerTextField()
-                        }
-                    },
-                )
+                            },
+                        ),
+                        decorationBox = decorate,
+                    )
+                }
                 editorTrailingContent()
             }
         } else {

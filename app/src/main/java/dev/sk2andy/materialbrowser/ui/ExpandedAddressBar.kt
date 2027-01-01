@@ -173,6 +173,7 @@ internal fun ExpandedBottomBarContent(
     editing: Boolean,
     addressBarStyle: BrowserAddressBarStyle,
     editValue: TextFieldValue,
+    addressEditorState: AddressEditorState,
     onEditValueChange: (TextFieldValue) -> Unit,
     ghostCompletion: String?,
     searchShortcutKeyword: String? = null,
@@ -537,6 +538,8 @@ internal fun ExpandedBottomBarContent(
                         AddressBarFieldContent(
                             editing = if (wideTabStripEnabled) true else editing,
                             editValue = editValue,
+                            editorState = addressEditorState.field,
+                            editorInputTransformation = addressEditorState.inputTransformation,
                             onEditValueChange = onEditValueChange,
                             ghostCompletion = ghostCompletion,
                             hiddenPrefixLength = searchShortcutKeyword?.let { it.length + 2 } ?: 0,
