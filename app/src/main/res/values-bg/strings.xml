@@ -464,6 +464,8 @@
     <string name="settings_automatic_tab_sorting_subtitle">Най-малко използвани преди време, най-скоро последни. Пиновете остават първи; ръчното сортиране е деактивирано.</string>
     <string name="cd_scroll_to_pinned_tabs">Показване на прикрепени раздели</string>
     <string name="settings_auto_close_tabs">Автоматично затваряне на раздели</string>
+    <string name="settings_last_active_tab_timeout">Автоматично затваряне на последния активен раздел</string>
+    <string name="settings_last_active_tab_timeout_summary">Затваря последния активен раздел при връщане след като Candy е останало отворено на заден план за този период. Закачените и защитените раздели се запазват.</string>
     <string name="settings_resident_tab_limit">Раздели, които остават заредени</string>
     <plurals name="settings_resident_tab_limit_summary">
         <item quantity="one">Брой последно използвани раздели, които остават заредени: %1$d. Останалите запазват визуализациите и се презареждат при отваряне.</item>

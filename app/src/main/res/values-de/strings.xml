@@ -503,6 +503,8 @@
     <string name="pinned_tabs_empty">Hier gibt es noch keine angepinnten Tabs.</string>
     <string name="cd_scroll_to_pinned_tabs">Angepinnte Tabs anzeigen</string>
     <string name="settings_auto_close_tabs">Tabs automatisch schließen</string>
+    <string name="settings_last_active_tab_timeout">Letzten aktiven Tab automatisch schließen</string>
+    <string name="settings_last_active_tab_timeout_summary">Schließt den letzten aktiven Tab bei der Rückkehr, wenn Candy so lange im Hintergrund geöffnet war. Angepinnte und geschützte Tabs bleiben erhalten.</string>
     <string name="settings_resident_tab_limit">Geladene Tabs</string>
     <plurals name="settings_resident_tab_limit_summary">
         <item quantity="one">Den zuletzt verwendeten Tab geladen halten. Andere behalten ihre Vorschau und laden beim Öffnen neu.</item>

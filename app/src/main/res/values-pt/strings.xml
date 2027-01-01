@@ -444,6 +444,8 @@
     <string name="settings_automatic_tab_sorting_subtitle">Os menos recentes primeiro e o mais recente no fim. Os afixados ficam à frente; a ordenação manual é desativada.</string>
     <string name="cd_scroll_to_pinned_tabs">Mostrar separadores afixados</string>
     <string name="settings_auto_close_tabs">Fechar separadores automaticamente</string>
+    <string name="settings_last_active_tab_timeout">Fechar automaticamente o último separador ativo</string>
+    <string name="settings_last_active_tab_timeout_summary">Fecha o último separador ativo ao regressar após o Candy permanecer aberto em segundo plano durante este tempo. Os separadores fixados e protegidos são mantidos.</string>
     <string name="settings_resident_tab_limit">Separadores carregados</string>
     <plurals name="settings_resident_tab_limit_summary">
         <item quantity="one">Manter carregado %1$d separador utilizado recentemente. Os restantes mantêm a pré-visualização e recarregam ao abrir.</item>

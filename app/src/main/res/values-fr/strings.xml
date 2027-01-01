@@ -444,6 +444,8 @@
     <string name="settings_automatic_tab_sorting_subtitle">Les moins récents d’abord, le plus récent à la fin. Les épinglés restent devant ; le tri manuel est désactivé.</string>
     <string name="cd_scroll_to_pinned_tabs">Afficher les onglets épinglés</string>
     <string name="settings_auto_close_tabs">Fermer automatiquement les onglets</string>
+    <string name="settings_last_active_tab_timeout">Fermer automatiquement le dernier onglet actif</string>
+    <string name="settings_last_active_tab_timeout_summary">Ferme le dernier onglet actif au retour après que Candy est resté ouvert en arrière-plan pendant cette durée. Les onglets épinglés et protégés sont conservés.</string>
     <string name="settings_resident_tab_limit">Onglets gardés chargés</string>
     <plurals name="settings_resident_tab_limit_summary">
         <item quantity="one">Garder chargé %1$d onglet récemment utilisé. Les autres conservent leur aperçu et se rechargent à l’ouverture.</item>

@@ -464,6 +464,8 @@
     <string name="settings_automatic_tab_sorting_subtitle">Laatst gebruikt voor het eerst, laatst. De pennen blijven eerst; het sorteren van de hand is uitgeschakeld.</string>
     <string name="cd_scroll_to_pinned_tabs">Gestopte tabbladen tonen</string>
     <string name="settings_auto_close_tabs">Tabs automatisch sluiten</string>
+    <string name="settings_last_active_tab_timeout">Laatste actieve tabblad automatisch sluiten</string>
+    <string name="settings_last_active_tab_timeout_summary">Sluit het laatste actieve tabblad bij terugkeer nadat Candy zo lang op de achtergrond open is gebleven. Vastgezette en beschermde tabbladen blijven behouden.</string>
     <string name="settings_resident_tab_limit">Tabs geladen</string>
     <plurals name="settings_resident_tab_limit_summary">
         <item quantity="one">Houd het laatst gebruikte tabblad geladen. Andere tabbladen behouden hun voorbeeld en laden opnieuw bij het openen.</item>

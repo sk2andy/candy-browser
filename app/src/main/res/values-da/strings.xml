@@ -464,6 +464,8 @@
     <string name="settings_automatic_tab_sorting_subtitle">I sidste ende for nyligt anvendt først, senest. Pins forbliver først; manuel sortering er deaktiveret.</string>
     <string name="cd_scroll_to_pinned_tabs">Vis klæbende faneblade</string>
     <string name="settings_auto_close_tabs">Luk faneblade automatisk</string>
+    <string name="settings_last_active_tab_timeout">Luk senest aktive fane automatisk</string>
+    <string name="settings_last_active_tab_timeout_summary">Lukker den senest aktive fane, når du vender tilbage efter at Candy har været åbent i baggrunden i dette tidsrum. Fastgjorte og beskyttede faner bevares.</string>
     <string name="settings_resident_tab_limit">Faneblade holdt indlæst</string>
     <plurals name="settings_resident_tab_limit_summary">
         <item quantity="one">Behold den senest brugte fane i hukommelsen. Andre faner beholder forhåndsvisningen og genindlæses, når de åbnes.</item>

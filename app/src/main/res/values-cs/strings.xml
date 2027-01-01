@@ -471,6 +471,8 @@
     <string name="settings_automatic_tab_sorting_subtitle">Nejdéle nepoužité první, nedávno použité poslední. Připnuté zůstávají první; ruční řazení je vypnuto.</string>
     <string name="cd_scroll_to_pinned_tabs">Zobrazovat připnuté panely</string>
     <string name="settings_auto_close_tabs">Automaticky zavírat panely</string>
+    <string name="settings_last_active_tab_timeout">Automaticky zavírat poslední aktivní kartu</string>
+    <string name="settings_last_active_tab_timeout_summary">Při návratu po této době s Candy otevřeným na pozadí zavře poslední aktivní kartu. Připnuté a chráněné karty zůstanou otevřené.</string>
     <string name="settings_resident_tab_limit">Panely ponechané načtené</string>
     <plurals name="settings_resident_tab_limit_summary">
         <item quantity="one">Ponechat načtený naposledy použitý panel. Ostatní panely uchovají náhledy a načtou se při otevření.</item>

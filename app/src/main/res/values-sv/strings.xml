@@ -464,6 +464,8 @@
     <string name="settings_automatic_tab_sorting_subtitle">Minst nyligen använts först, senast senast. Pins stanna först; manuell sortering är inaktiverad.</string>
     <string name="cd_scroll_to_pinned_tabs">Visa fästa flikar</string>
     <string name="settings_auto_close_tabs">Stäng flikar automatiskt</string>
+    <string name="settings_last_active_tab_timeout">Stäng senast aktiva flik automatiskt</string>
+    <string name="settings_last_active_tab_timeout_summary">Stänger den senast aktiva fliken när du återvänder efter att Candy varit öppet i bakgrunden under denna tid. Fästa och skyddade flikar behålls.</string>
     <string name="settings_resident_tab_limit">Flikar som hålls laddade</string>
     <plurals name="settings_resident_tab_limit_summary">
         <item quantity="one">Behåll den senast använda fliken i minnet. Övriga flikar behåller förhandsvisningen och läses in igen när de öppnas.</item>

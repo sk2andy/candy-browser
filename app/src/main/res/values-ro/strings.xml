@@ -468,6 +468,8 @@
     <string name="settings_automatic_tab_sorting_subtitle">Cel mai recent utilizat primul, cel mai recent ultimul. Pinurile rămân mai întâi; sortarea manuală este dezactivată.</string>
     <string name="cd_scroll_to_pinned_tabs">Arată fişierele afişate</string>
     <string name="settings_auto_close_tabs">Închiderea automată a fișierelor</string>
+    <string name="settings_last_active_tab_timeout">Închide automat ultima filă activă</string>
+    <string name="settings_last_active_tab_timeout_summary">Închide ultima filă activă la revenirea după ce Candy a rămas deschis în fundal în acest interval. Filele fixate și protejate sunt păstrate.</string>
     <string name="settings_resident_tab_limit">File păstrate încărcate</string>
     <plurals name="settings_resident_tab_limit_summary">
         <item quantity="one">Număr de file folosite recent care rămân încărcate: %1$d. Celelalte păstrează previzualizările și se reîncarcă la deschidere.</item>

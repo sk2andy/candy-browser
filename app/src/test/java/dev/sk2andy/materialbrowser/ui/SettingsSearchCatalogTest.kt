@@ -386,6 +386,7 @@ class SettingsSearchCatalogTest {
             "settings_closed_tab_undo_title" to SettingsDestination.ClosedTabUndo,
             "settings_resident_tab_limit" to SettingsDestination.TabLifecycle,
             "settings_auto_close_tabs" to SettingsDestination.TabLifecycle,
+            "settings_last_active_tab_timeout" to SettingsDestination.TabLifecycle,
             "settings_profiles_title" to SettingsDestination.ProfileOptions,
             "guest_bubble_title" to SettingsDestination.ProfileOptions,
             "settings_translation_provider" to SettingsDestination.Translations,

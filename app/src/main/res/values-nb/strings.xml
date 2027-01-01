@@ -464,6 +464,8 @@
     <string name="settings_automatic_tab_sorting_subtitle">Mest nylig brukt først, sist sist brukt. Stifter blir værende først, manuell sortering er slått av.</string>
     <string name="cd_scroll_to_pinned_tabs">Vis festede faner</string>
     <string name="settings_auto_close_tabs">Lukk fane automatisk</string>
+    <string name="settings_last_active_tab_timeout">Lukk sist aktive fane automatisk</string>
+    <string name="settings_last_active_tab_timeout_summary">Lukker sist aktive fane når du kommer tilbake etter at Candy har vært åpen i bakgrunnen så lenge. Festede og beskyttede faner beholdes.</string>
     <string name="settings_resident_tab_limit">Faner som holdes lastet</string>
     <plurals name="settings_resident_tab_limit_summary">
         <item quantity="one">Behold den sist brukte fanen i minnet. Andre faner beholder forhåndsvisningen og lastes inn på nytt når de åpnes.</item>

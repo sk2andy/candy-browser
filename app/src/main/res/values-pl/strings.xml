@@ -471,6 +471,8 @@
     <string name="settings_automatic_tab_sorting_subtitle">Najdawniej używane na początku, najnowsze na końcu. Przypięte pozostają pierwsze; ręczne sortowanie jest wyłączone.</string>
     <string name="cd_scroll_to_pinned_tabs">Pokaż przypięte karty</string>
     <string name="settings_auto_close_tabs">Automatycznie zamykaj karty</string>
+    <string name="settings_last_active_tab_timeout">Automatycznie zamykaj ostatnią aktywną kartę</string>
+    <string name="settings_last_active_tab_timeout_summary">Zamyka ostatnią aktywną kartę po powrocie gdy Candy pozostawało otwarte w tle przez ten czas. Przypięte i chronione karty pozostają otwarte.</string>
     <string name="settings_resident_tab_limit">Karty pozostające w pamięci</string>
     <plurals name="settings_resident_tab_limit_summary">
         <item quantity="one">Zachowuj ostatnio używaną kartę w pamięci. Pozostałe zachowują podglądy i wczytują się ponownie po otwarciu.</item>

@@ -464,6 +464,8 @@
     <string name="settings_automatic_tab_sorting_subtitle">Déi lescht benotzt éischt, déi lescht benotzt lescht. Pins bleiwen als éischt; manuell Sortierung ass ausgeschalt.</string>
     <string name="cd_scroll_to_pinned_tabs">Weist verankert Tabs</string>
     <string name="settings_auto_close_tabs">Automatesch Tabs zougemaach</string>
+    <string name="settings_last_active_tab_timeout">Leschten aktiven Tab automatesch zoumaachen</string>
+    <string name="settings_last_active_tab_timeout_summary">Maacht de leschten aktiven Tab zou, wann Dir nodeems Candy fir dës Zäit am Hannergrond op war zeréckkommt. Ugepecht a geschützt Tabs bleiwen erhalen.</string>
     <string name="settings_resident_tab_limit">Tabs gehal geladen</string>
     <plurals name="settings_resident_tab_limit_summary">
         <item quantity="one">Den zu Lescht benotzten Tab am Späicher halen. Aner Tabs behalen hir Virschau a ginn nei gelueden, wann se opgemaach ginn.</item>

@@ -821,6 +821,10 @@ class BrowserController(
         private set
     var inactiveTabLifetime by mutableStateOf(InactiveTabLifetime.Never)
         private set
+    var lastActiveTabTimeoutMinutes by mutableIntStateOf(0)
+        private set
+    private var lastActiveTabBackground: TabRetentionRules.BackgroundSelection? = null
+    private var lastActiveTabProtectedOnStop = false
     var residentTabLimit by mutableIntStateOf(BrowserSessionResidencyRules.DEFAULT_LIMIT)
         private set
     var searchEngine by mutableStateOf(SearchEngine.Google)
@@ -2990,6 +2994,7 @@ class BrowserController(
         candyTrailRepository.processPendingRedactions()
         blockerSettings = workerSettings
         inactiveTabLifetime = store.loadInactiveTabLifetime()
+        lastActiveTabTimeoutMinutes = store.loadLastActiveTabTimeoutMinutes()
         searxngSettings = store.loadSearxngSettings()
         residentTabLimit = store.loadResidentTabLimit()
         searchEngine = store.loadSearchEngine()
@@ -12360,6 +12365,12 @@ class BrowserController(
         pruneStaleTabs()
     }
 
+    fun updateLastActiveTabTimeoutMinutes(minutes: Int) {
+        lastActiveTabTimeoutMinutes = TabRetentionRules.normalizeLastActiveTabTimeout(minutes)
+        lastActiveTabBackground = null
+        store.saveLastActiveTabTimeoutMinutes(lastActiveTabTimeoutMinutes)
+    }
+
     fun updateResidentTabLimit(limit: Int) {
         residentTabLimit = BrowserSessionResidencyRules.normalizedLimit(limit)
         store.saveResidentTabLimit(residentTabLimit)
@@ -13050,6 +13061,10 @@ class BrowserController(
         val keepsBackgroundMedia = media3Publication(
             traceSource = "BrowserController.onStop",
         )?.snapshot?.isPlaying == true
+        lastActiveTabProtectedOnStop = lastActiveTabTimeoutMinutes > 0 && (
+            selectedTabId in protectedTabIds || keepsPictureInPictureMedia || keepsBackgroundMedia ||
+                isLastActiveTabRetentionProtected()
+            )
         if (usesGeckoEngine && !keepsPictureInPictureMedia) {
             if (wasActivityStarted) retainSelectedAutofillView()
             // Visibility is independent of audio; inactive Gecko sessions keep media playing.
@@ -13115,6 +13130,12 @@ class BrowserController(
     fun onAppBackgrounded(nowElapsedRealtime: Long = SystemClock.elapsedRealtime()) {
         if (destroyed) return
         if (!isAppInBackground) {
+            lastActiveTabBackground = if (
+                lastActiveTabTimeoutMinutes > 0 && !lastActiveTabProtectedOnStop &&
+                !isLastActiveTabRetentionProtected()
+            ) {
+                TabRetentionRules.BackgroundSelection(selectedTabId, activeProfileId, nowElapsedRealtime)
+            } else null
             isAppInBackground = true
             backgroundMemoryGeneration++
             cancelPendingMemorySessionChecks()
@@ -13147,8 +13168,33 @@ class BrowserController(
         restoreTrimmedUiResources()
         isProfileProtectionSupported = profileProtectionSupported()
         lockProfilesAfterBackground(nowElapsedRealtime)
+        val background = lastActiveTabBackground
+        lastActiveTabBackground = null
+        lastActiveTabProtectedOnStop = false
+        val ids = if (background == null) emptySet() else TabRetentionRules.lastActiveTabToClose(
+            background = background,
+            selected = selectedTab,
+            timeoutMinutes = lastActiveTabTimeoutMinutes,
+            nowElapsedRealtime = nowElapsedRealtime,
+            isProtected = isLastActiveTabRetentionProtected(),
+        )
+        if (ids.isNotEmpty()) {
+            val nowMillis = System.currentTimeMillis()
+            removeTabs(
+                tabIds = staleTabIds(nowMillis) + ids,
+                nowMillis = nowMillis,
+                persistChanges = true,
+            )
+        }
         if (isActivityResumed && isActiveProfileLocked) retryActiveProfileAuthentication()
     }
+
+    private fun isLastActiveTabRetentionProtected(): Boolean =
+        capsuleWindowId != null || activeCapsuleTabId != null || externalLinkPreviewState != null ||
+            isActiveProfileLocked || profiles.any { it.id == activeProfileId && it.protection != null } ||
+            isSyncedProfile(activeProfileId) || isSessionEphemeralTab(selectedTabId) ||
+            isInPictureInPicture || pictureInPictureTransitionPending || retainedAutofillView != null ||
+            selectedTabId in protectedResidentTabIds(includeSelected = false, includePreviews = false)
 
     private fun retainSelectedAutofillView() {
         if (selectedTab.isIncognito || isActiveProfileLocked || externalLinkPreviewState != null) return
@@ -16720,8 +16766,11 @@ class BrowserController(
         engineViewRevision++
     }
 
-    private fun protectedResidentTabIds(): Set<String> = buildSet {
-        selectedTabId.takeIf(String::isNotBlank)?.let(::add)
+    private fun protectedResidentTabIds(
+        includeSelected: Boolean = true,
+        includePreviews: Boolean = true,
+    ): Set<String> = buildSet {
+        if (includeSelected) selectedTabId.takeIf(String::isNotBlank)?.let(::add)
         geckoMediaPresentation?.tabId?.let(::add)
         pictureInPictureOwnerTabId?.let(::add)
         media3CapturedOwner?.takeIf(::isCurrentMedia3Owner)?.tabId?.let(::add)
@@ -16731,7 +16780,7 @@ class BrowserController(
         pendingPermissionAccess?.identity?.tabId?.let(::add)
         pendingHttpAuthChallenge?.tabId?.let(::add)
         pendingFileChooser?.identity?.tabId?.let(::add)
-        addAll(pendingGeckoPreviewCaptures.keys)
+        if (includePreviews) addAll(pendingGeckoPreviewCaptures.keys)
         addAll(transientPopupTabIds)
         addAll(activeFederatedLoginFlowTabIds())
         blockedPopupOffer?.popupTabId?.let(::add)

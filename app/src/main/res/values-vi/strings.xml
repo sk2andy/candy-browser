@@ -459,6 +459,8 @@
     <string name="settings_automatic_tab_sorting_subtitle">Thẻ lâu không dùng nhất ở đầu, thẻ vừa dùng ở cuối. Thẻ đã ghim luôn đứng trước; sắp xếp thủ công bị tắt.</string>
     <string name="cd_scroll_to_pinned_tabs">Hiển thị các tab được gắn</string>
     <string name="settings_auto_close_tabs">Tự động đóng tab</string>
+    <string name="settings_last_active_tab_timeout">Tự động đóng thẻ hoạt động cuối cùng</string>
+    <string name="settings_last_active_tab_timeout_summary">Đóng thẻ hoạt động cuối cùng khi quay lại sau khi Candy vẫn mở trong nền trong khoảng thời gian này. Các thẻ đã ghim và được bảo vệ vẫn được giữ lại.</string>
     <string name="settings_resident_tab_limit">Các tab được giữ tải</string>
     <plurals name="settings_resident_tab_limit_summary">
         <item quantity="other">Giữ các tab %1$d được sử dụng gần đây nhất được tải. Các tab khác giữ bản xem trước và tải lại khi mở.</item>

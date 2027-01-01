@@ -459,6 +459,8 @@
     <string name="settings_automatic_tab_sorting_subtitle">가장 오래 사용하지 않은 탭을 먼저, 최근에 사용한 탭을 나중에 표시합니다. 고정된 탭은 항상 먼저 표시되며 수동 정렬은 비활성화됩니다.</string>
     <string name="cd_scroll_to_pinned_tabs">고정된 탭을 표시</string>
     <string name="settings_auto_close_tabs">자동으로 탭을 닫습니다</string>
+    <string name="settings_last_active_tab_timeout">마지막 활성 탭 자동 닫기</string>
+    <string name="settings_last_active_tab_timeout_summary">Candy가 백그라운드에서 열린 상태로 이 시간이 지나 돌아오면 마지막 활성 탭을 닫습니다. 고정 및 보호된 탭은 유지됩니다.</string>
     <string name="settings_resident_tab_limit">탭은 계속 로드됩니다.</string>
     <plurals name="settings_resident_tab_limit_summary">
         <item quantity="other">%1$d 가장 최근에 사용된 탭을 로드하십시오. 다른 탭은 미리 보기를 유지하고 열었을 때 다시 로드합니다.</item>

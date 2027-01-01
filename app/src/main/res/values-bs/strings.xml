@@ -468,6 +468,8 @@
     <string name="settings_automatic_tab_sorting_subtitle">Najmanje korišćena prva, najnovija poslednja. Pini ostaju prvi, ručno sortiranje je onemogućeno.</string>
     <string name="cd_scroll_to_pinned_tabs">Prikaži ugrađene kartice</string>
     <string name="settings_auto_close_tabs">Automatski zatvaranje kartica</string>
+    <string name="settings_last_active_tab_timeout">Automatski zatvori posljednju aktivnu karticu</string>
+    <string name="settings_last_active_tab_timeout_summary">Zatvara posljednju aktivnu karticu pri povratku nakon što Candy ostane otvoren u pozadini ovoliko dugo. Zakačene i zaštićene kartice ostaju otvorene.</string>
     <string name="settings_resident_tab_limit">Kartice koje ostaju učitane</string>
     <plurals name="settings_resident_tab_limit_summary">
         <item quantity="one">Broj nedavno korištenih kartica koje ostaju učitane: %1$d. Ostale zadržavaju preglede i ponovo se učitavaju pri otvaranju.</item>

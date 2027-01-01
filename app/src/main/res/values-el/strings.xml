@@ -464,6 +464,8 @@
     <string name="settings_automatic_tab_sorting_subtitle">Το λιγότερο που χρησιμοποιήθηκε πρόσφατα πρώτα, το πιο πρόσφατο τελευταίο. Οι καρφίτσες παραμένουν πρώτοι, η χειροκίνητη διαλογή είναι απενεργοποιημένη.</string>
     <string name="cd_scroll_to_pinned_tabs">Εμφάνιση καρφιτσωμένων καρτελών</string>
     <string name="settings_auto_close_tabs">Αυτόματη κλείσιμο καρτελών</string>
+    <string name="settings_last_active_tab_timeout">Αυτόματο κλείσιμο τελευταίας ενεργής καρτέλας</string>
+    <string name="settings_last_active_tab_timeout_summary">Κλείνει την τελευταία ενεργή καρτέλα όταν επιστρέφετε αφού το Candy παραμείνει ανοιχτό στο παρασκήνιο για αυτό το διάστημα. Οι καρφιτσωμένες και προστατευμένες καρτέλες διατηρούνται.</string>
     <string name="settings_resident_tab_limit">Κλειδαριές φορτωμένες</string>
     <plurals name="settings_resident_tab_limit_summary">
         <item quantity="one">Διατηρεί φορτωμένη την πιο πρόσφατη καρτέλα. Οι άλλες κρατούν την προεπισκόπηση και φορτώνονται ξανά όταν ανοίγουν.</item>

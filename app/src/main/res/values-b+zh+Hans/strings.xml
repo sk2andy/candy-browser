@@ -459,6 +459,8 @@
     <string name="settings_automatic_tab_sorting_subtitle">最久未使用的排在前面，最近使用的排在后面。固定标签页始终优先；手动排序已停用。</string>
     <string name="cd_scroll_to_pinned_tabs">显示固定标签页</string>
     <string name="settings_auto_close_tabs">自动关闭标签</string>
+    <string name="settings_last_active_tab_timeout">自动关闭最后一个活动标签页</string>
+    <string name="settings_last_active_tab_timeout_summary">Candy 在后台保持打开达到此时长后返回时，关闭最后一个活动标签页。保留固定和受保护的标签页。</string>
     <string name="settings_resident_tab_limit">标签保持加载</string>
     <plurals name="settings_resident_tab_limit_summary">
         <item quantity="other">保留最近使用的 %1$d 个标签页的加载状态。其他标签页保留预览，并在打开时重新加载。</item>

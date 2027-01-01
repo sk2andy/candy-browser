@@ -542,6 +542,8 @@
     <string name="pinned_tabs_empty" tools:ignore="MissingTranslation">No pinned tabs here yet.</string>
     <string name="cd_scroll_to_pinned_tabs">Show pinned tabs</string>
     <string name="settings_auto_close_tabs">Automatically close tabs</string>
+    <string name="settings_last_active_tab_timeout">Close last active tab automatically</string>
+    <string name="settings_last_active_tab_timeout_summary">Close the last active tab when returning after this time with Candy open in the background. Pinned and protected tabs are kept.</string>
     <string name="settings_resident_tab_limit">Tabs kept loaded</string>
     <plurals name="settings_resident_tab_limit_summary">
         <item quantity="one">Keep the most recently used tab loaded. Other tabs keep their previews and reload when opened.</item>

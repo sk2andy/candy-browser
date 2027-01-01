@@ -444,6 +444,8 @@
     <string name="settings_automatic_tab_sorting_subtitle">Las menos recientes primero y la más reciente al final. Las fijadas permanecen delante; se desactiva el orden manual.</string>
     <string name="cd_scroll_to_pinned_tabs">Mostrar pestañas fijadas</string>
     <string name="settings_auto_close_tabs">Cerrar pestañas automáticamente</string>
+    <string name="settings_last_active_tab_timeout">Cerrar automáticamente la última pestaña activa</string>
+    <string name="settings_last_active_tab_timeout_summary">Cierra la última pestaña activa al volver después de que Candy permanezca abierto en segundo plano durante este tiempo. Se conservan las pestañas fijadas y protegidas.</string>
     <string name="settings_resident_tab_limit">Pestañas cargadas</string>
     <plurals name="settings_resident_tab_limit_summary">
         <item quantity="one">Mantener cargada la última pestaña usada. Las demás conservan su vista previa y se recargan al abrirlas.</item>

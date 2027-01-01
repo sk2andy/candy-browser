@@ -459,6 +459,8 @@
     <string name="settings_automatic_tab_sorting_subtitle">แสดงแท็บที่ไม่ได้ใช้นานที่สุดก่อนและแท็บที่ใช้ล่าสุดท้ายสุด แท็บที่ปักหมุดยังอยู่ก่อนเสมอ และปิดการจัดเรียงด้วยตนเอง</string>
     <string name="cd_scroll_to_pinned_tabs">แสดงแท็บที่ติด</string>
     <string name="settings_auto_close_tabs">ปิดแท็บโดยอัตโนมัติ</string>
+    <string name="settings_last_active_tab_timeout">ปิดแท็บที่ใช้งานล่าสุดโดยอัตโนมัติ</string>
+    <string name="settings_last_active_tab_timeout_summary">ปิดแท็บที่ใช้งานล่าสุดเมื่อกลับมาหลังจาก Candy เปิดอยู่ในเบื้องหลังตามเวลาที่กำหนด แท็บที่ปักหมุดและแท็บที่ได้รับการป้องกันจะยังคงอยู่</string>
     <string name="settings_resident_tab_limit">แท็บที่เก็บไว้</string>
     <plurals name="settings_resident_tab_limit_summary">
         <item quantity="other">ปิดแท็บที่ %1$d ใช้ล่าสุด แท็บอื่นๆ จะเก็บภาพล่วงหน้า และลดใหม่เมื่อเปิด</item>

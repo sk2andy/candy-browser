@@ -472,6 +472,8 @@
     <string name="settings_automatic_tab_sorting_subtitle">Najmanj nedavno uporabljeni prvi, najnovejši zadnji. Pini ostanejo prvi, ročno razvrščanje je onemogočeno.</string>
     <string name="cd_scroll_to_pinned_tabs">Prikaz pritrjenih zavihkov</string>
     <string name="settings_auto_close_tabs">Samodejno zapiranje zavihkov</string>
+    <string name="settings_last_active_tab_timeout">Samodejno zapri zadnji aktivni zavihek</string>
+    <string name="settings_last_active_tab_timeout_summary">Zapre zadnji aktivni zavihek ob vrnitvi potem ko je Candy toliko časa odprt v ozadju. Pripeti in zaščiteni zavihki ostanejo odprti.</string>
     <string name="settings_resident_tab_limit">Zavihki, ki ostanejo naloženi</string>
     <plurals name="settings_resident_tab_limit_summary">
         <item quantity="one">Število nedavno uporabljenih zavihkov, ki ostanejo naloženi: %1$d. Drugi obdržijo predoglede in se ob odprtju znova naložijo.</item>

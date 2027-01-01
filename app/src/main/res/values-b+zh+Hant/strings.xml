@@ -459,6 +459,8 @@
     <string name="settings_automatic_tab_sorting_subtitle">最久未使用的排在前面，最近使用的排在後面。固定分頁始終優先；手動排序已停用。</string>
     <string name="cd_scroll_to_pinned_tabs">顯示固定分頁</string>
     <string name="settings_auto_close_tabs">自動關閉標籤</string>
+    <string name="settings_last_active_tab_timeout">自動關閉最後一個使用中的分頁</string>
+    <string name="settings_last_active_tab_timeout_summary">Candy 在背景保持開啟達到此時間後返回時，關閉最後一個使用中的分頁。保留已釘選和受保護的分頁。</string>
     <string name="settings_resident_tab_limit">標籤保持載入</string>
     <plurals name="settings_resident_tab_limit_summary">
         <item quantity="other">保留最近使用的 %1$d 個分頁的載入狀態。其他分頁保留預覽，並在開啟時重新載入。</item>

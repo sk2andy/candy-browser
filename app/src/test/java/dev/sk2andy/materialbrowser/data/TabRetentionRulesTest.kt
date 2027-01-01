@@ -152,6 +152,35 @@ class TabRetentionRulesTest {
         }
     }
 
+    @Test
+    fun `last active tab expires only after explicit background interval`() {
+        val selected = oldTab("active").copy(url = "https://example.test/active")
+        val background = TabRetentionRules.BackgroundSelection(selected.id, selected.profileId, 5_000L)
+        fun close(
+            elapsed: Long,
+            timeout: Int = 1,
+            tab: BrowserTab = selected,
+            isProtected: Boolean = false,
+            snapshot: TabRetentionRules.BackgroundSelection? = background,
+        ) = TabRetentionRules.lastActiveTabToClose(snapshot, tab, timeout, elapsed, isProtected)
+
+        assertTrue(close(64_999L).isEmpty())
+        assertEquals(setOf(selected.id), close(65_000L))
+        assertTrue(close(65_000L, timeout = 5).isEmpty())
+        assertEquals(setOf(selected.id), close(305_000L, timeout = 5))
+        assertTrue(close(65_000L, timeout = 0).isEmpty())
+        assertTrue(close(65_000L, timeout = 2).isEmpty())
+        assertTrue(close(65_000L, snapshot = null).isEmpty())
+        assertTrue(close(65_000L, isProtected = true).isEmpty())
+        assertTrue(close(65_000L, tab = selected.copy(isPinned = true)).isEmpty())
+        assertTrue(close(65_000L, tab = selected.copy(id = "changed")).isEmpty())
+        assertTrue(close(65_000L, tab = selected.copy(profileId = "changed")).isEmpty())
+        assertTrue(close(65_000L, tab = tab("active", now)).isEmpty())
+        assertTrue(close(4_999L).isEmpty())
+        assertTrue(close(65_000L, snapshot = background.copy(startedAtElapsedRealtime = -1)).isEmpty())
+        assertEquals(setOf(selected.id), close(65_000L, tab = selected.copy(isIncognito = true)))
+    }
+
     private fun expired(lifetime: InactiveTabLifetime, vararg tabs: BrowserTab): Set<String> =
         TabRetentionRules.expiredTabIds(
             tabs = listOf(tab("selected", now)) + tabs,

@@ -719,6 +719,17 @@ class BrowserSessionStore internal constructor(
         preferences.edit().putString(KEY_INACTIVE_TAB_LIFETIME, lifetime.wireValue).apply()
     }
 
+    fun loadLastActiveTabTimeoutMinutes(): Int = runCatching {
+        preferences.getInt(KEY_LAST_ACTIVE_TAB_TIMEOUT, 0)
+    }.getOrDefault(0).let(TabRetentionRules::normalizeLastActiveTabTimeout)
+
+    fun saveLastActiveTabTimeoutMinutes(minutes: Int) {
+        preferences.edit().putInt(
+            KEY_LAST_ACTIVE_TAB_TIMEOUT,
+            TabRetentionRules.normalizeLastActiveTabTimeout(minutes),
+        ).apply()
+    }
+
     fun loadPendingTabClearOnTaskRemoval(): Boolean =
         sessionPreferences.getBoolean(KEY_PENDING_TAB_CLEAR_ON_TASK_REMOVAL, false)
 
@@ -1803,6 +1814,7 @@ class BrowserSessionStore internal constructor(
         const val KEY_FAVORITES = "favorites"
         private val FAVORITES_COMMIT_LOCK = Any()
         const val KEY_INACTIVE_TAB_LIFETIME = "inactive_tab_lifetime"
+        const val KEY_LAST_ACTIVE_TAB_TIMEOUT = "last_active_tab_timeout_minutes"
         const val KEY_PENDING_TAB_CLEAR_ON_TASK_REMOVAL =
             "pending_tab_clear_on_task_removal"
         const val KEY_RESIDENT_TAB_LIMIT = "resident_tab_limit"

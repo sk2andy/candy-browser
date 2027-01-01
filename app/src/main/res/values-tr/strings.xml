@@ -464,6 +464,8 @@
     <string name="settings_automatic_tab_sorting_subtitle">En az son kullanılan önce, en son kullanılan son. Pinler önce kalır; manuel sıralama devre dışı bırakılmıştır.</string>
     <string name="cd_scroll_to_pinned_tabs">Yapıştırılmış sekmeleri göster</string>
     <string name="settings_auto_close_tabs">Sekmeleri otomatik olarak kapat</string>
+    <string name="settings_last_active_tab_timeout">Son etkin sekmeyi otomatik kapat</string>
+    <string name="settings_last_active_tab_timeout_summary">Candy bu süre boyunca arka planda açık kaldıktan sonra geri dönüldüğünde son etkin sekmeyi kapatır. Sabitlenmiş ve korunan sekmeler açık kalır.</string>
     <string name="settings_resident_tab_limit">Sekmeler yüklü tutuluyor</string>
     <plurals name="settings_resident_tab_limit_summary">
         <item quantity="one">Son kullanılan sekmeyi yüklü tutar. Diğer sekmeler önizlemelerini korur ve açıldığında yeniden yüklenir.</item>

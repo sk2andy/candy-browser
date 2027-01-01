@@ -474,6 +474,8 @@
     <string name="settings_automatic_tab_sorting_subtitle">Давно использованные в начале, недавно использованные в конце. Закреплённые всегда первыми; ручная сортировка отключена.</string>
     <string name="cd_scroll_to_pinned_tabs">Показать закреплённые вкладки</string>
     <string name="settings_auto_close_tabs">Автоматически закрывать вкладки</string>
+    <string name="settings_last_active_tab_timeout">Автоматически закрывать последнюю активную вкладку</string>
+    <string name="settings_last_active_tab_timeout_summary">Закрывает последнюю активную вкладку при возвращении если Candy оставался открытым в фоновом режиме в течение этого времени. Закреплённые и защищённые вкладки сохраняются.</string>
     <string name="settings_resident_tab_limit">Вкладки, остающиеся загруженными</string>
     <plurals name="settings_resident_tab_limit_summary">
         <item quantity="one">Оставлять загруженной %1$d недавно использованную вкладку. Остальные вкладки сохраняют предпросмотр и перезагружаются при открытии.</item>

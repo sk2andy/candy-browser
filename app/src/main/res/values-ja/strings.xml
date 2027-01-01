@@ -459,6 +459,8 @@
     <string name="settings_automatic_tab_sorting_subtitle">最後に使ってから最も時間が経ったタブを先に、最近使ったタブを後に並べます。固定したタブは常に先頭です。手動の並べ替えは無効になります。</string>
     <string name="cd_scroll_to_pinned_tabs">固定タブを表示する</string>
     <string name="settings_auto_close_tabs">タブを自動的に閉じる</string>
+    <string name="settings_last_active_tab_timeout">最後に使用したタブを自動的に閉じる</string>
+    <string name="settings_last_active_tab_timeout_summary">Candy をバックグラウンドで開いたままこの時間が経過して戻ると、最後に使用したタブを閉じます。固定されたタブと保護されたタブは保持します。</string>
     <string name="settings_resident_tab_limit">タブを読み込んでいる</string>
     <plurals name="settings_resident_tab_limit_summary">
         <item quantity="other">%1$d 最近使用したタブを読み込ませてください. 他のタブはプレビューを保存し,開くと再起動します.</item>

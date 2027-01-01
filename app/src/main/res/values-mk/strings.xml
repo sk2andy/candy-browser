@@ -464,6 +464,8 @@
     <string name="settings_automatic_tab_sorting_subtitle">Најмногу неодамна користен прв, најновиот последен. Пиновите остануваат први; рачното сортирање е оневозможено.</string>
     <string name="cd_scroll_to_pinned_tabs">Покажи прицврстени картички</string>
     <string name="settings_auto_close_tabs">Автоматски затварајте ги датотеките</string>
+    <string name="settings_last_active_tab_timeout">Автоматско затворање на последното активно јазиче</string>
+    <string name="settings_last_active_tab_timeout_summary">Го затвора последното активно јазиче при враќање откако Candy останало отворено во заднина овој период. Закачените и заштитените јазичиња се задржуваат.</string>
     <string name="settings_resident_tab_limit">Јазичиња што остануваат вчитани</string>
     <plurals name="settings_resident_tab_limit_summary">
         <item quantity="one">Број на неодамна користени јазичиња што остануваат вчитани: %1$d. Другите ги задржуваат прегледите и се вчитуваат повторно при отворање.</item>

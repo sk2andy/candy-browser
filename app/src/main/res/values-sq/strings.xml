@@ -464,6 +464,8 @@
     <string name="settings_automatic_tab_sorting_subtitle">Më së paku përdorur së pari, më së fundi. Pinët qëndrojnë të parët, renditja manuale është e çaktivizuar.</string>
     <string name="cd_scroll_to_pinned_tabs">Trego faqet e fiksuara</string>
     <string name="settings_auto_close_tabs">Mbyllni automatikisht skedarët</string>
+    <string name="settings_last_active_tab_timeout">Mbyll automatikisht skedën e fundit aktive</string>
+    <string name="settings_last_active_tab_timeout_summary">Mbyll skedën e fundit aktive kur ktheheni pasi Candy ka qëndruar hapur në sfond për këtë kohë. Skedat e fiksuara dhe të mbrojtura ruhen.</string>
     <string name="settings_resident_tab_limit">Skeda që mbeten të ngarkuara</string>
     <plurals name="settings_resident_tab_limit_summary">
         <item quantity="one">Numri i skedave të përdorura së fundmi që mbeten të ngarkuara: %1$d. Të tjerat ruajnë pamjet paraprake dhe ringarkohen kur hapen.</item>

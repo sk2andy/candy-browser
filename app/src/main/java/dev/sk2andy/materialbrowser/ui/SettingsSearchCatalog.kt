@@ -200,6 +200,11 @@ internal fun settingsSearchDefinitions(
             descriptionRes = R.string.settings_home_tabs_gestures_summary,
         )
         setting(
+            id = "settings_last_active_tab_timeout",
+            titleRes = R.string.settings_last_active_tab_timeout,
+            descriptionRes = R.string.settings_last_active_tab_timeout_summary,
+        )
+        setting(
             id = "settings_profiles_title",
             titleRes = R.string.settings_profiles_title,
             descriptionRes = R.string.settings_profiles_subtitle,
@@ -1035,7 +1040,8 @@ internal fun settingsSearchDefinitions(
     val destination = when (definition.id) {
         "settings_tab_stack_folder_mode" -> SettingsDestination.TabStackFolder
         "settings_closed_tab_undo_title" -> SettingsDestination.ClosedTabUndo
-        "settings_resident_tab_limit", "settings_auto_close_tabs" -> SettingsDestination.TabLifecycle
+        "settings_resident_tab_limit", "settings_auto_close_tabs",
+        "settings_last_active_tab_timeout" -> SettingsDestination.TabLifecycle
         "settings_profiles_title", "guest_bubble_title" -> SettingsDestination.ProfileOptions
         "settings_address_bar_docking_title", "settings_address_bar_swipe_mode_title",
         "settings_hide_address_bar_on_scroll_title", "settings_compact_address_bar_after_load_title",

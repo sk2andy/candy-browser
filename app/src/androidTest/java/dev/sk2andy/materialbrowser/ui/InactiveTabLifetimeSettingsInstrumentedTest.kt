@@ -7,6 +7,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -35,6 +36,8 @@ class InactiveTabLifetimeSettingsInstrumentedTest {
         val context = instrumentation.targetContext
         val store = BrowserSessionStore(context)
         val originalLifetime = store.loadInactiveTabLifetime()
+        val originalLastActiveTimeout = store.loadLastActiveTabTimeoutMinutes()
+        var lastActiveTimeout by mutableStateOf(0)
         var selected by mutableStateOf(InactiveTabLifetime.Never)
         val labels = mutableMapOf<InactiveTabLifetime, String>()
         composeRule.setContent {
@@ -42,6 +45,11 @@ class InactiveTabLifetimeSettingsInstrumentedTest {
             MaterialBrowserTheme(settings = AppearanceSettings(animationsEnabled = false)) {
                 TabsAndGesturesSettingsPage(
                     inactiveTabLifetime = selected,
+                    lastActiveTabTimeoutMinutes = lastActiveTimeout,
+                    onLastActiveTabTimeoutChanged = {
+                        store.saveLastActiveTabTimeoutMinutes(it)
+                        lastActiveTimeout = it
+                    },
                     residentTabLimit = 10,
                     tabOverviewMode = TabOverviewMode.Grid,
                     tabStackFolderMode = TabOverviewMode.Grid,
@@ -86,7 +94,33 @@ class InactiveTabLifetimeSettingsInstrumentedTest {
             val evidenceDirectory = File(context.getExternalFilesDir(null), "issue348").apply { mkdirs() }
             assertTrue(UiDevice.getInstance(instrumentation)
                 .takeScreenshot(File(evidenceDirectory, "tab-lifetimes.png")))
+            val timer = composeRule.onNodeWithTag(TabSettingsTestTags.LastActiveTabTimeout)
+            timer.performScrollTo().assertIsDisplayed().performClick()
+            composeRule.onNodeWithTag("${TabSettingsTestTags.LastActiveTabTimeout}_1")
+                .assertIsDisplayed().performClick()
+            composeRule.runOnIdle {
+                assertEquals(1, lastActiveTimeout)
+                assertEquals(1, BrowserSessionStore(context).loadLastActiveTabTimeoutMinutes())
+                assertEquals(InactiveTabLifetime.ThirtyDays, store.loadInactiveTabLifetime())
+            }
+            composeRule.onNodeWithText(context.getString(
+                dev.sk2andy.materialbrowser.R.string.settings_last_active_tab_timeout_summary,
+            )).performScrollTo()
+            composeRule.waitForIdle()
+            UiDevice.getInstance(instrumentation).waitForIdle()
+            val timerDirectory = File(context.getExternalFilesDir(null), "issue465").apply { mkdirs() }
+            assertTrue(UiDevice.getInstance(instrumentation)
+                .takeScreenshot(File(timerDirectory, "timer-setting.png")))
+            timer.performClick()
+            composeRule.onNodeWithTag("${TabSettingsTestTags.LastActiveTabTimeout}_0")
+                .assertIsDisplayed().performClick()
+            composeRule.runOnIdle {
+                assertEquals(0, lastActiveTimeout)
+                assertEquals(0, BrowserSessionStore(context).loadLastActiveTabTimeoutMinutes())
+                assertEquals(InactiveTabLifetime.ThirtyDays, store.loadInactiveTabLifetime())
+            }
         } finally {
+            store.saveLastActiveTabTimeoutMinutes(originalLastActiveTimeout)
             store.saveInactiveTabLifetime(originalLifetime)
         }
     }

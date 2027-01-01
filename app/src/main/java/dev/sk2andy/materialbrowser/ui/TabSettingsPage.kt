@@ -37,6 +37,7 @@ import dev.sk2andy.materialbrowser.browser.BrowserSessionResidencyRules
 import dev.sk2andy.materialbrowser.browser.LinkLongPressAction
 import dev.sk2andy.materialbrowser.browser.LinkPeekSwipeAction
 import dev.sk2andy.materialbrowser.data.InactiveTabLifetime
+import dev.sk2andy.materialbrowser.data.TabRetentionRules
 import dev.sk2andy.materialbrowser.data.TabOverviewMode
 import dev.sk2andy.materialbrowser.browser.StatusBarScrollRules
 import dev.sk2andy.materialbrowser.shared.browser.AddressBarLongPressAction
@@ -53,6 +54,7 @@ internal object TabSettingsTestTags {
     const val AutoCreateLinkStacks = "tab_settings_auto_create_link_stacks"
     const val NewTabAddressFocus = "tab_settings_new_tab_address_focus"
     const val ResidentTabLimit = "tab_settings_resident_limit"
+    const val LastActiveTabTimeout = "tab_settings_last_active_tab_timeout"
     const val ListStartsAtBottom = "tab_settings_list_starts_at_bottom"
     const val AutomaticSorting = "tab_settings_automatic_sorting"
     const val ClosedTabUndo = "tab_settings_closed_tab_undo"
@@ -82,6 +84,7 @@ internal enum class TabSettingsSection {
 @Composable
 internal fun TabsAndGesturesSettingsPage(
     inactiveTabLifetime: InactiveTabLifetime,
+    lastActiveTabTimeoutMinutes: Int = 0,
     residentTabLimit: Int,
     tabOverviewMode: TabOverviewMode,
     tabStackFolderMode: TabOverviewMode,
@@ -104,6 +107,7 @@ internal fun TabsAndGesturesSettingsPage(
     isStatusBarScrollEnabled: Boolean = false,
     statusBarScrollTargetWidthPercent: Int = StatusBarScrollRules.DEFAULT_TARGET_WIDTH_PERCENT,
     onInactiveTabLifetimeChanged: (InactiveTabLifetime) -> Unit,
+    onLastActiveTabTimeoutChanged: (Int) -> Unit = {},
     onResidentTabLimitChanged: (Int) -> Unit,
     onTabOverviewModeChanged: (TabOverviewMode) -> Unit,
     onTabStackFolderModeChanged: (TabOverviewMode) -> Unit,
@@ -309,6 +313,11 @@ internal fun TabsAndGesturesSettingsPage(
                     }
                 }
             }
+            SettingsPageSpacer()
+            LastActiveTabTimeoutSetting(
+                minutes = lastActiveTabTimeoutMinutes,
+                onChanged = onLastActiveTabTimeoutChanged,
+            )
             SettingsPageSpacer()
         }
         if (section == TabSettingsSection.All || section == TabSettingsSection.Profiles) {
@@ -625,3 +634,52 @@ internal fun androidTabOverviewSettingsStrings() = TabOverviewSettingsStrings(
     listStartsAtBottom = stringResource(R.string.settings_tab_list_starts_at_bottom_title),
     listStartsAtBottomSummary = stringResource(R.string.settings_tab_list_starts_at_bottom_subtitle),
 )
+
+
+@Composable
+private fun LastActiveTabTimeoutSetting(minutes: Int, onChanged: (Int) -> Unit) {
+    var expanded by remember { mutableStateOf(false) }
+    val title = stringResource(R.string.settings_last_active_tab_timeout)
+    SettingsPreferenceGroup {
+        Box {
+            SettingsChoice(
+                title = title,
+                value = lastActiveTabTimeoutLabel(minutes),
+                expanded = expanded,
+                onClick = { expanded = true },
+                modifier = Modifier.settingsSearchTarget(title)
+                    .testTag(TabSettingsTestTags.LastActiveTabTimeout),
+                inPreferenceGroup = true,
+            )
+            SettingsDropdown(expanded = expanded, onDismissRequest = { expanded = false }) {
+                TabRetentionRules.lastActiveTabTimeoutChoices.forEach { option ->
+                    SettingsDropdownItem(
+                        label = lastActiveTabTimeoutLabel(option),
+                        selected = option == minutes,
+                        modifier = Modifier.testTag("${TabSettingsTestTags.LastActiveTabTimeout}_$option"),
+                        onClick = {
+                            expanded = false
+                            onChanged(option)
+                        },
+                    )
+                }
+            }
+        }
+        Text(
+            text = stringResource(R.string.settings_last_active_tab_timeout_summary),
+            modifier = Modifier.padding(start = 18.dp, end = 18.dp, bottom = 14.dp),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}
+
+@Composable
+private fun lastActiveTabTimeoutLabel(minutes: Int): String =
+    InactiveTabLifetime.entries.firstOrNull {
+        it.maxAgeMillis == minutes * 60_000L && minutes > 0
+    }?.displayName() ?: if (minutes == 0) {
+        stringResource(R.string.privacy_policy_off)
+    } else {
+        stringResource(R.string.developer_options_minutes_value, minutes)
+    }
