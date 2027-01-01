@@ -27,6 +27,10 @@
 </p>
 
 <p align="center">
+  <a href="https://play.google.com/store/apps/details?id=dev.sk2andy.materialbrowser"><img src="https://play.google.com/intl/en_us/badges/static/images/badges/en_badge_web_generic.png" height="64" alt="Get Candy Browser on Google Play"></a>
+</p>
+
+<p align="center">
   <a href="https://buymeacoffee.com/sk2andy"><img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" height="50" alt="Buy me a coffee"></a>
 </p>
 
@@ -343,7 +347,7 @@ only with `python3 scripts/generate_gecko_default_extensions.py refresh`.
 
 Candy Browser requires Android 12 (API 31) or newer.
 
-[Download Candy Browser](https://github.com/sk2andy/candy-browser/releases)
+[Get Candy Browser on Google Play](https://play.google.com/store/apps/details?id=dev.sk2andy.materialbrowser) (18+) · [Download APKs from GitHub Releases](https://github.com/sk2andy/candy-browser/releases)
 
 Standard, System WebView, and User CA production builds check GitHub for updates at startup and
 offer a signed APK for download. Stable installs receive stable releases; Nightly installs receive
