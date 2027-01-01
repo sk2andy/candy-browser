@@ -1642,4 +1642,8 @@
     <string name="settings_home_pages_invalid">Nhập địa chỉ trang web HTTP hoặc HTTPS hợp lệ.</string>
     <string name="settings_auto_create_link_stacks_title">Tự động tạo nhóm thẻ cho liên kết</string>
     <string name="settings_auto_create_link_stacks_summary">Khi liên kết từ thẻ chưa được nhóm mở trong thẻ mới, đưa cả hai thẻ vào một nhóm mới. Mặc định tắt.</string>
+    <string name="history_retention_title">Tự động xóa lịch sử</string>
+    <string name="history_retention_summary">Theo mặc định, lịch sử duyệt web được lưu vô thời hạn.</string>
+    <string name="history_retention_confirmation">%1$s. Các mục lịch sử cũ hơn sẽ bị xóa vĩnh viễn khỏi tất cả hồ sơ.</string>
+    <string name="history_load_more">Tải thêm</string>
 </resources>

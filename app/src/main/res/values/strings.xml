@@ -1682,4 +1682,8 @@
     <string name="gecko_extensions_retry_inventory" tools:ignore="MissingTranslation">Reload extension list</string>
     <string name="settings_auto_create_link_stacks_title">Automatically create stacks for links</string>
     <string name="settings_auto_create_link_stacks_summary">When a link opens in a new tab from an ungrouped tab, put both tabs in a new stack. Off by default.</string>
+    <string name="history_retention_title">Delete history automatically</string>
+    <string name="history_retention_summary">Keep browsing history indefinitely by default.</string>
+    <string name="history_retention_confirmation">%1$s. Older history entries will be permanently deleted across all profiles.</string>
+    <string name="history_load_more">Load more</string>
 </resources>

@@ -1696,4 +1696,8 @@
     <string name="settings_home_pages_invalid">Zadejte platnou webovou adresu HTTP nebo HTTPS.</string>
     <string name="settings_auto_create_link_stacks_title">Automaticky vytvářet skupiny pro odkazy</string>
     <string name="settings_auto_create_link_stacks_summary">Pokud odkaz z neseskupené karty otevře novou kartu, zařadí se obě karty do nové skupiny. Ve výchozím nastavení vypnuto.</string>
+    <string name="history_retention_title">Automaticky mazat historii</string>
+    <string name="history_retention_summary">Historie prohlížení se ve výchozím nastavení uchovává neomezeně.</string>
+    <string name="history_retention_confirmation">%1$s. Starší záznamy historie budou trvale odstraněny ze všech profilů.</string>
+    <string name="history_load_more">Načíst další</string>
 </resources>

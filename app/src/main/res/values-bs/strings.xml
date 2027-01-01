@@ -1679,4 +1679,8 @@
     <string name="settings_home_pages_invalid">Unesite važeću HTTP ili HTTPS web-adresu.</string>
     <string name="settings_auto_create_link_stacks_title">Automatski kreiraj grupe za linkove</string>
     <string name="settings_auto_create_link_stacks_summary">Kada se link iz kartice bez grupe otvori u novoj kartici, obje kartice se stavljaju u novu grupu. Isključeno prema zadanim postavkama.</string>
+    <string name="history_retention_title">Automatski izbriši historiju</string>
+    <string name="history_retention_summary">Historija pregledanja se prema zadanim postavkama čuva neograničeno.</string>
+    <string name="history_retention_confirmation">%1$s. Stariji zapisi historije bit će trajno izbrisani iz svih profila.</string>
+    <string name="history_load_more">Učitaj više</string>
 </resources>

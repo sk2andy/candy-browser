@@ -1074,7 +1074,7 @@ internal fun BrowserScreen(
         addressValue.selection.start == addressValue.selection.end &&
         addressValue.selection.end == addressValue.text.length
     ) {
-        controller.addressDomainCompletion(addressValue.text)
+        rememberHistoryDomainCompletion(controller, addressValue.text)
     } else {
         null
     }

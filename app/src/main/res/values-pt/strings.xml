@@ -1670,4 +1670,8 @@
     <string name="settings_home_pages_invalid">Introduza um endereço web HTTP ou HTTPS válido.</string>
     <string name="settings_auto_create_link_stacks_title">Criar pilhas automaticamente para links</string>
     <string name="settings_auto_create_link_stacks_summary">Quando um link abrir um novo separador a partir de um separador sem grupo, colocar ambos numa nova pilha. Desativado por padrão.</string>
+    <string name="history_retention_title">Eliminar o histórico automaticamente</string>
+    <string name="history_retention_summary">Por predefinição, o histórico de navegação é mantido indefinidamente.</string>
+    <string name="history_retention_confirmation">%1$s. As entradas antigas serão eliminadas permanentemente de todos os perfis.</string>
+    <string name="history_load_more">Carregar mais</string>
 </resources>

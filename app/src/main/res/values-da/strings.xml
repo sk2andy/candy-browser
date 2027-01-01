@@ -1661,4 +1661,8 @@
     <string name="settings_home_pages_invalid">Indtast en gyldig HTTP- eller HTTPS-webadresse.</string>
     <string name="settings_auto_create_link_stacks_title">Opret automatisk stakke til links</string>
     <string name="settings_auto_create_link_stacks_summary">Når et link fra en fane uden gruppe åbner en ny fane, lægges begge faner i en ny stak. Slået fra som standard.</string>
+    <string name="history_retention_title">Slet historik automatisk</string>
+    <string name="history_retention_summary">Browserhistorikken gemmes som standard uden tidsbegrænsning.</string>
+    <string name="history_retention_confirmation">%1$s. Ældre historikposter slettes permanent på tværs af alle profiler.</string>
+    <string name="history_load_more">Indlæs flere</string>
 </resources>

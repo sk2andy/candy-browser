@@ -1661,4 +1661,8 @@
     <string name="settings_home_pages_invalid">Skriv inn en gyldig HTTP- eller HTTPS-nettadresse.</string>
     <string name="settings_auto_create_link_stacks_title">Opprett stabler automatisk for lenker</string>
     <string name="settings_auto_create_link_stacks_summary">Når en lenke fra en ugruppert fane åpner en ny fane, legges begge fanene i en ny stabel. Av som standard.</string>
+    <string name="history_retention_title">Slett historikk automatisk</string>
+    <string name="history_retention_summary">Nettleserhistorikken beholdes som standard uten tidsbegrensning.</string>
+    <string name="history_retention_confirmation">%1$s. Eldre historikkoppføringer slettes permanent fra alle profiler.</string>
+    <string name="history_load_more">Last inn flere</string>
 </resources>

@@ -751,6 +751,11 @@ internal fun settingsSearchDefinitions(
             descriptionRes = R.string.history_clear_on_exit_summary,
         )
         setting(
+            id = "history_retention_title",
+            titleRes = R.string.history_retention_title,
+            descriptionRes = R.string.history_retention_summary,
+        )
+        setting(
             id = "form_drafts_settings_title",
             titleRes = R.string.form_drafts_settings_title,
             descriptionRes = R.string.form_drafts_settings_summary,

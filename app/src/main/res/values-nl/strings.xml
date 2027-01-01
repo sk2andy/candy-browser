@@ -1661,4 +1661,8 @@
     <string name="settings_home_pages_invalid">Voer een geldig HTTP- of HTTPS-webadres in.</string>
     <string name="settings_auto_create_link_stacks_title">Automatisch stapels maken voor links</string>
     <string name="settings_auto_create_link_stacks_summary">Als een link vanuit een niet-gegroepeerd tabblad een nieuw tabblad opent, worden beide tabbladen in een nieuwe stapel geplaatst. Standaard uitgeschakeld.</string>
+    <string name="history_retention_title">Geschiedenis automatisch verwijderen</string>
+    <string name="history_retention_summary">Browsegeschiedenis wordt standaard onbeperkt bewaard.</string>
+    <string name="history_retention_confirmation">%1$s. Oudere geschiedenisitems worden permanent uit alle profielen verwijderd.</string>
+    <string name="history_load_more">Meer laden</string>
 </resources>

@@ -1661,4 +1661,8 @@
     <string name="settings_home_pages_invalid">Vendosni një adresë të vlefshme interneti HTTP ose HTTPS.</string>
     <string name="settings_auto_create_link_stacks_title">Krijo automatikisht grupe skedash për lidhjet</string>
     <string name="settings_auto_create_link_stacks_summary">Kur një lidhje hapet në një skedë të re nga një skedë e pagrupi, të dyja skedat vendosen në një grup të ri. Çaktivizuar si parazgjedhje.</string>
+    <string name="history_retention_title">Fshi automatikisht historikun</string>
+    <string name="history_retention_summary">Si parazgjedhje historiku i shfletimit ruhet pa afat.</string>
+    <string name="history_retention_confirmation">%1$s. Regjistrimet e vjetra do të fshihen përgjithmonë nga të gjitha profilet.</string>
+    <string name="history_load_more">Ngarko më shumë</string>
 </resources>

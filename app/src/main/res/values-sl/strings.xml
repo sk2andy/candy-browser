@@ -1697,4 +1697,8 @@
     <string name="settings_home_pages_invalid">Vnesite veljaven spletni naslov HTTP ali HTTPS.</string>
     <string name="settings_auto_create_link_stacks_title">Samodejno ustvari skupine zavihkov za povezave</string>
     <string name="settings_auto_create_link_stacks_summary">Ko se povezava iz nezdruženega zavihka odpre v novem zavihku, se oba zavihka uvrstita v novo skupino. Privzeto izklopljeno.</string>
+    <string name="history_retention_title">Samodejno izbriši zgodovino</string>
+    <string name="history_retention_summary">Zgodovina brskanja se privzeto hrani neomejeno.</string>
+    <string name="history_retention_confirmation">%1$s. Starejši vnosi zgodovine bodo trajno izbrisani iz vseh profilov.</string>
+    <string name="history_load_more">Naloži več</string>
 </resources>

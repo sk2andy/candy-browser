@@ -1670,4 +1670,8 @@
     <string name="settings_home_pages_invalid">Saisissez une adresse web HTTP ou HTTPS valide.</string>
     <string name="settings_auto_create_link_stacks_title">Créer automatiquement des piles pour les liens</string>
     <string name="settings_auto_create_link_stacks_summary">Quand un lien ouvre un nouvel onglet depuis un onglet non groupé, placer les deux onglets dans une nouvelle pile. Désactivé par défaut.</string>
+    <string name="history_retention_title">Supprimer automatiquement l’historique</string>
+    <string name="history_retention_summary">Par défaut, l’historique de navigation est conservé sans limite de durée.</string>
+    <string name="history_retention_confirmation">%1$s. Les entrées plus anciennes seront définitivement supprimées de tous les profils.</string>
+    <string name="history_load_more">Charger plus</string>
 </resources>

@@ -1661,4 +1661,8 @@
     <string name="settings_home_pages_invalid">Внесете важечка HTTP или HTTPS веб-адреса.</string>
     <string name="settings_auto_create_link_stacks_title">Автоматски создавај групи јазичиња за врски</string>
     <string name="settings_auto_create_link_stacks_summary">Кога врска од негрупирано јазиче ќе се отвори во ново јазиче, и двете се ставаат во нова група. Стандардно е исклучено.</string>
+    <string name="history_retention_title">Автоматско бришење на историјата</string>
+    <string name="history_retention_summary">Историјата на прелистување стандардно се чува неограничено.</string>
+    <string name="history_retention_confirmation">%1$s. Постарите записи трајно ќе се избришат од сите профили.</string>
+    <string name="history_load_more">Вчитај повеќе</string>
 </resources>

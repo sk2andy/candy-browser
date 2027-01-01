@@ -63,14 +63,17 @@ import org.json.JSONObject
 class BrowserSessionStore internal constructor(
     private val preferences: SharedPreferences,
     private val sessionPreferences: SharedPreferences = preferences,
+    private val historyContext: Context? = null,
 ) {
     constructor(context: Context) : this(
         context.getSharedPreferences(PREFERENCES_NAME, Context.MODE_PRIVATE),
+        historyContext = context.applicationContext,
     )
 
     constructor(context: Context, capsuleId: String) : this(
         context.getSharedPreferences(PREFERENCES_NAME, Context.MODE_PRIVATE),
         context.getSharedPreferences(capsulePreferencesName(capsuleId), Context.MODE_PRIVATE),
+        historyContext = context.applicationContext,
     )
 
     fun loadTabs(nowMillis: Long = System.currentTimeMillis()): Pair<List<BrowserTab>, String?> {
@@ -326,8 +329,12 @@ class BrowserSessionStore internal constructor(
         preferences.edit().putBoolean(KEY_PROFILES_ENABLED, enabled).apply()
     }
 
-    @Synchronized
-    fun loadHistory(): List<HistoryEntry> = loadArray(KEY_HISTORY) { item ->
+    internal val historyVisits: HistoryVisitStore
+        get() = HistoryVisitStore.get(requireNotNull(historyContext), ::loadLegacyHistory)
+
+    fun loadHistory(): List<HistoryEntry> = historyVisits.snapshot()
+
+    private fun loadLegacyHistory(): List<HistoryEntry> = loadArray(KEY_HISTORY) { item ->
         HistoryEntry(
             url = item.getString("url"),
             title = item.optString("title"),
@@ -339,42 +346,59 @@ class BrowserSessionStore internal constructor(
         )
     }
 
-    @Synchronized
     fun saveHistory(history: List<HistoryEntry>) {
-        preferences.edit().putString(KEY_HISTORY, encodeHistory(history)).apply()
+        commitHistory(history)
     }
 
     internal fun commitHistory(history: List<HistoryEntry>): Boolean =
-        preferences.edit().putString(KEY_HISTORY, encodeHistory(history)).commit()
+        replaceHistory(history)
+
+    private fun replaceHistory(
+        history: List<HistoryEntry>,
+        redaction: PendingCandyTrailRedaction? = null,
+    ): Boolean {
+        // Open/import legacy rows before invalidating their backup projection.
+        val visits = historyVisits
+        visits.profileIds()
+        if (!invalidateHistoryBackup()) return false
+        if (!visits.replace(history, redaction)) return false
+        refreshHistoryBackup()
+        return true
+    }
+
+    internal fun invalidateHistoryBackup(): Boolean =
+        preferences.edit().remove(KEY_HISTORY).commit()
+
+    // Keep only the newest bounded projection for Android encrypted cloud backup. The full
+    // history database is included in user-created archives and device transfer, not cloud backup.
+    internal fun refreshHistoryBackup(): Boolean {
+        val history = historyVisits.recent(BrowsingLibraryRules.MAX_HISTORY_ENTRIES)
+        var budget = 512 * 1024 - 2
+        val bounded = history.takeWhile { entry ->
+            budget -= encodeHistory(listOf(entry)).toByteArray(Charsets.UTF_8).size + 1
+            budget >= 0
+        }
+        val safe = encodeHistory(bounded)
+        return preferences.edit().putString(KEY_HISTORY, safe).commit()
+    }
 
     internal fun saveHistoryAndSessionState(
         history: List<HistoryEntry>,
         sessionActive: Boolean,
-    ): Boolean = preferences.edit()
-        .putString(KEY_HISTORY, encodeHistory(history))
-        .putBoolean(KEY_HISTORY_SESSION_ACTIVE, sessionActive)
-        .commit()
+    ): Boolean = replaceHistory(history) && saveHistorySessionActive(sessionActive)
 
     internal fun saveHistoryAndTrailRedaction(
         history: List<HistoryEntry>,
         redaction: PendingCandyTrailRedaction,
         sessionActive: Boolean? = null,
-    ): Boolean = synchronized(HISTORY_TRAIL_JOURNAL_LOCK) {
-        val pending = loadPendingCandyTrailRedactions()
-            .filterNot { existing -> existing.id == redaction.id } + redaction
-        preferences.edit()
-            .putString(KEY_HISTORY, encodeHistory(history))
-            .putString(KEY_PENDING_CANDY_TRAIL_REDACTIONS, encodeTrailRedactions(pending))
-            .apply {
-                if (sessionActive != null) {
-                    putBoolean(KEY_HISTORY_SESSION_ACTIVE, sessionActive)
-                }
-            }
-            .commit()
-    }
+    ): Boolean = replaceHistory(history, redaction) &&
+        (sessionActive == null || saveHistorySessionActive(sessionActive))
 
-    @Synchronized
     internal fun loadPendingCandyTrailRedactions(): List<PendingCandyTrailRedaction> =
+        (loadLegacyTrailRedactions() + runCatching { historyVisits.pendingRedactions() }.getOrDefault(emptyList()))
+            .distinctBy { it.id }
+
+    private fun loadLegacyTrailRedactions(): List<PendingCandyTrailRedaction> =
         loadArray(KEY_PENDING_CANDY_TRAIL_REDACTIONS) { item ->
             PendingCandyTrailRedaction(
                 id = item.getString("id"),
@@ -395,13 +419,19 @@ class BrowserSessionStore internal constructor(
 
     internal fun removePendingCandyTrailRedaction(id: String): Boolean =
         synchronized(HISTORY_TRAIL_JOURNAL_LOCK) {
-            val retained = loadPendingCandyTrailRedactions().filterNot { redaction ->
+            val retained = loadLegacyTrailRedactions().filterNot { redaction ->
                 redaction.id == id
             }
             preferences.edit()
                 .putString(KEY_PENDING_CANDY_TRAIL_REDACTIONS, encodeTrailRedactions(retained))
-                .commit()
+                .commit() && historyVisits.acknowledgeRedaction(id)
         }
+
+    internal fun loadHistoryRetentionDays(): Int =
+        HistoryRetentionRules.normalizeDays(preferences.getInt(KEY_HISTORY_RETENTION_DAYS, 0))
+
+    internal fun saveHistoryRetentionDays(days: Int): Boolean = preferences.edit()
+        .putInt(KEY_HISTORY_RETENTION_DAYS, HistoryRetentionRules.normalizeDays(days)).commit()
 
     internal fun loadHistoryRecordingMode(): HistoryRecordingMode =
         HistoryRecordingMode.fromStoredValue(
@@ -1808,6 +1838,7 @@ class BrowserSessionStore internal constructor(
         const val KEY_ALWAYS_BLOCK_POPUP_DOMAINS = "always_block_popup_domains"
         const val KEY_SITE_PRIVACY_OVERRIDES = "site_privacy_overrides"
         const val KEY_HISTORY = "history"
+        const val KEY_HISTORY_RETENTION_DAYS = "history_retention_days"
         const val KEY_HISTORY_RECORDING_MODE = "history_recording_mode"
         const val KEY_HISTORY_SESSION_ACTIVE = "history_session_active"
         const val KEY_PENDING_CANDY_TRAIL_REDACTIONS = "pending_candy_trail_redactions"

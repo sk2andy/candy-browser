@@ -1661,4 +1661,8 @@
     <string name="settings_home_pages_invalid">Geçerli bir HTTP veya HTTPS web adresi girin.</string>
     <string name="settings_auto_create_link_stacks_title">Bağlantılar için otomatik sekme grubu oluştur</string>
     <string name="settings_auto_create_link_stacks_summary">Gruplanmamış bir sekmedeki bağlantı yeni sekmede açıldığında iki sekmeyi yeni bir gruba ekler. Varsayılan olarak kapalıdır.</string>
+    <string name="history_retention_title">Geçmişi otomatik sil</string>
+    <string name="history_retention_summary">Tarama geçmişi varsayılan olarak süresiz saklanır.</string>
+    <string name="history_retention_confirmation">%1$s. Daha eski geçmiş kayıtları tüm profillerden kalıcı olarak silinecek.</string>
+    <string name="history_load_more">Daha fazla yükle</string>
 </resources>

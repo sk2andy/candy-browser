@@ -1661,4 +1661,8 @@
     <string name="settings_home_pages_invalid">Gëff eng gülteg HTTP- oder HTTPS-Webadress an.</string>
     <string name="settings_auto_create_link_stacks_title">Automatesch Stacke fir Linken uleeën</string>
     <string name="settings_auto_create_link_stacks_summary">Wann e Link vun engem Tab ouni Grupp an engem neien Tab opgeet, kommen déi zwee Tabs an en neie Stack. Standardméisseg aus.</string>
+    <string name="history_retention_title">Verlaf automatesch läschen</string>
+    <string name="history_retention_summary">De Browserverlaf gëtt standardméisseg onlimitéiert gespäichert.</string>
+    <string name="history_retention_confirmation">%1$s. Méi al Verlafsanträg ginn an alle Profiller permanent geläscht.</string>
+    <string name="history_load_more">Méi lueden</string>
 </resources>

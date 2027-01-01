@@ -367,6 +367,7 @@ import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.AtomicLong
 import java.util.concurrent.atomic.AtomicReference
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -737,7 +738,15 @@ class BrowserController(
     val profiles = mutableStateListOf<BrowserProfile>()
     val previews = mutableStateMapOf<String, Bitmap>()
     val favicons = mutableStateMapOf<String, Bitmap>()
-    val history = mutableStateListOf<HistoryEntry>()
+    internal var historyRevision by mutableIntStateOf(0)
+        private set
+    private val historyRetentionListener: () -> Unit = {
+        if (!destroyed) {
+            historyRevision++
+            applyCandyTrailRedactions(store.loadPendingCandyTrailRedactions())
+            candyTrailRepository.processPendingRedactions(acknowledge = false)
+        }
+    }
     val favorites = mutableStateListOf<FavoriteEntry>()
     var favoriteLibrary by mutableStateOf(FavoriteLibrary())
         private set
@@ -874,6 +883,8 @@ class BrowserController(
     )
         private set
     var isRecallEnabled by mutableStateOf(false)
+        private set
+    internal var historyRetentionDays by mutableIntStateOf(0)
         private set
     internal var historyRecordingMode by mutableStateOf(HistoryRecordingMode.Enabled)
         private set
@@ -3013,6 +3024,8 @@ class BrowserController(
         statusBarScrollTargetWidthPercent = store.loadStatusBarScrollTargetWidthPercent()
         isRecallEnabled = store.loadRecallEnabled()
         historyRecordingMode = historyRepository.recordingMode()
+        historyRetentionDays = historyRepository.retentionDays()
+        historyRepository.addRetentionListener(historyRetentionListener)
         if (!isRecallEnabled) recallRepository.clearAsync()
         searchSuggestionProvider = store.loadSearchSuggestionProvider(
             fallback = defaultSearchSuggestionProvider(),
@@ -3143,7 +3156,7 @@ class BrowserController(
         pendingBootstrapRecoveryTabIds += restoredTabs.asSequence()
             .filter { tab -> GeckoBootstrapRecoveryRules.hasPoisonedAddress(tab.url) }
             .map(BrowserTab::id)
-        history += historyRepository.snapshot()
+        historyRevision++
         applyFavoriteLibrary(store.loadFavoriteLibrary())
         refreshFavoriteFavicons()
         val profileIds = profiles.mapTo(mutableSetOf(), BrowserProfile::id)
@@ -7830,10 +7843,7 @@ class BrowserController(
             recallAlreadyDeleted = recallAlreadyDeleted,
         )
         if (!historyMutation.committed) return false
-        if (historyMutation.history.size != history.size) {
-            history.clear()
-            history += historyMutation.history
-        }
+        if (historyMutation.changed) historyRevision++
         if (!reassignSiteCapsules(profileId, fallbackProfile, excludedCapsuleId)) return false
         removedProfileTrailTabIds.forEach { tabId ->
             geckoSessionStateStore.delete(tabId)
@@ -10959,6 +10969,7 @@ class BrowserController(
         searchQueries: List<String> = emptyList(),
         recallMatches: List<RecallMatch> = emptyList(),
         limit: Int = 10,
+        historyCandidates: List<HistoryEntry>? = null,
     ): List<AddressSuggestionItem> {
         if (SearchShortcutRules.match(query, searchShortcuts) != null) {
             return searchQueries.take(limit.coerceAtLeast(0)).map(AddressSuggestionItem::Search)
@@ -11001,7 +11012,7 @@ class BrowserController(
         val navigationMatches = if (CommandMatcher.isExplicitCommandQuery(query)) {
             emptyList()
         } else {
-            addressSuggestions(query, limit)
+            addressSuggestions(query, limit, historyCandidates)
         }
         return AddressSuggestionComposer.compose(
             query = query,
@@ -11068,9 +11079,17 @@ class BrowserController(
         return closeIds.size
     }
 
-    fun addressSuggestions(query: String, limit: Int = 8): List<AddressSuggestion> =
-        BrowsingLibraryRules.addressSuggestions(
-            history = history.filter { entry -> entry.profileId == selectedTab.profileId },
+    fun addressSuggestions(
+        query: String,
+        limit: Int = 8,
+        historyCandidates: List<HistoryEntry>? = null,
+    ): List<AddressSuggestion> {
+        // Observe the database's revision rather than storing every visit in Compose.
+        historyRevision
+        val history = if (selectedTab.isIncognito || !isHistorySuggestionsEnabled) emptyList() else
+            historyCandidates ?: historyRepository.suggestions(selectedTab.profileId, query, limit + activeTabs.size)
+        return BrowsingLibraryRules.addressSuggestions(
+            history = history,
             tabs = activeTabs,
             selectedTabId = selectedTabId,
             isIncognito = selectedTab.isIncognito,
@@ -11078,16 +11097,36 @@ class BrowserController(
             limit = limit,
             includeHistory = isHistorySuggestionsEnabled,
         )
+    }
 
-    fun addressDomainCompletion(query: String): String? = BrowsingLibraryRules.domainCompletion(
-        history = history.filter { entry -> entry.profileId == selectedTab.profileId },
+    private val addressHistoryQueryMutex = kotlinx.coroutines.sync.Mutex()
+
+    internal suspend fun queryHistorySuggestions(profileId: String, query: String, limit: Int): List<HistoryEntry> =
+        addressHistoryQueryMutex.withLock {
+            kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                historyRepository.suggestions(profileId, query, limit)
+            }
+        }
+
+    internal suspend fun queryHistoryDomainCandidate(profileId: String, query: String): List<HistoryEntry> =
+        kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            historyRepository.domainCandidate(profileId, query)
+        }
+
+    fun addressDomainCompletion(query: String, historyCandidates: List<HistoryEntry>? = null): String? {
+        historyRevision
+        val history = if (query.isBlank() || selectedTab.isIncognito || !isHistorySuggestionsEnabled) emptyList() else
+            historyCandidates ?: historyRepository.domainCandidate(selectedTab.profileId, query)
+        return BrowsingLibraryRules.domainCompletion(
+        history = history,
         favorites = favorites,
         tabs = activeTabs,
         selectedTabId = selectedTabId,
         isIncognito = selectedTab.isIncognito,
         query = query,
         includeHistory = isHistorySuggestionsEnabled,
-    )
+        )
+    }
 
     val isSelectedTabFavorite: Boolean
         get() = !selectedTab.isIncognito && BrowsingLibraryRules.isFavorite(favorites, selectedTab.url)
@@ -12496,6 +12535,25 @@ class BrowserController(
         }
     }
 
+    internal fun updateHistoryRetentionDays(days: Int) {
+        if (historyRetentionDays == days || !historyRepository.setRetentionDays(days)) return
+        historyRetentionDays = historyRepository.retentionDays()
+        historyMutationExecutor.execute {
+            val result = historyRepository.pruneExpired()
+            mainHandler.post {
+                if (!destroyed) {
+                    if (result.committed) {
+                        historyRevision++
+                        applyCandyTrailRedactions(store.loadPendingCandyTrailRedactions())
+                        candyTrailRepository.processPendingRedactions()
+                    } else {
+                        Toast.makeText(activity, activity.getString(R.string.history_clear_failed), Toast.LENGTH_SHORT).show()
+                    }
+                }
+            }
+        }
+    }
+
     internal fun updateHistoryRecordingMode(mode: HistoryRecordingMode) {
         if (historyRecordingMode == mode) return
         if (historyRepository.setRecordingMode(mode)) historyRecordingMode = mode
@@ -12845,7 +12903,7 @@ class BrowserController(
             mainHandler.post {
                 if (!destroyed) {
                     if (mutation.committed) {
-                        history.clear()
+                        historyRevision++
                         Toast.makeText(
                             activity,
                             activity.getString(R.string.toast_browsing_data_cleared),
@@ -12970,10 +13028,7 @@ class BrowserController(
             store.savePendingTabClearOnTaskRemoval(pending = false)
         }
         reloadHistory()
-        history.firstOrNull { entry ->
-            entry.profileId == activeProfileId &&
-                RecallRules.canonicalUrl(entry.url) == RecallRules.canonicalUrl(selectedTab.url)
-        }?.let { entry -> indexConstellationPage(selectedTabId, entry.url, entry.lastVisitedAt) }
+        historyRepository.latestDocument(activeProfileId, selectedTab.url)?.let { entry -> indexConstellationPage(selectedTabId, entry.url, entry.lastVisitedAt) }
         applyCandyTrailRedactions(store.loadPendingCandyTrailRedactions())
         candyTrailRepository.processPendingRedactions()
         isActivityResumed = true
@@ -13491,6 +13546,7 @@ class BrowserController(
     }
 
     fun destroy(lockClosedProfiles: Boolean = false) {
+        historyRepository.removeRetentionListener(historyRetentionListener)
         clearAutofillViewRetention()
         customWorkflowRuntime.close()
         inlineTranslation.close()
@@ -17862,10 +17918,7 @@ class BrowserController(
             ),
         )
         if (result.recorded) indexConstellationPage(tabId, url, visitedAt)
-        val updated = result.history
-        if (updated == history) return result.recorded
-        history.clear()
-        history += updated
+        if (result.recorded) historyRevision++
         return result.recorded
     }
 
@@ -17911,10 +17964,7 @@ class BrowserController(
     }
 
     internal fun reloadHistory() {
-        val restored = historyRepository.snapshot()
-        if (restored == history) return
-        history.clear()
-        history += restored
+        historyRevision++
     }
 
     internal fun reloadFavorites() {

@@ -1642,4 +1642,8 @@
     <string name="settings_home_pages_invalid">올바른 HTTP 또는 HTTPS 웹 주소를 입력하세요.</string>
     <string name="settings_auto_create_link_stacks_title">링크의 탭 스택 자동 생성</string>
     <string name="settings_auto_create_link_stacks_summary">그룹에 속하지 않은 탭에서 링크를 새 탭으로 열면 두 탭을 새 스택에 넣습니다. 기본적으로 꺼져 있습니다.</string>
+    <string name="history_retention_title">기록 자동 삭제</string>
+    <string name="history_retention_summary">기본적으로 방문 기록을 기간 제한 없이 보관합니다.</string>
+    <string name="history_retention_confirmation">%1$s. 모든 프로필의 오래된 기록이 영구적으로 삭제됩니다.</string>
+    <string name="history_load_more">더 불러오기</string>
 </resources>

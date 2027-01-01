@@ -22,54 +22,79 @@ internal enum class HistoryRecordingMode(val storedId: String) {
 }
 
 internal data class HistoryMutationResult(
-    val history: List<HistoryEntry>,
+    val changed: Boolean,
     val committed: Boolean,
 )
 
-internal data class HistoryRecordResult(
-    val history: List<HistoryEntry>,
-    val recorded: Boolean,
-)
+internal data class HistoryRecordResult(val recorded: Boolean)
 
 internal class BrowsingHistoryRepository private constructor(context: Context) {
     private val appContext = context.applicationContext
     private val store = BrowserSessionStore(appContext)
+    private val visits get() = store.historyVisits
     private val recallRepository = RecallRepository.get(appContext)
     private val constellationRepository = ConstellationRepository.get(appContext)
+    private val cleanupExecutor = java.util.concurrent.Executors.newSingleThreadExecutor { task ->
+        Thread(task, "history-retention")
+    }
+    private var nextExpiryCheck = 0L
+    private val backupLock = Any()
+    private val backupRevision = java.util.concurrent.atomic.AtomicLong()
+    private var savedBackupRevision = -1L
+    private val retentionListeners = java.util.concurrent.CopyOnWriteArraySet<() -> Unit>()
+    private val mainHandler = android.os.Handler(android.os.Looper.getMainLooper())
+
+    fun addRetentionListener(listener: () -> Unit) { retentionListeners += listener }
+    fun removeRetentionListener(listener: () -> Unit) { retentionListeners -= listener }
 
     @Synchronized
-    fun snapshot(): List<HistoryEntry> = store.loadHistory()
+    fun snapshot(): List<HistoryEntry> = visits.snapshot()
+
+    private inline fun <T> readOr(fallback: T, operation: () -> T): T = try {
+        operation()
+    } catch (failure: android.database.sqlite.SQLiteException) {
+        android.util.Log.e("BrowsingHistory", "History database read failed: ${failure.javaClass.simpleName}")
+        fallback
+    }
+
+    fun page(profileIds: Set<String>, query: String, distinct: Boolean, limit: Int, offset: Int) =
+        readOr(emptyList<HistoryEntry>()) { visits.page(profileIds, query, distinct, limit, offset) }
+
+    fun suggestions(profileId: String, query: String, limit: Int) =
+        readOr(emptyList<HistoryEntry>()) { visits.suggestions(profileId, query, limit) }
+
+    fun domainCandidate(profileId: String, prefix: String) =
+        readOr(emptyList<HistoryEntry>()) { visits.domainCandidate(profileId, prefix) }
+
+    fun latestDocument(profileId: String, url: String) =
+        readOr<HistoryEntry?>(null) { visits.latestDocument(profileId, url) }
+
+    fun boundaries(profileIds: Set<String>) =
+        readOr(emptyList<HistoryEntry>()) { visits.boundaries(profileIds) }
+
+    fun hasRange(request: HistoryClearRequest) = readOr(false) { visits.hasRange(request) }
 
     @Synchronized
     fun record(entry: HistoryEntry): HistoryRecordResult {
-        val current = store.loadHistory()
-        if (recordingMode() == HistoryRecordingMode.Disabled) {
-            return HistoryRecordResult(history = current, recorded = false)
+        if (recordingMode() == HistoryRecordingMode.Disabled) return HistoryRecordResult(false)
+        val recorded = visits.record(entry)
+        if (recorded) backupRevision.incrementAndGet()
+        val now = android.os.SystemClock.elapsedRealtime()
+        if (recorded && retentionDays() > 0 && now >= nextExpiryCheck) {
+            nextExpiryCheck = now + 60 * 60 * 1000L
+            cleanupExecutor.execute {
+                if (pruneExpired().committed) CandyTrailRepository.get(appContext).processPendingRedactions(acknowledge = false)
+            }
         }
-        val updated = BrowsingLibraryRules.addHistory(current, entry)
-        if (updated == current) return HistoryRecordResult(history = current, recorded = false)
-        val retainedKeys = updated.mapNotNullTo(hashSetOf(), ::documentKey)
-        val evicted = current.filter { existing -> documentKey(existing) !in retainedKeys }
-        if (evicted.isNotEmpty() && (!recallRepository.deleteEntries(evicted) ||
-                !constellationRepository.deleteEntries(evicted))) {
-            return HistoryRecordResult(history = current, recorded = false)
-        }
-        val committed = store.commitHistory(updated)
-        return HistoryRecordResult(
-            history = if (committed) updated else current,
-            recorded = committed,
-        )
+        return HistoryRecordResult(recorded)
     }
 
     @Synchronized
     fun remove(entries: Collection<HistoryEntry>): HistoryMutationResult {
-        val current = store.loadHistory()
         if (!recallRepository.deleteEntries(entries) || !constellationRepository.deleteEntries(entries)) {
-            return HistoryMutationResult(history = current, committed = false)
+            return HistoryMutationResult(false, false)
         }
-        return mutateResult(current) { history ->
-            BrowsingHistoryRules.removeEntries(history, entries)
-        }
+        return commitMutation { visits.deleteEntries(entries) }
     }
 
     @Synchronized
@@ -80,11 +105,10 @@ internal class BrowsingHistoryRepository private constructor(context: Context) {
     ): HistoryMutationResult {
         if ((!recallAlreadyDeleted && !recallRepository.deleteProfiles(profileIds)) ||
             !constellationRepository.deleteProfiles(profileIds)) {
-            return HistoryMutationResult(history = store.loadHistory(), committed = false)
+            return HistoryMutationResult(false, false)
         }
-        return mutateWithTrailRedaction(trailTabIds) { current ->
-            BrowsingHistoryRules.removeProfiles(current, profileIds)
-        }
+        val request = HistoryClearRequest(profileIds, Long.MIN_VALUE, Long.MAX_VALUE)
+        return commitMutation { visits.deleteRange(request, trailRedaction(trailTabIds, Long.MIN_VALUE, Long.MAX_VALUE)) }
     }
 
     @Synchronized
@@ -93,24 +117,64 @@ internal class BrowsingHistoryRepository private constructor(context: Context) {
         trailTabIds: Set<String> = emptySet(),
     ): HistoryMutationResult {
         if (!recallRepository.deleteRange(request) || !constellationRepository.deleteRange(request)) {
-            return HistoryMutationResult(history = store.loadHistory(), committed = false)
+            return HistoryMutationResult(false, false)
         }
-        return mutateWithTrailRedaction(
-            trailTabIds = trailTabIds,
-            sinceInclusiveMillis = request.sinceInclusiveMillis,
-            untilExclusiveMillis = request.untilExclusiveMillis,
-        ) { current ->
-            BrowsingHistoryRules.removeRange(current, request)
+        return commitMutation {
+            visits.deleteRange(
+                request,
+                trailRedaction(trailTabIds, request.sinceInclusiveMillis, request.untilExclusiveMillis),
+            )
         }
     }
 
     @Synchronized
     fun clear(): HistoryMutationResult {
-        val current = store.loadHistory()
-        if (!recallRepository.clear() || !constellationRepository.clear()) {
-            return HistoryMutationResult(history = current, committed = false)
-        }
-        return mutateResult(current) { emptyList() }
+        if (!recallRepository.clear() || !constellationRepository.clear()) return HistoryMutationResult(false, false)
+        return commitMutation { visits.deleteAll() }
+    }
+
+    fun retentionDays(): Int = store.loadHistoryRetentionDays()
+
+    @Synchronized
+    fun setRetentionDays(days: Int): Boolean = store.saveHistoryRetentionDays(days)
+
+    @Synchronized
+    fun pruneExpired(nowMillis: Long = System.currentTimeMillis()): HistoryMutationResult {
+        val cutoff = HistoryRetentionRules.cutoff(retentionDays(), nowMillis)
+            ?: return HistoryMutationResult(false, true)
+        val request = readOr<HistoryClearRequest?>(null) {
+            HistoryClearRequest(regularProfileIds(), Long.MIN_VALUE, cutoff)
+        } ?: return HistoryMutationResult(false, false)
+        val hasExpired = readOr<Boolean?>(null) { visits.hasRange(request) }
+            ?: return HistoryMutationResult(false, false)
+        if (!hasExpired) return HistoryMutationResult(false, true)
+        val result = clearRange(request, persistentRegularTabIds())
+        if (result.committed && result.changed) mainHandler.post { retentionListeners.forEach { it() } }
+        return result
+    }
+
+    fun refreshBackup(): Boolean = synchronized(backupLock) {
+        refreshBackupLocked()
+    }
+
+    private fun refreshBackupLocked(): Boolean {
+        val revision = backupRevision.get()
+        if (savedBackupRevision == revision) return true
+        val saved = readOr(false) { store.refreshHistoryBackup() }
+        if (saved) savedBackupRevision = revision
+        return saved
+    }
+
+    private fun commitMutation(delete: () -> Int?): HistoryMutationResult = synchronized(backupLock) {
+        // A snapshot writer and a destructive mutation must never race. Ordinary inserts
+        // do not acquire this lock; a new visit just leaves the bounded projection dirty.
+        if (!readOr(false) { visits.profileIds(); true }) return@synchronized HistoryMutationResult(false, false)
+        if (!store.invalidateHistoryBackup()) return@synchronized HistoryMutationResult(false, false)
+        savedBackupRevision = -1L
+        val changed = delete() ?: return@synchronized HistoryMutationResult(false, false)
+        backupRevision.incrementAndGet()
+        refreshBackupLocked()
+        HistoryMutationResult(changed > 0, true)
     }
 
     @Synchronized
@@ -178,83 +242,24 @@ internal class BrowsingHistoryRepository private constructor(context: Context) {
         if (!recallCleared || !constellationsCleared) return false
         return synchronized(this) {
             val sessionStillCurrent = isSessionCurrent()
-            val retainedHistory = if (sessionStillCurrent) {
-                emptyList()
-            } else {
-                store.loadHistory().filter { entry ->
-                    entry.lastVisitedAt >= untilExclusiveMillis
-                }
+            val redaction = trailRedaction(persistentRegularTabIds(), Long.MIN_VALUE, untilExclusiveMillis)
+            val result = commitMutation {
+                if (sessionStillCurrent) visits.deleteAll(redaction) else visits.deleteRange(
+                    HistoryClearRequest(regularProfileIds(), Long.MIN_VALUE, untilExclusiveMillis),
+                    redaction,
+                )
             }
-            saveClearedHistoryWithTrailRedaction(
-                sessionActive = !sessionStillCurrent &&
-                    recordingMode() == HistoryRecordingMode.ClearOnExit,
-                clearRecall = false,
-                retainedHistory = retainedHistory,
-                untilExclusiveMillis = untilExclusiveMillis,
+            result.committed && store.saveHistorySessionActive(
+                !sessionStillCurrent && recordingMode() == HistoryRecordingMode.ClearOnExit,
             )
         }
     }
 
-    private fun mutateResult(
-        current: List<HistoryEntry> = store.loadHistory(),
-        transform: (List<HistoryEntry>) -> List<HistoryEntry>,
-    ): HistoryMutationResult {
-        val updated = transform(current)
-        val committed = updated == current || store.commitHistory(updated)
-        return HistoryMutationResult(
-            history = if (committed) updated else current,
-            committed = committed,
-        )
-    }
-
-    private fun mutateWithTrailRedaction(
-        trailTabIds: Set<String>,
-        sinceInclusiveMillis: Long = Long.MIN_VALUE,
-        untilExclusiveMillis: Long = Long.MAX_VALUE,
-        transform: (List<HistoryEntry>) -> List<HistoryEntry>,
-    ): HistoryMutationResult {
-        val current = store.loadHistory()
-        val updated = transform(current)
-        val redaction = trailRedaction(
-            tabIds = trailTabIds,
-            sinceInclusiveMillis = sinceInclusiveMillis,
-            untilExclusiveMillis = untilExclusiveMillis,
-        )
-        if (updated == current && redaction == null) {
-            return HistoryMutationResult(history = updated, committed = true)
-        }
-        val saved = if (redaction == null) {
-            store.commitHistory(updated)
-        } else {
-            store.saveHistoryAndTrailRedaction(updated, redaction)
-        }
-        return HistoryMutationResult(
-            history = if (saved) updated else current,
-            committed = saved,
-        )
-    }
-
-    private fun saveClearedHistoryWithTrailRedaction(
-        sessionActive: Boolean,
-        clearRecall: Boolean = true,
-        retainedHistory: List<HistoryEntry> = emptyList(),
-        untilExclusiveMillis: Long = Long.MAX_VALUE,
-    ): Boolean {
-        if (clearRecall && (!recallRepository.clear() || !constellationRepository.clear())) return false
-        val redaction = trailRedaction(
-            tabIds = persistentRegularTabIds(),
-            sinceInclusiveMillis = Long.MIN_VALUE,
-            untilExclusiveMillis = untilExclusiveMillis,
-        )
-        return if (redaction == null) {
-            store.saveHistoryAndSessionState(retainedHistory, sessionActive)
-        } else {
-            store.saveHistoryAndTrailRedaction(
-                history = retainedHistory,
-                redaction = redaction,
-                sessionActive = sessionActive,
-            )
-        }
+    private fun saveClearedHistoryWithTrailRedaction(sessionActive: Boolean): Boolean {
+        if (!recallRepository.clear() || !constellationRepository.clear()) return false
+        val redaction = trailRedaction(persistentRegularTabIds(), Long.MIN_VALUE, Long.MAX_VALUE)
+        val result = commitMutation { visits.deleteAll(redaction) }
+        return result.committed && store.saveHistorySessionActive(sessionActive)
     }
 
     private fun persistentRegularTabIds(): Set<String> = buildSet {
@@ -268,11 +273,8 @@ internal class BrowsingHistoryRepository private constructor(context: Context) {
 
     private fun regularProfileIds(): Set<String> = buildSet {
         store.loadProfiles().first.mapTo(this, BrowserProfile::id)
-        store.loadHistory().mapTo(this, HistoryEntry::profileId)
+        addAll(visits.profileIds())
     }
-
-    private fun documentKey(entry: HistoryEntry): String? =
-        CanonicalWebUrl.key(entry.url)?.let { canonical -> "${entry.profileId}\u0000$canonical" }
 
     private fun trailRedaction(
         tabIds: Set<String>,

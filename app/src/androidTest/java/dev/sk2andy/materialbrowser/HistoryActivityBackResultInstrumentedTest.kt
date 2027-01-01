@@ -4,6 +4,7 @@ import android.app.Activity
 import android.content.Intent
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ActivityScenario
 import androidx.test.platform.app.InstrumentationRegistry
@@ -38,6 +39,7 @@ class HistoryActivityBackResultInstrumentedTest {
                     Intent(context, HistoryActivity::class.java)
                 )
                 .use { scenario ->
+                    composeRule.waitUntil(5_000) { composeRule.onAllNodesWithTag(HistoryScreenTestTags.select(entry)).fetchSemanticsNodes().isNotEmpty() }
                     composeRule.onNodeWithTag(HistoryScreenTestTags.select(entry)).performClick()
                     composeRule.onNodeWithTag(HistoryScreenTestTags.DeleteSelected).performClick()
                     composeRule.waitUntil(5_000) { repository.snapshot().isEmpty() }

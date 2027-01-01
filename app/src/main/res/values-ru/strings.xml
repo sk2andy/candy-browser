@@ -1699,4 +1699,8 @@
     <string name="settings_home_pages_invalid">Введите действительный веб-адрес HTTP или HTTPS.</string>
     <string name="settings_auto_create_link_stacks_title">Автоматически создавать группы для ссылок</string>
     <string name="settings_auto_create_link_stacks_summary">Если ссылка из вкладки без группы открывается в новой вкладке, обе вкладки помещаются в новую группу. По умолчанию выключено.</string>
+    <string name="history_retention_title">Автоматически удалять историю</string>
+    <string name="history_retention_summary">По умолчанию история посещений хранится бессрочно.</string>
+    <string name="history_retention_confirmation">%1$s. Более старые записи будут безвозвратно удалены из всех профилей.</string>
+    <string name="history_load_more">Загрузить ещё</string>
 </resources>

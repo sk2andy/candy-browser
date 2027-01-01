@@ -14,6 +14,7 @@ import dev.sk2andy.materialbrowser.browser.commands.AddressSuggestionItem
 import dev.sk2andy.materialbrowser.browser.suggestions.SearchSuggestionClient
 import dev.sk2andy.materialbrowser.browser.suggestions.SearchSuggestionProvider
 import dev.sk2andy.materialbrowser.browser.suggestions.SearchSuggestionRules
+import dev.sk2andy.materialbrowser.data.HistoryEntry
 import dev.sk2andy.materialbrowser.recall.RecallMatch
 import dev.sk2andy.materialbrowser.recall.RecallRules
 import kotlin.coroutines.resume
@@ -42,11 +43,43 @@ internal fun rememberAddressSuggestionItems(
     } else {
         emptyList()
     }
-    return remember(controller, input, remote, recall) {
+    val profile = controller.selectedTab.profileId
+    val enabled = shortcut == null && !controller.selectedTab.isIncognito &&
+        controller.isHistorySuggestionsEnabled &&
+        !dev.sk2andy.materialbrowser.browser.commands.CommandMatcher.isExplicitCommandQuery(input) &&
+        !RecallRules.isExplicitCommand(input)
+    val revision = controller.historyRevision
+    val limit = 10 + controller.activeTabs.size
+    var candidates by remember(controller, input, profile, enabled, revision, limit) {
+        mutableStateOf<List<HistoryEntry>>(emptyList())
+    }
+    LaunchedEffect(controller, input, profile, enabled, revision, limit) {
+        if (enabled) {
+            if (input.isNotEmpty()) delay(60)
+            candidates = controller.queryHistorySuggestions(profile, input, limit)
+        }
+    }
+    return remember(controller, input, remote, recall, candidates) {
         derivedStateOf {
-            controller.addressSuggestionItems(input, remote, recall, limit = 10)
+            controller.addressSuggestionItems(input, remote, recall, limit = 10, historyCandidates = candidates)
         }
     }.value
+}
+
+@Composable
+internal fun rememberHistoryDomainCompletion(controller: BrowserController, input: String): String? {
+    val profile = controller.selectedTab.profileId
+    val enabled = !controller.selectedTab.isIncognito && controller.isHistorySuggestionsEnabled &&
+        input.isNotEmpty() && input == input.trim() &&
+        input.none { it.isWhitespace() || it == '/' || it == ':' || it == '@' }
+    val revision = controller.historyRevision
+    var candidates by remember(controller, input, profile, enabled, revision) {
+        mutableStateOf<List<HistoryEntry>>(emptyList())
+    }
+    LaunchedEffect(controller, input, profile, enabled, revision) {
+        if (enabled) candidates = controller.queryHistoryDomainCandidate(profile, input)
+    }
+    return controller.addressDomainCompletion(input, candidates)
 }
 
 @Composable

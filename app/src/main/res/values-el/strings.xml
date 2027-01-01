@@ -1661,4 +1661,8 @@
     <string name="settings_home_pages_invalid">Εισαγάγετε μια έγκυρη διεύθυνση ιστοτόπου HTTP ή HTTPS.</string>
     <string name="settings_auto_create_link_stacks_title">Αυτόματη δημιουργία ομάδων καρτελών για συνδέσμους</string>
     <string name="settings_auto_create_link_stacks_summary">Όταν ένας σύνδεσμος από καρτέλα εκτός ομάδας ανοίγει σε νέα καρτέλα, και οι δύο καρτέλες μπαίνουν σε νέα ομάδα. Απενεργοποιημένο από προεπιλογή.</string>
+    <string name="history_retention_title">Αυτόματη διαγραφή ιστορικού</string>
+    <string name="history_retention_summary">Από προεπιλογή το ιστορικό περιήγησης διατηρείται επ’ αόριστον.</string>
+    <string name="history_retention_confirmation">%1$s. Οι παλαιότερες καταχωρίσεις ιστορικού θα διαγραφούν οριστικά από όλα τα προφίλ.</string>
+    <string name="history_load_more">Φόρτωση περισσότερων</string>
 </resources>

@@ -37,6 +37,16 @@ class HistoryActivity : ComponentActivity() {
     private val candyTrailRepository by lazy { CandyTrailRepository.get(this) }
     private val recallRepository by lazy { RecallRepository.get(this) }
     private var history by mutableStateOf<List<HistoryEntry>>(emptyList())
+    private var historyBoundaries by mutableStateOf<List<HistoryEntry>>(emptyList())
+    private var extraRecallEntries by mutableStateOf<List<HistoryEntry>>(emptyList())
+    private var hasMoreHistory by mutableStateOf(false)
+    private var loadingHistory = false
+    private var historyRequestId = 0
+    private val retentionListener: () -> Unit = { if (!isFinishing) reloadHistoryPage() }
+    private var queryText = ""
+    private var queryProfiles = emptySet<String>()
+    private var distinctHistory = false
+    private var nextOffset = 0
     private var recallMatches by mutableStateOf<List<RecallMatch>>(emptyList())
     private var recallRequestId = 0
     private val clearRequests = mutableListOf<HistoryClearRequest>()
@@ -78,6 +88,7 @@ class HistoryActivity : ComponentActivity() {
             finish()
             return
         }
+        historyRepository.addRetentionListener(retentionListener)
         setCandyRecentsScreenshotEnabled(profiles.none { profile -> profile.protection != null })
         accessibleProfileIds = profiles.mapTo(hashSetOf()) { profile -> profile.id }
         val activeProfileId = storedActiveProfileId.takeIf { candidate ->
@@ -85,7 +96,8 @@ class HistoryActivity : ComponentActivity() {
         } ?: profiles.first().id
         clearRequests += HistoryActivityContract.clearRequestsFrom(savedInstanceState)
         publishHistoryResult()
-        history = accessibleHistory()
+        queryProfiles = setOf(activeProfileId)
+        reloadHistoryPage()
         val appearanceSettings = store.loadAppearanceSettings()
         val recallEnabled = store.loadRecallEnabled()
 
@@ -96,13 +108,27 @@ class HistoryActivity : ComponentActivity() {
                 HistoryScreen(
                     profiles = profiles,
                     activeProfileId = activeProfileId,
-                    history = history,
+                    history = (history + extraRecallEntries).distinctBy(dev.sk2andy.materialbrowser.data.BrowsingHistoryRules::entryKey),
+                    historyBoundaries = historyBoundaries,
+                    hasMoreHistory = hasMoreHistory,
+                    onLoadMoreHistory = { loadHistoryPage(reset = false) },
+                    onHistoryCriteriaChanged = { query, profileIds, distinct ->
+                        if (query != queryText || profileIds != queryProfiles || distinct != distinctHistory) {
+                            queryText = query
+                            queryProfiles = profileIds.intersect(accessibleProfileIds)
+                            distinctHistory = distinct
+                            extraRecallEntries = emptyList()
+                            reloadHistoryPage()
+                        }
+                    },
+                    hasMatchingRange = historyRepository::hasRange,
                     recallMatches = recallMatches,
                     onRecallCriteriaChanged = { query, profileIds ->
                         val requestId = ++recallRequestId
                         val recallQuery = RecallRules.historyQuery(query)
                         if (!recallEnabled || recallQuery == null) {
                             recallMatches = emptyList()
+                            extraRecallEntries = emptyList()
                         } else {
                             recallMatches = emptyList()
                             recallRepository.search(
@@ -112,6 +138,14 @@ class HistoryActivity : ComponentActivity() {
                             ) { matches ->
                                 if (requestId == recallRequestId && !isFinishing) {
                                     recallMatches = matches
+                                    lifecycleScope.launch {
+                                        val related = withContext(Dispatchers.IO) {
+                                            matches.mapNotNull { match ->
+                                                historyRepository.latestDocument(match.profileId, match.url)
+                                            }
+                                        }
+                                        if (requestId == recallRequestId && !isFinishing) extraRecallEntries = related
+                                    }
                                 }
                             }
                         }
@@ -119,13 +153,12 @@ class HistoryActivity : ComponentActivity() {
                     onDeleteEntries = deleteEntries@{ entries ->
                         if (isMutationInProgress) return@deleteEntries
                         isMutationInProgress = true
-                        val previous = history
                         lifecycleScope.launch {
                             try {
                                 val mutation = withContext(Dispatchers.IO) {
                                     historyRepository.remove(entries)
                                 }
-                                history = mutation.history.filterAccessibleProfiles()
+                                reloadHistoryPage()
                                 if (!mutation.committed) {
                                     Toast.makeText(
                                         this@HistoryActivity,
@@ -133,13 +166,14 @@ class HistoryActivity : ComponentActivity() {
                                         Toast.LENGTH_SHORT,
                                     ).show()
                                 } else {
-                                    hasHistoryMutations = hasHistoryMutations || history != previous
+                                    hasHistoryMutations = hasHistoryMutations || mutation.changed
                                     publishHistoryResult()
                                     val deletedKeys = entries.mapNotNullTo(hashSetOf()) { entry ->
                                         RecallRules.canonicalUrl(entry.url)?.let { url ->
                                             "${entry.profileId}\u0000$url"
                                         }
                                     }
+                                    extraRecallEntries = emptyList()
                                     recallMatches = recallMatches.filterNot { match ->
                                         "${match.profileId}\u0000${match.url}" in deletedKeys
                                     }
@@ -152,7 +186,6 @@ class HistoryActivity : ComponentActivity() {
                     onClearHistory = clearHistory@{ request ->
                         if (isMutationInProgress) return@clearHistory
                         isMutationInProgress = true
-                        val previous = history
                         val trailTabIds = persistentTrailTabs().asSequence()
                             .filterNot { tab -> tab.isIncognito }
                             .filter { tab -> tab.profileId in request.profileIds }
@@ -162,14 +195,14 @@ class HistoryActivity : ComponentActivity() {
                                 val mutation = withContext(Dispatchers.IO) {
                                     historyRepository.clearRange(request, trailTabIds)
                                 }
-                                history = mutation.history.filterAccessibleProfiles()
+                                reloadHistoryPage()
                                 if (!mutation.committed) {
                                     Toast.makeText(
                                         this@HistoryActivity,
                                         R.string.history_clear_failed,
                                         Toast.LENGTH_SHORT,
                                     ).show()
-                                } else if (history != previous) {
+                                } else if (mutation.changed) {
                                     hasHistoryMutations = true
                                     clearRequests += request
                                     candyTrailRepository.processPendingRedactions()
@@ -181,6 +214,7 @@ class HistoryActivity : ComponentActivity() {
                                     )
                                 }
                                 if (mutation.committed) {
+                                    extraRecallEntries = emptyList()
                                     recallMatches = recallMatches.filterNot { match ->
                                         match.profileId in request.profileIds &&
                                             match.visitedAt >= request.sinceInclusiveMillis &&
@@ -209,6 +243,11 @@ class HistoryActivity : ComponentActivity() {
         }
     }
 
+    override fun onDestroy() {
+        historyRepository.removeRetentionListener(retentionListener)
+        super.onDestroy()
+    }
+
     override fun onWindowFocusChanged(hasFocus: Boolean) {
         super.onWindowFocusChanged(hasFocus)
         if (hasFocus) applyFullImmersiveMode(isFullImmersiveModeEnabled)
@@ -233,7 +272,7 @@ class HistoryActivity : ComponentActivity() {
             recreate()
             return
         }
-        history = accessibleHistory()
+        reloadHistoryPage()
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
@@ -246,11 +285,40 @@ class HistoryActivity : ComponentActivity() {
         addAll(SnoozedTabStore(this@HistoryActivity).load().map { snoozed -> snoozed.tab })
     }.distinctBy { tab -> tab.id }
 
-    private fun accessibleHistory(): List<HistoryEntry> =
-        historyRepository.snapshot().filterAccessibleProfiles()
+    private fun reloadHistoryPage() = loadHistoryPage(reset = true)
 
-    private fun List<HistoryEntry>.filterAccessibleProfiles(): List<HistoryEntry> =
-        filter { entry -> entry.profileId in accessibleProfileIds }
+    private fun loadHistoryPage(reset: Boolean) {
+        if (queryProfiles.isEmpty() || (!reset && (loadingHistory || !hasMoreHistory))) return
+        val requestId = if (reset) ++historyRequestId else historyRequestId
+        val selected = queryProfiles
+        val query = queryText
+        val accessible = accessibleProfileIds
+        val distinct = distinctHistory
+        val offset = if (reset) 0 else nextOffset
+        if (reset) {
+            history = emptyList()
+            nextOffset = 0
+            hasMoreHistory = false
+        }
+        loadingHistory = true
+        lifecycleScope.launch {
+            val (page, boundaries) = withContext(Dispatchers.IO) {
+                historyRepository.page(selected, query, distinct, HISTORY_PAGE_SIZE + 1, offset) to
+                    if (reset) historyRepository.boundaries(accessible) else emptyList()
+            }
+            if (requestId != historyRequestId || isFinishing) return@launch
+            val rows = page.take(HISTORY_PAGE_SIZE)
+            history = if (reset) rows else (history + rows).distinctBy(dev.sk2andy.materialbrowser.data.BrowsingHistoryRules::entryKey)
+            if (reset) historyBoundaries = boundaries
+            nextOffset = offset + rows.size
+            hasMoreHistory = page.size > HISTORY_PAGE_SIZE
+            loadingHistory = false
+        }
+    }
+
+    private companion object {
+        const val HISTORY_PAGE_SIZE = 100
+    }
 
     private fun finishWithResult() {
         publishHistoryResult()

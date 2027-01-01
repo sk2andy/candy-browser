@@ -48,7 +48,7 @@ Recall matches in the address editor without disabling or deleting the Recall in
 
 | Value | Limit |
 | --- | ---: |
-| Stored documents | 250 total, matching browsing-history retention |
+| Stored documents | 250 total, independently of unlimited Android visit history |
 | Normalized document text | 64,000 characters |
 | Title | 512 characters |
 | Profile ID | 128 characters |

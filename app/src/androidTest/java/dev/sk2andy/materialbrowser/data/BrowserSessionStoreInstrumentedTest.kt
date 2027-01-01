@@ -61,11 +61,13 @@ class BrowserSessionStoreInstrumentedTest {
     @Before
     fun setUp() {
         preferences.edit().clear().commit()
+        HistoryVisitStore.resetForTesting(context)
     }
 
     @After
     fun tearDown() {
         preferences.edit().clear().commit()
+        HistoryVisitStore.resetForTesting(context)
     }
 
     @Test

@@ -33,6 +33,11 @@ internal object BrowsingHistoryLifecycle {
                     if (startedActivityCount == 0) {
                         foregroundGeneration.incrementAndGet()
                         BrowsingHistoryRepository.get(application).markForegroundSessionActive()
+                        cleanupExecutor.execute {
+                            if (BrowsingHistoryRepository.get(application).pruneExpired().committed) {
+                                CandyTrailRepository.get(application).processPendingRedactions(acknowledge = false)
+                            }
+                        }
                     }
                     startedActivityCount++
                 }
@@ -54,6 +59,7 @@ internal object BrowsingHistoryLifecycle {
                                 CandyTrailRepository.get(application)
                                     .processPendingRedactions(acknowledge = false)
                             }
+                            if (isCurrent()) BrowsingHistoryRepository.get(application).refreshBackup()
                         }
                     }
                 }

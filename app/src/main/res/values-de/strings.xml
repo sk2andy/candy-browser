@@ -1664,4 +1664,8 @@
     <string name="gecko_extensions_retry_inventory">Erweiterungsliste neu laden</string>
     <string name="settings_auto_create_link_stacks_title">Stacks für Links automatisch erstellen</string>
     <string name="settings_auto_create_link_stacks_summary">Wenn ein Link aus einem Tab ohne Stack in einem neuen Tab geöffnet wird, beide Tabs in einem neuen Stack gruppieren. Standardmäßig aus.</string>
+    <string name="history_retention_title">Verlauf automatisch löschen</string>
+    <string name="history_retention_summary">Der Browserverlauf bleibt standardmäßig unbegrenzt erhalten.</string>
+    <string name="history_retention_confirmation">%1$s. Ältere Verlaufseinträge werden in allen Profilen dauerhaft gelöscht.</string>
+    <string name="history_load_more">Mehr laden</string>
 </resources>

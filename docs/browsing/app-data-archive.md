@@ -19,7 +19,7 @@ Android SDK, browser-engine identity, export time and typed
 again while extracting.
 
 The exporter walks the app data directory rather than maintaining a list of individual
-settings. New SharedPreferences, file stores and databases join future exports automatically
+settings. Android browsing history now lives in the persistent indexed `databases/browsing_history.db`. The old JSON preference is a bounded cloud-restore projection, not authoritative when the database exists. New SharedPreferences, file stores and databases join future exports automatically
 unless explicitly excluded. Format v3 additionally includes the standard Gecko profile, standard
 WebView profile and persisted per-tab engine snapshots. The isolated Guest Bubble WebView profile
 is excluded. Top-level `cache`, `code_cache`, `lib` and `app_textures` are excluded. Import path

@@ -82,6 +82,7 @@ internal fun ProtectionAndDataSettingsPage(
     isFormDraftSavingEnabled: Boolean = false,
     isRecallEnabled: Boolean = false,
     historyRecordingMode: HistoryRecordingMode = HistoryRecordingMode.Enabled,
+    historyRetentionDays: Int = 0,
     trustsUserCertificates: Boolean,
     onBlockerSettingsChanged: (BlockerSettings) -> Unit,
     onWebRtcProtectionModeChanged: (WebRtcProtectionMode) -> Unit = {},
@@ -92,6 +93,7 @@ internal fun ProtectionAndDataSettingsPage(
     onFormDraftSavingEnabledChanged: (Boolean) -> Unit = {},
     onRecallEnabledChanged: (Boolean) -> Unit = {},
     onHistoryRecordingModeChanged: (HistoryRecordingMode) -> Unit = {},
+    onHistoryRetentionDaysChanged: (Int) -> Unit = {},
     onPrivacyXRay: () -> Unit,
     onPermissionRadar: () -> Unit,
     onFilterStudio: () -> Unit,
@@ -415,6 +417,8 @@ internal fun ProtectionAndDataSettingsPage(
                     },
                     modifier = Modifier.testTag(ProtectionSettingsTestTags.ClearHistoryOnExit),
                 )
+                SettingsPreferenceDivider()
+                HistoryRetentionSetting(historyRetentionDays, onHistoryRetentionDaysChanged)
                 Spacer(Modifier.height(16.dp))
                 SettingsSwitch(
                     title = stringResource(R.string.recall_settings_title),

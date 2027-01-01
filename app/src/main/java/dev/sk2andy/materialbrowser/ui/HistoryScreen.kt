@@ -91,6 +91,11 @@ internal fun HistoryScreen(
     activeProfileId: String,
     history: List<HistoryEntry>,
     recallMatches: List<RecallMatch> = emptyList(),
+    historyBoundaries: List<HistoryEntry> = history,
+    hasMoreHistory: Boolean = false,
+    onLoadMoreHistory: () -> Unit = {},
+    onHistoryCriteriaChanged: (String, Set<String>, Boolean) -> Unit = { _, _, _ -> },
+    hasMatchingRange: ((HistoryClearRequest) -> Boolean)? = null,
     onRecallCriteriaChanged: (String, Set<String>) -> Unit = { _, _ -> },
     onDeleteEntries: (List<HistoryEntry>) -> Unit,
     onClearHistory: (HistoryClearRequest) -> Unit,
@@ -115,6 +120,9 @@ internal fun HistoryScreen(
     var distinctEntries by rememberSaveable { mutableStateOf(false) }
     var clearConfirmationVisible by rememberSaveable { mutableStateOf(false) }
     val selectedProfiles = selectedProfileIds.toSet()
+    LaunchedEffect(query, selectedProfiles, distinctEntries) {
+        onHistoryCriteriaChanged(query, selectedProfiles, distinctEntries)
+    }
     LaunchedEffect(query, selectedProfiles) {
         onRecallCriteriaChanged(query, selectedProfiles)
     }
@@ -128,8 +136,8 @@ internal fun HistoryScreen(
             recallSnapshot.entries
         }
     }
-    val clearableHistory = remember(history, recallMatches) {
-        (history + recallMatches.map { match ->
+    val clearableHistory = remember(historyBoundaries, recallMatches) {
+        (historyBoundaries + recallMatches.map { match ->
             HistoryEntry(
                 url = match.url,
                 title = match.title,
@@ -346,6 +354,13 @@ internal fun HistoryScreen(
                     }
                 }
             }
+            if (hasMoreHistory) {
+                item(key = "more-history") {
+                    TextButton(onClick = onLoadMoreHistory, modifier = Modifier.fillMaxWidth()) {
+                        Text(stringResource(R.string.history_load_more))
+                    }
+                }
+            }
         }
     }
 
@@ -354,6 +369,7 @@ internal fun HistoryScreen(
             profiles = profiles,
             initialProfileIds = selectedProfiles,
             history = clearableHistory,
+            hasMatchingRange = hasMatchingRange,
             zoneId = zoneId,
             dateFormatter = dateFormatter,
             timeFormatter = timeFormatter,
@@ -415,6 +431,7 @@ private fun HistoryClearDialog(
     profiles: List<BrowserProfile>,
     initialProfileIds: Set<String>,
     history: List<HistoryEntry>,
+    hasMatchingRange: ((HistoryClearRequest) -> Boolean)? = null,
     zoneId: ZoneId,
     dateFormatter: DateTimeFormatter,
     timeFormatter: DateTimeFormatter,
@@ -468,7 +485,7 @@ private fun HistoryClearDialog(
         )
     }
     val hasMatchingEntries = remember(history, request) {
-        BrowsingHistoryRules.removeRange(history, request).size < history.size
+        hasMatchingRange?.invoke(request) ?: (BrowsingHistoryRules.removeRange(history, request).size < history.size)
     }
 
     editedField?.let { field ->

@@ -1642,4 +1642,8 @@
     <string name="settings_home_pages_invalid">有効な HTTP または HTTPS のウェブアドレスを入力してください。</string>
     <string name="settings_auto_create_link_stacks_title">リンクを開くときにスタックを自動作成</string>
     <string name="settings_auto_create_link_stacks_summary">スタックに入っていないタブからリンクを新しいタブで開いたとき、両方のタブを新しいスタックに入れます。既定ではオフです。</string>
+    <string name="history_retention_title">履歴を自動的に削除</string>
+    <string name="history_retention_summary">閲覧履歴は既定で無期限に保持されます。</string>
+    <string name="history_retention_confirmation">%1$s。すべてのプロファイルの古い履歴が完全に削除されます。</string>
+    <string name="history_load_more">さらに読み込む</string>
 </resources>

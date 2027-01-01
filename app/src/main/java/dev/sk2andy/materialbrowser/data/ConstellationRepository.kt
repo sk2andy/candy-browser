@@ -263,11 +263,7 @@ internal class ConstellationRepository private constructor(context: Context) {
     }
 
     private fun hasHistorySource(document: RecallDocument): Boolean =
-        sessionStore.loadHistory().any { entry ->
-            entry.profileId == document.profileId &&
-                CanonicalWebUrl.key(entry.url) == document.url &&
-                entry.lastVisitedAt >= document.visitedAt
-        }
+        sessionStore.historyVisits.latestDocument(document.profileId, document.url, document.visitedAt) != null
 
     private fun notifyChanged() {
         if (notificationPending.compareAndSet(false, true)) {

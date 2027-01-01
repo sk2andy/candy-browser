@@ -1642,4 +1642,8 @@
     <string name="settings_home_pages_invalid">请输入有效的 HTTP 或 HTTPS 网址。</string>
     <string name="settings_auto_create_link_stacks_title">自动为链接创建标签页组</string>
     <string name="settings_auto_create_link_stacks_summary">从未分组的标签页在新标签页中打开链接时，将两个标签页放入一个新组。默认关闭。</string>
+    <string name="history_retention_title">自动删除历史记录</string>
+    <string name="history_retention_summary">默认无限期保留浏览历史记录。</string>
+    <string name="history_retention_confirmation">%1$s。所有个人资料中的较早历史记录将被永久删除。</string>
+    <string name="history_load_more">加载更多</string>
 </resources>
